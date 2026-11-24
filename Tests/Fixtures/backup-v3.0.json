@@ -1,0 +1,2925 @@
+{
+  "formatVersion" : 2,
+  "healthEnabled" : false,
+  "healthSynced" : [
+
+  ],
+  "history" : [
+    {
+      "completed" : 815206500,
+      "cycle" : 0,
+      "isDeload" : false,
+      "programID" : "4F7877AA-505D-421E-995F-F91BD8CBC870",
+      "record" : {
+        "id" : "4162E76F-BA28-45E2-B028-3BA2AD422F3A",
+        "isDeleted" : false,
+        "updatedAt" : 815206500
+      },
+      "session" : {
+        "exercises" : [
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Compound",
+            "high" : 8,
+            "low" : 6,
+            "muscles" : [
+              "Chest",
+              "Triceps",
+              "Shoulders"
+            ],
+            "name" : "Flat Barbell Bench Press",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000000",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 150,
+            "sets" : 4
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Compound",
+            "high" : 10,
+            "low" : 8,
+            "muscles" : [
+              "Chest",
+              "Shoulders",
+              "Triceps"
+            ],
+            "name" : "Incline Dumbbell Press",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000001",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 150,
+            "sets" : 3
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 15,
+            "low" : 12,
+            "muscles" : [
+              "Chest"
+            ],
+            "name" : "Cable Low-to-High Fly",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000002",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 15,
+            "low" : 12,
+            "muscles" : [
+              "Shoulders"
+            ],
+            "name" : "Dumbbell Lateral Raises",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000003",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Triceps"
+            ],
+            "name" : "Rope Triceps Pushdown",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000004",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 3
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 15,
+            "low" : 12,
+            "muscles" : [
+              "Triceps"
+            ],
+            "name" : "Overhead Cable Triceps Extension",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000005",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          }
+        ],
+        "focus" : "Chest, triceps & side delts",
+        "isRest" : false,
+        "name" : "Push A",
+        "record" : {
+          "id" : "4F7877AA-505D-421E-0001-000000000000",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "symbol" : "arrow.up.right",
+        "templateRecord" : {
+          "id" : "4F7877AA-505D-421E-0002-000000000000",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "variant" : "A · Heavy"
+      },
+      "sets" : {
+        "4F7877AA-505D-421E-0003-000000000000" : [
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "F422946E-6B4D-425F-B86F-DFEDA0844DF8",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3448229
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          },
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "A8AFDEFB-41B3-494A-9D9F-2058CC6CD27C",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3449082
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          },
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "67152E02-34B7-49D8-9996-CC33C7BF7E3C",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3449196
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          }
+        ]
+      },
+      "started" : 815206500,
+      "step" : 0
+    },
+    {
+      "completed" : 815292900,
+      "cycle" : 0,
+      "isDeload" : false,
+      "programID" : "4F7877AA-505D-421E-995F-F91BD8CBC870",
+      "record" : {
+        "id" : "EACAE526-99E2-4EE2-8FF1-3F503AC9DC50",
+        "isDeleted" : false,
+        "updatedAt" : 815292900
+      },
+      "session" : {
+        "exercises" : [
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Compound",
+            "high" : 10,
+            "low" : 8,
+            "muscles" : [
+              "Back",
+              "Biceps"
+            ],
+            "name" : "Lat Pulldown",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000100",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 150,
+            "sets" : 4
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Compound",
+            "high" : 10,
+            "low" : 8,
+            "muscles" : [
+              "Back",
+              "Biceps"
+            ],
+            "name" : "T-Bar Row",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000101",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 150,
+            "sets" : 3
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Compound",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Back",
+              "Biceps"
+            ],
+            "name" : "Seated Cable Row",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000102",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 150,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 15,
+            "low" : 12,
+            "muscles" : [
+              "Back"
+            ],
+            "name" : "Straight-Arm Cable Pulldown",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000103",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 10,
+            "low" : 8,
+            "muscles" : [
+              "Biceps"
+            ],
+            "name" : "Barbell Curl",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000104",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          }
+        ],
+        "focus" : "Lats, upper back & biceps",
+        "isRest" : false,
+        "name" : "Pull A",
+        "record" : {
+          "id" : "4F7877AA-505D-421E-0001-000000000001",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "symbol" : "arrow.down.left",
+        "templateRecord" : {
+          "id" : "4F7877AA-505D-421E-0002-000000000001",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "variant" : "A · Heavy"
+      },
+      "sets" : {
+        "4F7877AA-505D-421E-0003-000000000100" : [
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "1F3A700F-2F11-4D1A-8548-DB07D9C6A641",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3449975
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          },
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "46B00751-EEA2-4560-8C43-6CA95F3976D6",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3450067
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          },
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "468040B6-F1EC-48C6-92D1-4F91A814BCB1",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3450153
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          }
+        ]
+      },
+      "started" : 815292900,
+      "step" : 1
+    },
+    {
+      "completed" : 815379300,
+      "cycle" : 0,
+      "isDeload" : false,
+      "programID" : "4F7877AA-505D-421E-995F-F91BD8CBC870",
+      "record" : {
+        "id" : "C7B42EEE-4CE2-44F3-BFEB-0CF8E5E8FF5C",
+        "isDeleted" : false,
+        "updatedAt" : 815379300
+      },
+      "session" : {
+        "exercises" : [
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Compound",
+            "high" : 8,
+            "low" : 6,
+            "muscles" : [
+              "Quads",
+              "Glutes"
+            ],
+            "name" : "Barbell Squat",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000200",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 150,
+            "sets" : 4
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Compound",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Quads",
+              "Glutes"
+            ],
+            "name" : "Leg Press",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000201",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 150,
+            "sets" : 3
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 15,
+            "low" : 12,
+            "muscles" : [
+              "Quads"
+            ],
+            "name" : "Leg Extension",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000202",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 3
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Hamstrings"
+            ],
+            "name" : "Lying Leg Curl",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000203",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 3
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Calves"
+            ],
+            "name" : "Standing Calf Raises",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000204",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 3
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 15,
+            "low" : 12,
+            "muscles" : [
+              "Calves"
+            ],
+            "name" : "Seated Calf Raises",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000205",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          }
+        ],
+        "focus" : "Quads, hamstrings, glutes & calves",
+        "isRest" : false,
+        "name" : "Legs A",
+        "record" : {
+          "id" : "4F7877AA-505D-421E-0001-000000000002",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "symbol" : "arrow.down",
+        "templateRecord" : {
+          "id" : "4F7877AA-505D-421E-0002-000000000002",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "variant" : "A · Heavy"
+      },
+      "sets" : {
+        "4F7877AA-505D-421E-0003-000000000200" : [
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "BE4ECD2C-F054-4ADD-8AF5-C9E148C0B3D9",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3450549
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          },
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "CD19EBF9-7EB8-465D-BF9F-D1F35E3E4839",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3450624
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          },
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "24C7C163-0F79-401C-8C22-0988BBC7F455",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3450706
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          }
+        ]
+      },
+      "started" : 815379300,
+      "step" : 2
+    },
+    {
+      "completed" : 815465700,
+      "cycle" : 0,
+      "isDeload" : false,
+      "programID" : "4F7877AA-505D-421E-995F-F91BD8CBC870",
+      "record" : {
+        "id" : "D9F681C4-8A26-45AB-BC3E-E9E732ACADC2",
+        "isDeleted" : false,
+        "updatedAt" : 815465700
+      },
+      "session" : {
+        "exercises" : [
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 10,
+            "low" : 8,
+            "muscles" : [
+              "Biceps"
+            ],
+            "name" : "Barbell Curl",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000300",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 3
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Biceps"
+            ],
+            "name" : "Preacher Curl Machine",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000301",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Biceps"
+            ],
+            "name" : "Incline Dumbbell Curl",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000302",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Biceps"
+            ],
+            "name" : "Hammer Curl",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000303",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Compound",
+            "high" : 10,
+            "low" : 8,
+            "muscles" : [
+              "Triceps",
+              "Chest"
+            ],
+            "name" : "Close-Grip Bench Press",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000304",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 150,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 12,
+            "low" : 10,
+            "muscles" : [
+              "Triceps"
+            ],
+            "name" : "Rope Triceps Pushdown",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000305",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          },
+          {
+            "aliases" : [
+
+            ],
+            "category" : "Isolation",
+            "high" : 15,
+            "low" : 12,
+            "muscles" : [
+              "Triceps"
+            ],
+            "name" : "Overhead Cable Triceps Extension",
+            "perLeg" : false,
+            "record" : {
+              "id" : "4F7877AA-505D-421E-0003-000000000306",
+              "isDeleted" : false,
+              "updatedAt" : -63114076800
+            },
+            "restSeconds" : 75,
+            "sets" : 2
+          }
+        ],
+        "focus" : "Biceps, triceps & forearms",
+        "isRest" : false,
+        "name" : "Arms",
+        "record" : {
+          "id" : "4F7877AA-505D-421E-0001-000000000003",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "symbol" : "figure.strengthtraining.traditional",
+        "templateRecord" : {
+          "id" : "4F7877AA-505D-421E-0002-000000000003",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "variant" : "Standard"
+      },
+      "sets" : {
+        "4F7877AA-505D-421E-0003-000000000300" : [
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "F1547057-7E2D-4B74-839F-5D898A87F0BB",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3451084
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          },
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "51A5584D-EF95-4A8C-9B76-D8E0CEF10576",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3451155
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          },
+          {
+            "goodForm" : true,
+            "isWarmup" : false,
+            "record" : {
+              "id" : "C66A2200-F89D-4162-A830-4242B2D2A944",
+              "isDeleted" : false,
+              "updatedAt" : 817195767.3451235
+            },
+            "reps" : 8,
+            "rir" : 2,
+            "weight" : 25
+          }
+        ]
+      },
+      "started" : 815465700,
+      "step" : 3
+    },
+    {
+      "completed" : 815595300,
+      "cycle" : 0,
+      "isDeload" : false,
+      "programID" : "4F7877AA-505D-421E-995F-F91BD8CBC870",
+      "record" : {
+        "id" : "84E18894-1D1E-41B5-A04E-340B4B6C0DED",
+        "isDeleted" : false,
+        "updatedAt" : 817195767.3451529
+      },
+      "session" : {
+        "exercises" : [
+
+        ],
+        "focus" : "Recovery",
+        "isRest" : true,
+        "name" : "Rest",
+        "note" : "Take a day off from lifting. Light walking or gentle mobility is fine. Prioritize sleep, food and hydration.",
+        "record" : {
+          "id" : "4F7877AA-505D-421E-0001-000000000004",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "symbol" : "moon.zzz",
+        "templateRecord" : {
+          "id" : "4F7877AA-505D-421E-0002-000000000004",
+          "isDeleted" : false,
+          "updatedAt" : -63114076800
+        },
+        "variant" : "Standard"
+      },
+      "sets" : {
+
+      },
+      "started" : 815508900,
+      "step" : 4
+    }
+  ],
+  "metrics" : [
+    {
+      "date" : 815206500,
+      "kind" : "Weight",
+      "record" : {
+        "id" : "B12B68ED-422A-486C-BF52-04FCE42BE946",
+        "isDeleted" : false,
+        "updatedAt" : 817195767.3451729
+      },
+      "value" : 80
+    },
+    {
+      "date" : 815206500,
+      "kind" : "Waist",
+      "record" : {
+        "id" : "92DD1117-8A0F-47E3-B06B-5BE41371C42F",
+        "isDeleted" : false,
+        "updatedAt" : 817195767.3451774
+      },
+      "value" : 80
+    },
+    {
+      "date" : 815206500,
+      "kind" : "Body fat",
+      "record" : {
+        "id" : "AFDABC38-3B58-4DE5-8B96-0212310ED124",
+        "isDeleted" : false,
+        "updatedAt" : 817195767.3451802
+      },
+      "value" : 20
+    }
+  ],
+  "notificationEnabled" : false,
+  "programs" : [
+    {
+      "closedDays" : [
+        7
+      ],
+      "deloadEveryWeeks" : 7,
+      "isBuiltIn" : true,
+      "name" : "Strength & Size",
+      "planRevision" : 3,
+      "record" : {
+        "id" : "4F7877AA-505D-421E-995F-F91BD8CBC870",
+        "isDeleted" : false,
+        "updatedAt" : -63114076800
+      },
+      "skipRestAfterClosedDay" : true,
+      "steps" : [
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 8,
+              "low" : 6,
+              "muscles" : [
+                "Chest",
+                "Triceps",
+                "Shoulders"
+              ],
+              "name" : "Flat Barbell Bench Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000000",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 4
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Chest",
+                "Shoulders",
+                "Triceps"
+              ],
+              "name" : "Incline Dumbbell Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000001",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Chest"
+              ],
+              "name" : "Cable Low-to-High Fly",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000002",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders"
+              ],
+              "name" : "Dumbbell Lateral Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000003",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Triceps"
+              ],
+              "name" : "Rope Triceps Pushdown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000004",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Triceps"
+              ],
+              "name" : "Overhead Cable Triceps Extension",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000005",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Chest, triceps & side delts",
+          "isRest" : false,
+          "name" : "Push A",
+          "record" : {
+            "id" : "4F7877AA-505D-421E-0001-000000000000",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "symbol" : "arrow.up.right",
+          "templateRecord" : {
+            "id" : "4F7877AA-505D-421E-0002-000000000000",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "variant" : "A · Heavy"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "Lat Pulldown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000100",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 4
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "T-Bar Row",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000101",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "Seated Cable Row",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000102",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Back"
+              ],
+              "name" : "Straight-Arm Cable Pulldown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000103",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Barbell Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000104",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Lats, upper back & biceps",
+          "isRest" : false,
+          "name" : "Pull A",
+          "record" : {
+            "id" : "4F7877AA-505D-421E-0001-000000000001",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "symbol" : "arrow.down.left",
+          "templateRecord" : {
+            "id" : "4F7877AA-505D-421E-0002-000000000001",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "variant" : "A · Heavy"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 8,
+              "low" : 6,
+              "muscles" : [
+                "Quads",
+                "Glutes"
+              ],
+              "name" : "Barbell Squat",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000200",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 4
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Quads",
+                "Glutes"
+              ],
+              "name" : "Leg Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000201",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Quads"
+              ],
+              "name" : "Leg Extension",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000202",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Hamstrings"
+              ],
+              "name" : "Lying Leg Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000203",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Calves"
+              ],
+              "name" : "Standing Calf Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000204",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Calves"
+              ],
+              "name" : "Seated Calf Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000205",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Quads, hamstrings, glutes & calves",
+          "isRest" : false,
+          "name" : "Legs A",
+          "record" : {
+            "id" : "4F7877AA-505D-421E-0001-000000000002",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "symbol" : "arrow.down",
+          "templateRecord" : {
+            "id" : "4F7877AA-505D-421E-0002-000000000002",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "variant" : "A · Heavy"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Barbell Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000300",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Preacher Curl Machine",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000301",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Incline Dumbbell Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000302",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Hammer Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000303",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Triceps",
+                "Chest"
+              ],
+              "name" : "Close-Grip Bench Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000304",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Triceps"
+              ],
+              "name" : "Rope Triceps Pushdown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000305",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Triceps"
+              ],
+              "name" : "Overhead Cable Triceps Extension",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000306",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Biceps, triceps & forearms",
+          "isRest" : false,
+          "name" : "Arms",
+          "record" : {
+            "id" : "4F7877AA-505D-421E-0001-000000000003",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "symbol" : "figure.strengthtraining.traditional",
+          "templateRecord" : {
+            "id" : "4F7877AA-505D-421E-0002-000000000003",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "variant" : "Standard"
+        },
+        {
+          "exercises" : [
+
+          ],
+          "focus" : "Recovery",
+          "isRest" : true,
+          "name" : "Rest",
+          "note" : "Take a day off from lifting. Light walking or gentle mobility is fine. Prioritize sleep, food and hydration.",
+          "record" : {
+            "id" : "4F7877AA-505D-421E-0001-000000000004",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "symbol" : "moon.zzz",
+          "templateRecord" : {
+            "id" : "4F7877AA-505D-421E-0002-000000000004",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "variant" : "Standard"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Shoulders",
+                "Triceps"
+              ],
+              "name" : "Seated Dumbbell Shoulder Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000500",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 4
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Chest",
+                "Shoulders",
+                "Triceps"
+              ],
+              "name" : "Incline Dumbbell Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000501",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders"
+              ],
+              "name" : "Dumbbell Lateral Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000502",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders"
+              ],
+              "name" : "Cable Lateral Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000503",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Chest"
+              ],
+              "name" : "Cable Chest Fly",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000504",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Front & side delts, plus chest",
+          "isRest" : false,
+          "name" : "Shoulders + Chest",
+          "note" : "Rear-delt work stays on Pull B to give your shoulders time to recover.",
+          "record" : {
+            "id" : "4F7877AA-505D-421E-0001-000000000005",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "symbol" : "arrow.up",
+          "templateRecord" : {
+            "id" : "4F7877AA-505D-421E-0002-000000000005",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "variant" : "Standard"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "Neutral-Grip Lat Pulldown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000600",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "T-Bar Row",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000601",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "Seated Cable Row",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000602",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders",
+                "Back"
+              ],
+              "name" : "Reverse Pec Deck",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000603",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders",
+                "Back"
+              ],
+              "name" : "Face Pulls",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000604",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Back"
+              ],
+              "name" : "Dumbbell Shrugs",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000605",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            }
+          ],
+          "focus" : "Mid back, lats, rear delts & traps",
+          "isRest" : false,
+          "name" : "Pull B",
+          "record" : {
+            "id" : "4F7877AA-505D-421E-0001-000000000006",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "symbol" : "arrow.down.left",
+          "templateRecord" : {
+            "id" : "4F7877AA-505D-421E-0002-000000000006",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "variant" : "B · Volume"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Hamstrings",
+                "Glutes"
+              ],
+              "name" : "Romanian Deadlift",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000700",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Hamstrings"
+              ],
+              "name" : "Seated Leg Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000701",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Glutes"
+              ],
+              "name" : "Hip Thrust",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000702",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Quads",
+                "Glutes"
+              ],
+              "name" : "Bulgarian Split Squat",
+              "perLeg" : true,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000703",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Quads"
+              ],
+              "name" : "Leg Extension",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000704",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Calves"
+              ],
+              "name" : "Standing Calf Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F7877AA-505D-421E-0003-000000000705",
+                "isDeleted" : false,
+                "updatedAt" : -63114076800
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            }
+          ],
+          "focus" : "Hamstrings, glutes, quads & calves",
+          "isRest" : false,
+          "name" : "Legs B",
+          "note" : "Keep the Romanian Deadlift controlled. Stop before your lower-back position or technique changes.",
+          "record" : {
+            "id" : "4F7877AA-505D-421E-0001-000000000007",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "symbol" : "arrow.down",
+          "templateRecord" : {
+            "id" : "4F7877AA-505D-421E-0002-000000000007",
+            "isDeleted" : false,
+            "updatedAt" : -63114076800
+          },
+          "variant" : "B · Volume"
+        }
+      ]
+    },
+    {
+      "closedDays" : [
+        7
+      ],
+      "deloadEveryWeeks" : 7,
+      "isBuiltIn" : false,
+      "name" : "Fixture custom program",
+      "planRevision" : 3,
+      "record" : {
+        "id" : "EA0819EE-050B-4647-BFF1-B6BC092904BF",
+        "isDeleted" : false,
+        "updatedAt" : 817195767.3453257
+      },
+      "skipRestAfterClosedDay" : true,
+      "steps" : [
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 8,
+              "low" : 6,
+              "muscles" : [
+                "Chest",
+                "Triceps",
+                "Shoulders"
+              ],
+              "name" : "Flat Barbell Bench Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "9673F573-EEA7-4954-9924-C186918DD230",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3451943
+              },
+              "restSeconds" : 150,
+              "sets" : 4
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Chest",
+                "Shoulders",
+                "Triceps"
+              ],
+              "name" : "Incline Dumbbell Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "7887C4DB-6EEA-43C5-A887-6090DA297B36",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3451971
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Chest"
+              ],
+              "name" : "Cable Low-to-High Fly",
+              "perLeg" : false,
+              "record" : {
+                "id" : "8E66F3FC-EEA7-4B7E-94DD-1E56FB02B3D2",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3451995
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders"
+              ],
+              "name" : "Dumbbell Lateral Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "C3FA447D-3F56-441B-8EFB-CB169B5A83D7",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452018
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Triceps"
+              ],
+              "name" : "Rope Triceps Pushdown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "74760F89-93DB-477F-939A-3975C0021674",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452042
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Triceps"
+              ],
+              "name" : "Overhead Cable Triceps Extension",
+              "perLeg" : false,
+              "record" : {
+                "id" : "3DB09D8F-8C88-4FD7-8A0B-4BF55C9427B1",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452066
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Chest, triceps & side delts",
+          "isRest" : false,
+          "name" : "Push A",
+          "record" : {
+            "id" : "756D4902-63EF-40B1-9150-1F7C69512A8E",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3451881
+          },
+          "symbol" : "arrow.up.right",
+          "templateRecord" : {
+            "id" : "4209050B-28CB-43E1-9694-A33AC19217C1",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3451912
+          },
+          "variant" : "A · Heavy"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "Lat Pulldown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "964B1540-FFDD-43C7-8F86-69FD84D657ED",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452139
+              },
+              "restSeconds" : 150,
+              "sets" : 4
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "T-Bar Row",
+              "perLeg" : false,
+              "record" : {
+                "id" : "5A06F0A0-F78B-49BD-92C7-7153ACED6B13",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452164
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "Seated Cable Row",
+              "perLeg" : false,
+              "record" : {
+                "id" : "AB4A037C-B3F8-4A3B-BBC5-F34A8EAA90D1",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452188
+              },
+              "restSeconds" : 150,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Back"
+              ],
+              "name" : "Straight-Arm Cable Pulldown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "71714361-56CC-4C01-9AA6-0C676B0904F2",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452212
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Barbell Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "B011275B-731B-4FA5-B3E2-C22168010CF8",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452234
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Lats, upper back & biceps",
+          "isRest" : false,
+          "name" : "Pull A",
+          "record" : {
+            "id" : "62EC7C23-1A03-43B3-8154-88C61D65BAC5",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.345209
+          },
+          "symbol" : "arrow.down.left",
+          "templateRecord" : {
+            "id" : "94760943-2D00-432D-8ADB-3BDF85220072",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452114
+          },
+          "variant" : "A · Heavy"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 8,
+              "low" : 6,
+              "muscles" : [
+                "Quads",
+                "Glutes"
+              ],
+              "name" : "Barbell Squat",
+              "perLeg" : false,
+              "record" : {
+                "id" : "6524BA15-E212-49D2-A5E0-986EBA7720D2",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452306
+              },
+              "restSeconds" : 150,
+              "sets" : 4
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Quads",
+                "Glutes"
+              ],
+              "name" : "Leg Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "C4B03B0D-664F-4757-AE4D-EC0675A29875",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452343
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Quads"
+              ],
+              "name" : "Leg Extension",
+              "perLeg" : false,
+              "record" : {
+                "id" : "A044672A-B3D1-4DEA-97EC-FF04BDE8179E",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452365
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Hamstrings"
+              ],
+              "name" : "Lying Leg Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "3E2D463E-8824-4762-A967-06409FE2AA60",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452389
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Calves"
+              ],
+              "name" : "Standing Calf Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "E87E0EF1-12E7-4D4C-AB63-0666CBCA7137",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452413
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Calves"
+              ],
+              "name" : "Seated Calf Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "A9FCF5C6-3A14-400F-93E4-E3163AEBA285",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452436
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Quads, hamstrings, glutes & calves",
+          "isRest" : false,
+          "name" : "Legs A",
+          "record" : {
+            "id" : "6494BD3B-8CC2-40A3-BA08-AF86F41ED960",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452258
+          },
+          "symbol" : "arrow.down",
+          "templateRecord" : {
+            "id" : "6981E133-6691-40FB-A20C-8DFFEF3088C2",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452282
+          },
+          "variant" : "A · Heavy"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Barbell Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "50EA7124-8B9A-45BF-9318-DF6FE43E34B8",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452508
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Preacher Curl Machine",
+              "perLeg" : false,
+              "record" : {
+                "id" : "D36D5D99-4152-467D-BB28-0AB3DD67226D",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452533
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Incline Dumbbell Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "139FC231-FB7A-43FC-AD70-07AFDED850AF",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452556
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Biceps"
+              ],
+              "name" : "Hammer Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "CE6EECD2-3955-41B4-8435-CCD3EC1E0457",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.345258
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Triceps",
+                "Chest"
+              ],
+              "name" : "Close-Grip Bench Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "5A72A01C-F913-448E-81F9-40BE385A7624",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452605
+              },
+              "restSeconds" : 150,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Triceps"
+              ],
+              "name" : "Rope Triceps Pushdown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "25A26757-5043-4798-B437-08E28E8A984E",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452628
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Triceps"
+              ],
+              "name" : "Overhead Cable Triceps Extension",
+              "perLeg" : false,
+              "record" : {
+                "id" : "F9460201-DDBF-4332-A95E-004280B33B0B",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452652
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Biceps, triceps & forearms",
+          "isRest" : false,
+          "name" : "Arms",
+          "record" : {
+            "id" : "B63644D0-E00E-4244-B161-54E4291E87B6",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.345246
+          },
+          "symbol" : "figure.strengthtraining.traditional",
+          "templateRecord" : {
+            "id" : "346461A6-C530-46A4-801A-EB39182329E6",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452483
+          },
+          "variant" : "Standard"
+        },
+        {
+          "exercises" : [
+
+          ],
+          "focus" : "Recovery",
+          "isRest" : true,
+          "name" : "Rest",
+          "note" : "Take a day off from lifting. Light walking or gentle mobility is fine. Prioritize sleep, food and hydration.",
+          "record" : {
+            "id" : "14F3A0B4-B4F1-4F04-BFF6-F86F0908ED5F",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452675
+          },
+          "symbol" : "moon.zzz",
+          "templateRecord" : {
+            "id" : "7793AD5E-2883-41CF-93A7-AF01471EC1CB",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452698
+          },
+          "variant" : "Standard"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Shoulders",
+                "Triceps"
+              ],
+              "name" : "Seated Dumbbell Shoulder Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "C5045024-7297-40D7-B601-EACF23FB9A3E",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452774
+              },
+              "restSeconds" : 150,
+              "sets" : 4
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Chest",
+                "Shoulders",
+                "Triceps"
+              ],
+              "name" : "Incline Dumbbell Press",
+              "perLeg" : false,
+              "record" : {
+                "id" : "7B70BB65-F54C-4EF3-9EB7-668849F0C4B1",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452799
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders"
+              ],
+              "name" : "Dumbbell Lateral Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "502B5C09-8959-473E-937B-636F10C693D7",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452823
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders"
+              ],
+              "name" : "Cable Lateral Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "227893EF-E9BB-47CF-BEDA-28A08F759FA4",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452846
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Chest"
+              ],
+              "name" : "Cable Chest Fly",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4F3237D0-540F-453E-A138-BC348A79AD66",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.345287
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            }
+          ],
+          "focus" : "Front & side delts, plus chest",
+          "isRest" : false,
+          "name" : "Shoulders + Chest",
+          "note" : "Rear-delt work stays on Pull B to give your shoulders time to recover.",
+          "record" : {
+            "id" : "D56468E4-415F-4C19-B067-09FFA31BA8E3",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452725
+          },
+          "symbol" : "arrow.up",
+          "templateRecord" : {
+            "id" : "F363389C-DCC9-43B6-945E-9F4BA923E2BD",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452749
+          },
+          "variant" : "Standard"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "Neutral-Grip Lat Pulldown",
+              "perLeg" : false,
+              "record" : {
+                "id" : "1772653C-93A6-40CC-8768-B32721A047DF",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.345294
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "T-Bar Row",
+              "perLeg" : false,
+              "record" : {
+                "id" : "C1FFEFE6-6E7C-4281-87F9-13AF171BAD1B",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452966
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Back",
+                "Biceps"
+              ],
+              "name" : "Seated Cable Row",
+              "perLeg" : false,
+              "record" : {
+                "id" : "0C123158-3F1C-45A4-87B9-380C008C95A9",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3452989
+              },
+              "restSeconds" : 150,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders",
+                "Back"
+              ],
+              "name" : "Reverse Pec Deck",
+              "perLeg" : false,
+              "record" : {
+                "id" : "0F848B6D-AF60-4F52-AF1B-404E636C2D60",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3453013
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Shoulders",
+                "Back"
+              ],
+              "name" : "Face Pulls",
+              "perLeg" : false,
+              "record" : {
+                "id" : "94703840-32CF-44B1-9846-D71B371C255B",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3453035
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Back"
+              ],
+              "name" : "Dumbbell Shrugs",
+              "perLeg" : false,
+              "record" : {
+                "id" : "610F3073-82EB-4169-BE16-9F9BB3017E36",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3453059
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            }
+          ],
+          "focus" : "Mid back, lats, rear delts & traps",
+          "isRest" : false,
+          "name" : "Pull B",
+          "record" : {
+            "id" : "5AD296F7-54F6-4C98-B4EE-0E094F0E41F4",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452893
+          },
+          "symbol" : "arrow.down.left",
+          "templateRecord" : {
+            "id" : "691DD052-A6E5-4F2C-B75D-36E313EBF2AF",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3452916
+          },
+          "variant" : "B · Volume"
+        },
+        {
+          "exercises" : [
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Hamstrings",
+                "Glutes"
+              ],
+              "name" : "Romanian Deadlift",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4A6F498B-4386-492E-A1B6-7257B5F26761",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.345313
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 12,
+              "low" : 10,
+              "muscles" : [
+                "Hamstrings"
+              ],
+              "name" : "Seated Leg Curl",
+              "perLeg" : false,
+              "record" : {
+                "id" : "0EA4CCB6-97F0-4AC4-B067-34BB58CC2C9E",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3453155
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Glutes"
+              ],
+              "name" : "Hip Thrust",
+              "perLeg" : false,
+              "record" : {
+                "id" : "2ED73D3A-7E4A-4CC0-B6B7-07F59C04164F",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3453178
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Compound",
+              "high" : 10,
+              "low" : 8,
+              "muscles" : [
+                "Quads",
+                "Glutes"
+              ],
+              "name" : "Bulgarian Split Squat",
+              "perLeg" : true,
+              "record" : {
+                "id" : "F0815515-956C-41D8-9205-76799D4B2E32",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3453201
+              },
+              "restSeconds" : 150,
+              "sets" : 3
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Quads"
+              ],
+              "name" : "Leg Extension",
+              "perLeg" : false,
+              "record" : {
+                "id" : "CC876EF9-1C51-406E-B8B5-D15888404E11",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3453225
+              },
+              "restSeconds" : 75,
+              "sets" : 2
+            },
+            {
+              "aliases" : [
+
+              ],
+              "category" : "Isolation",
+              "high" : 15,
+              "low" : 12,
+              "muscles" : [
+                "Calves"
+              ],
+              "name" : "Standing Calf Raises",
+              "perLeg" : false,
+              "record" : {
+                "id" : "4203FB08-0673-4CEB-9AA7-5075BD51E92C",
+                "isDeleted" : false,
+                "updatedAt" : 817195767.3453249
+              },
+              "restSeconds" : 75,
+              "sets" : 3
+            }
+          ],
+          "focus" : "Hamstrings, glutes, quads & calves",
+          "isRest" : false,
+          "name" : "Legs B",
+          "note" : "Keep the Romanian Deadlift controlled. Stop before your lower-back position or technique changes.",
+          "record" : {
+            "id" : "102605DC-E77A-45A2-AE7C-815363B31F7C",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3453082
+          },
+          "symbol" : "arrow.down",
+          "templateRecord" : {
+            "id" : "02346B09-356A-40CE-98DE-3CB8CDC91659",
+            "isDeleted" : false,
+            "updatedAt" : 817195767.3453106
+          },
+          "variant" : "B · Volume"
+        }
+      ]
+    }
+  ],
+  "record" : {
+    "id" : "440C74C7-C60A-44AA-AF5B-DCADA438A0B1",
+    "isDeleted" : false,
+    "updatedAt" : 817195767.344745
+  },
+  "selectedProgramID" : "4F7877AA-505D-421E-995F-F91BD8CBC870",
+  "states" : [
+    "EA0819EE-050B-4647-BFF1-B6BC092904BF",
+    {
+      "cycleCount" : 0,
+      "extraRestDays" : [
+
+      ],
+      "pausedDays" : 0,
+      "pointer" : 0,
+      "record" : {
+        "id" : "72D46E20-ACDE-448C-A885-2D8F1DEC3A73",
+        "isDeleted" : false,
+        "updatedAt" : -63114076800
+      },
+      "restartedCycles" : 0
+    },
+    "4F7877AA-505D-421E-995F-F91BD8CBC870",
+    {
+      "cycleCount" : 0,
+      "extraRestDays" : [
+
+      ],
+      "firstTrainingDate" : 815206500,
+      "lastCompletedDate" : 815465700,
+      "pausedDays" : 0,
+      "pointer" : 5,
+      "record" : {
+        "id" : "0CBF2BB6-1877-4F93-9DA0-0ACD241FED07",
+        "isDeleted" : false,
+        "updatedAt" : 815638500
+      },
+      "restartedCycles" : 0
+    }
+  ]
+}

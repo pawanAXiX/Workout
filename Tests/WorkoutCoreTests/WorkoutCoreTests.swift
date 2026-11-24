@@ -257,3 +257,29 @@ private func complete(_ log: inout TrainingLog, offset: Int) {
     }
     #expect(log.coreSessionsInCycle == 2)
 }
+
+@Test func testRestoreV30Backup() throws {
+    let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Fixtures/backup-v3.0.json")
+    let log = try JSONDecoder().decode(TrainingLog.self, from: Data(contentsOf: fixture))
+    #expect(log.isValid)
+    #expect(log.history.count == 5)
+    #expect(log.history.reduce(0) { $0 + $1.setCount } == 12)
+    #expect(log.metrics.count == 3)
+    #expect(log.programs.count == 2)
+    #expect(log.history.filter { $0.session.isRest }.count == 1)
+}
+
+@Test func projectionSettingsBackupRoundTrip() throws {
+    var log = TrainingLog()
+    log.setProjection(date: day(7), fromFirst: true, today: sunday, calendar: calendar)
+    let restored = try JSONDecoder().decode(TrainingLog.self, from: JSONEncoder().encode(log))
+    #expect(restored.settings?.projectionStartDayKey == "2026-11-08")
+    #expect(restored.settings?.fromFirst == true)
+    #expect(Array(restored.projection(today: sunday, calendar: calendar).prefix(3)).map(\.kind) == [.step(0), .step(1), .step(2)])
+    #expect(restored.projection(today: day(8), calendar: calendar).first?.date == calendar.startOfDay(for: day(8)))
+    #expect(DayKey.date(from: "2026-02-30", calendar: calendar) == nil)
+    log.setProjection(date: nil, fromFirst: false, today: sunday, calendar: calendar)
+    #expect(log.settings?.projectionStartDayKey == nil)
+    #expect(log.settings?.projectionStartMode == "current")
+}
