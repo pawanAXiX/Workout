@@ -16,6 +16,7 @@ struct WorkoutLogger: View {
     @State private var swapExercise: Exercise?
     @State private var showError = false
     @State private var showFinish = false
+    @State private var addExercise = false
     @State private var optionsExpanded = false
     @State private var confirmDiscard = false
 
@@ -39,6 +40,13 @@ struct WorkoutLogger: View {
             SwapExerciseView(exercise: exercise, store: store) {
                 if let entry = store.log.active, let updated = entry.session.exercises.first(where: { $0.id == exercise.id }) {
                     select(updated, entry: entry)
+                }
+            }
+        }
+        .sheet(isPresented: $addExercise) {
+            AddExerciseView(store: store) { id in
+                if let entry = store.log.active, let exercise = entry.session.exercises.first(where: { $0.id == id }) {
+                    select(exercise, entry: entry)
                 }
             }
         }
@@ -68,14 +76,20 @@ struct WorkoutLogger: View {
                     ProgressView(value: Double(entry.requiredSetsLogged), total: Double(entry.session.setCount))
                         .tint(Palette.accent)
                         .accessibilityLabel("Workout progress")
-                    Text("\(entry.requiredSetsLogged) of \(entry.session.setCount) planned sets")
-                        .font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
+                    HStack {
+                        Text("\(entry.requiredSetsLogged) of \(entry.session.setCount) planned sets")
+                            .font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
+                        GlossaryInfo(id: "workingset")
+                    }
                 }
                 .padding(14)
                 .background(Palette.lilac, in: .rect(cornerRadius: 16))
 
                 if entry.isDeload {
-                    Label("Deload session", systemImage: "leaf").font(.subheadline.bold())
+                    HStack {
+                        Label("Deload session", systemImage: "leaf").font(.subheadline.bold())
+                        GlossaryInfo(id: "deload")
+                    }
                 }
                 if let note = entry.session.note {
                     Text(note).font(.subheadline).foregroundStyle(Palette.muted)
@@ -88,6 +102,8 @@ struct WorkoutLogger: View {
                     }
                 }
 
+                Button("Add exercise", systemImage: "plus") { addExercise = true }
+                    .buttonStyle(.bordered)
                 if entry.requiredSetsLogged > 0 && !entry.isDeload {
                     optionalCore(entry)
                 }
@@ -179,6 +195,8 @@ struct WorkoutLogger: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(exercise.name).font(.headline)
+                        ExerciseMuscles(exercise: exercise, store: store, sessionID: entry.session.id)
+                        if exercise.isExtra == true { Text("Extra").font(.caption.weight(.bold)).foregroundStyle(Palette.accent) }
                         Text(exercise.target).font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
                     }
                     Spacer(minLength: 4)
@@ -256,9 +274,18 @@ struct WorkoutLogger: View {
                         setEntry(exercise, number: working.count + 1)
                         DisclosureGroup("Set options", isExpanded: $optionsExpanded) {
                             VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text("Set types and effort").font(.caption)
+                                    GlossaryInfo(id: "warmup")
+                                    GlossaryInfo(id: "goodform")
+                                    GlossaryInfo(id: "perleg")
+                                }
                                 Toggle("Warm-up set", isOn: $warmup)
                                 if !warmup {
-                                    Text("Reps in reserve").font(.caption).foregroundStyle(Palette.muted)
+                                    HStack {
+                                        Text("Reps in reserve").font(.caption).foregroundStyle(Palette.muted)
+                                        GlossaryInfo(id: "rir")
+                                    }
                                     Picker("Reps in reserve", selection: $rir) {
                                         Text("0").tag(0)
                                         Text("1").tag(1)

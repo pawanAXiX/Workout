@@ -9,13 +9,15 @@ struct WorkoutInsights: View {
     var body: some View {
         let log = store.log
         let muscles = log.muscleTraining(actual: showActual)
-        let recent = Array(log.visibleHistory.filter { !$0.session.isRest }.suffix(16))
         let records = log.records()
         Group {
             Text("Training insights").font(Palette.title(.largeTitle)).accessibilityAddTraits(.isHeader)
-            BodyMetricsView(store: store).insightPanel()
+            TrainingCharts(log: log)
             VStack(alignment: .leading, spacing: 12) {
-                Text("Muscle coverage").font(Palette.title(.title2)).accessibilityAddTraits(.isHeader)
+                HStack {
+                    Text("Muscle coverage").font(Palette.title(.title2)).accessibilityAddTraits(.isHeader)
+                    GlossaryInfo(id: "coverage")
+                }
                 Picker("Muscle coverage", selection: $showActual) {
                     Text("Plan").tag(false)
                     Text("Logged this cycle").tag(true)
@@ -23,13 +25,22 @@ struct WorkoutInsights: View {
                 let count = muscles.filter { $0.sessions >= 2 }.count
                 Text("\(count) of \(muscles.count) muscle groups trained in at least two sessions.")
                     .font(.subheadline.weight(.semibold))
-                Chart(muscles) { muscle in
-                    BarMark(x: .value("Working sets", muscle.sets), y: .value("Muscle", muscle.muscle.rawValue))
-                        .cornerRadius(4)
-                        .foregroundStyle(muscle.sessions >= 2 ? Palette.ink : Palette.peach)
+                let planned = log.muscleTraining(actual: false)
+                let logged = log.muscleTraining(actual: true)
+                Chart {
+                    ForEach(planned) { muscle in
+                        BarMark(x: .value("Sets", muscle.sets), y: .value("Muscle", muscle.muscle.rawValue))
+                            .position(by: .value("Series", "Planned")).foregroundStyle(Palette.lilac)
+                    }
+                    ForEach(logged) { muscle in
+                        BarMark(x: .value("Sets", muscle.sets), y: .value("Muscle", muscle.muscle.rawValue))
+                            .position(by: .value("Series", "Logged"))
+                            .foregroundStyle(muscle.sessions >= 2 ? Palette.accent : Palette.peach)
                         .accessibilityLabel(muscle.muscle.rawValue)
                         .accessibilityValue("\(muscle.sets) working sets in \(muscle.sessions) sessions")
+                    }
                 }
+                .accessibilityLabel("Planned and logged muscle coverage for the current cycle.")
                 .frame(height: 240)
                 Text("Warm bars mark groups with fewer than two sessions. One set can count toward several muscle groups.")
                     .font(.caption).foregroundStyle(Palette.muted)
@@ -37,27 +48,6 @@ struct WorkoutInsights: View {
                 if !under.isEmpty {
                     Text("Fewer than two sessions: \(under.joined(separator: ", ")).")
                         .font(.caption).foregroundStyle(Palette.muted)
-                }
-            }
-            .insightPanel()
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Workout volume").font(Palette.title(.title2)).accessibilityAddTraits(.isHeader)
-                if recent.contains(where: { $0.volume > 0 }) {
-                    Chart(recent) { entry in
-                        BarMark(x: .value("Date", entry.started, unit: .day),
-                                y: .value("Volume in kg", entry.volume))
-                            .foregroundStyle(entry.isDeload ? Palette.lilac : Palette.ink)
-                            .cornerRadius(4)
-                            .accessibilityLabel(entry.session.name)
-                            .accessibilityValue("\(entry.volume.formatted()) kilograms")
-                    }
-                    .frame(height: 155)
-                    Text("Weight × reps across working sets. Warm-ups are excluded.")
-                        .font(.caption).foregroundStyle(Palette.muted)
-                } else {
-                    Text("Log a working set with weight to start seeing volume.")
-                        .font(.subheadline).foregroundStyle(Palette.muted)
                 }
             }
             .insightPanel()
@@ -85,7 +75,8 @@ struct WorkoutInsights: View {
                 }
             }
             .insightPanel()
-
+            BodyMetricsView(store: store).insightPanel()
+            NutritionInsights(store: store).insightPanel()
         }
     }
 }

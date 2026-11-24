@@ -129,8 +129,16 @@ struct BodyMetricsView: View {
                         PointMark(x: .value("Date", metric.date), y: .value(metricKind.rawValue, metric.value))
                             .foregroundStyle(Palette.accent)
                     }
-                    .chartYScale(domain: .automatic(includesZero: false))
+                    .chartYScale(domain: chartDomain(metrics))
+                    .accessibilityLabel("\(metricKind.rawValue) trend across \(metrics.count) readings.")
                     .frame(height: 138)
+                }
+                if let baseline = metrics.last(where: {
+                    $0.date <= Calendar.current.date(byAdding: .day, value: -7, to: latest.date) ?? latest.date
+                }) {
+                    let change = latest.value - baseline.value
+                    Text("7-day change: \(change.formatted(.number.sign(strategy: .always()))) \(metricKind.unit)")
+                        .font(.caption).foregroundStyle(Palette.muted)
                 }
                 ForEach(metrics.suffix(5).reversed()) { metric in
                     HStack {
@@ -158,6 +166,14 @@ struct BodyMetricsView: View {
                 metricToDelete = nil
             }
         }
+    }
+
+    private func chartDomain(_ metrics: [BodyMetric]) -> ClosedRange<Double> {
+        let values = metrics.suffix(30).map(\.value)
+        let low = values.min() ?? 0
+        let high = values.max() ?? 1
+        let margin = max((high - low) * 0.05, abs(high) * 0.01, 0.1)
+        return (low - margin)...(high + margin)
     }
 
     private func valueText(_ metric: BodyMetric) -> Text {

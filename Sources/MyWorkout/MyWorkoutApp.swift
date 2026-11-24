@@ -6,6 +6,9 @@ import SwiftUI
 import UserNotifications
 
 private struct StoreIndex: Codable {
+    var dayPlanOverrides: [DayPlanOverride]?
+    var nutritionEntries: [NutritionEntry]?
+    var dailyCalorieTarget: Int?
     var settings: ProjectionSettings?
     var version: Int
     var record: Record
@@ -21,6 +24,9 @@ private struct StoreIndex: Codable {
     var healthSynced: Set<UUID>
 
     init(_ log: TrainingLog) {
+        dayPlanOverrides = log.dayPlanOverrides
+        nutritionEntries = log.nutritionEntries
+        dailyCalorieTarget = log.dailyCalorieTarget
         settings = log.settings
         version = log.formatVersion
         record = log.record
@@ -41,6 +47,7 @@ private struct StoreIndex: Codable {
 @Observable
 final class WorkoutStore {
     private(set) var log: TrainingLog
+    var google = GoogleBackupController()
     var error: String?
     var openLogger = false
     var cloudBusy = false
@@ -78,7 +85,9 @@ final class WorkoutStore {
         let before = log.state.record
         var updated = log
         updated.reconcile(on: .now)
-        if updated.state.record != before { commit(updated) }
+        let previousOverrides = updated.overrides().count
+        updated.purgeOverrides(before: .now)
+        if updated.state.record != before || previousOverrides != updated.overrides().count { commit(updated) }
         publishSystem()
         scheduleCloudSync()
     }
@@ -125,6 +134,7 @@ final class WorkoutStore {
             if oldDeadline != updated.restDeadline || notificationsWereEnabled != updated.notificationEnabled {
                 updateRestNotification()
             }
+            if previousWorkout != updated.visibleHistory.last?.id { google.schedule(updated) }
             if updated.healthEnabled, previousWorkout != updated.visibleHistory.last?.id,
                let last = updated.visibleHistory.last(where: { !$0.session.isRest }), !updated.healthSynced.contains(last.id) {
                 Task { await syncHealthWorkout(last) }
@@ -146,6 +156,9 @@ final class WorkoutStore {
         let programs: [Program] = try index.programs.map { try decode("program:\($0)") }
         guard let first = programs.first else { throw CocoaError(.fileReadCorruptFile) }
         var loaded = TrainingLog(program: first)
+        loaded.dayPlanOverrides = index.dayPlanOverrides
+        loaded.nutritionEntries = index.nutritionEntries
+        loaded.dailyCalorieTarget = index.dailyCalorieTarget
         loaded.settings = index.settings
         loaded.formatVersion = index.version
         loaded.record = index.record
@@ -219,7 +232,8 @@ struct MyWorkoutApp: App {
             WorkoutHome(store: store)
                 .tint(Palette.ink)
                 .task { store.refresh(); store.connectWatch(); store.receiveWidgetCommands() }
-                .onChange(of: scene) { _, phase in if phase == .active { store.refresh(); store.receiveWidgetCommands() } }
+                .onChange(of: scene) { _, phase in if phase == .active { store.refresh(); store.receiveWidgetCommands() }
+                    if phase == .background { store.google.schedule(store.log) } }
                 .onReceive(NotificationCenter.default.publisher(for: WidgetBridge.commandReady)) { _ in
                     store.receiveWidgetCommands()
                 }

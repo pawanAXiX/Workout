@@ -33,7 +33,8 @@ package struct ProjectionSettings: Codable, Sendable {
 extension TrainingLog {
     package func projection(today: Date, calendar: Calendar = .current) -> [DayProjection] {
         let preferences = settings ?? ProjectionSettings()
-        let source = preferences.fromFirst ? TrainingLog(program: program) : self
+        var source = preferences.fromFirst ? TrainingLog(program: program) : self
+        source.dayPlanOverrides = dayPlanOverrides
         return source.project(from: preferences.startDate(today: today, calendar: calendar), calendar: calendar)
     }
 

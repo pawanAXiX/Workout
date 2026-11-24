@@ -40,28 +40,7 @@ enum WorkoutExport {
         return try encoder.encode(value)
     }
 
-    static func csv(_ log: TrainingLog) -> Data {
-        let headers = ["Date", "Session", "Exercise", "Set", "Reps", "Weight kg", "RIR", "Warm-up", "Good form", "Deload", "Prescribed sets", "Rep min", "Rep max"]
-        var rows = [headers]
-        for entry in log.visibleHistory {
-            for lift in entry.session.exercises {
-                let sets = entry.visibleSets(for: lift)
-                for (index, set) in sets.enumerated() {
-                    rows.append([entry.started.ISO8601Format(), entry.session.name, lift.name, String(index + 1),
-                                 String(set.reps), set.weight.map { String($0) } ?? "",
-                                 set.rir.map { $0 == 3 ? "3+" : String($0) } ?? "",
-                                 String(set.isWarmup), String(set.goodForm), String(entry.isDeload),
-                                 String(lift.sets), String(lift.low), String(lift.high)])
-                }
-            }
-        }
-        return Data(rows.map { $0.map(csvField).joined(separator: ",") }.joined(separator: "\r\n").utf8)
-    }
-
-    private static func csvField(_ value: String) -> String {
-        let safe = value.first.map { "=+-@\t\r".contains($0) } == true ? "'" + value : value
-        return "\"" + safe.replacingOccurrences(of: "\"", with: "\"\"") + "\""
-    }
+    static func csv(_ log: TrainingLog) -> Data { WorkoutFiles.historyCSV(log) }
 
     @MainActor static func pdf(_ log: TrainingLog) -> Data {
         let bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
@@ -97,7 +76,7 @@ enum WorkoutExport {
                 for lift in entry.session.exercises {
                     let sets = entry.visibleSets(for: lift)
                     if !sets.isEmpty {
-                        write(lift.name + "  /  " + lift.target + " prescribed", attributes: heading)
+                        write(lift.name + (lift.isExtra == true ? " (Extra)" : "") + "  /  " + lift.target + " prescribed", attributes: heading)
                         for set in sets {
                             write((set.isWarmup ? "Warm-up  " : "Working set  ") + setSummary(set, perLeg: lift.perLeg), attributes: text)
                         }

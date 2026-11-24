@@ -1,0 +1,239 @@
+#if os(iOS)
+import Foundation
+import Observation
+import CryptoKit
+import WorkoutCore
+
+@MainActor
+@Observable
+final class GoogleBackupController {
+    var code: GoogleDeviceCode?
+    var busy = false
+    var status: String?
+    var email: String?
+    var restoreCandidate: TrainingLog?
+    var restoreDate: String?
+    var automatic = UserDefaults.standard.bool(forKey: "google-automatic-backup") {
+        didSet { UserDefaults.standard.set(automatic, forKey: "google-automatic-backup") }
+    }
+    var lastBackup: Date? {
+        get { UserDefaults.standard.object(forKey: "google-last-backup") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "google-last-backup") }
+    }
+    @ObservationIgnored private var signInTask: Task<Void, Never>?
+    @ObservationIgnored private var backupTask: Task<Void, Never>?
+    @ObservationIgnored private var lastAttempt: Date?
+    @ObservationIgnored private var savedDigest: String?
+    @ObservationIgnored private let http: any HTTPClient = URLSessionHTTPClient()
+    @ObservationIgnored private let secrets = ProtectedSecrets.shared
+    private var auth: GoogleAuthFlow {
+        GoogleAuthFlow(http: http, clientID: GoogleConfig.clientID, clientSecret: GoogleConfig.clientSecret)
+    }
+
+    init() {
+        email = try? ProtectedSecrets.shared.get("google.email")
+    }
+
+    var signedIn: Bool { (try? secrets.get("google.credentials")) != nil }
+
+    func signIn() {
+        guard GoogleConfig.isConfigured, !busy else { return }
+        signInTask?.cancel()
+        busy = true
+        status = nil
+        signInTask = Task {
+            defer { busy = false; code = nil }
+            do {
+                let device = try await auth.requestCode()
+                guard let url = URL(string: device.verification_url), url.scheme == "https",
+                      let host = url.host, host == "google.com" || host.hasSuffix(".google.com") else {
+                    throw GoogleFailure.refused
+                }
+                code = device
+                var interval = max(1, device.interval ?? 5)
+                let expires = Date.now.addingTimeInterval(device.expires_in)
+                while Date.now < expires {
+                    try await Task.sleep(for: .seconds(interval))
+                    try Task.checkCancellation()
+                    switch try await auth.poll(device.device_code) {
+                    case .pending: continue
+                    case .slowDown: interval += 5
+                    case let .success(tokens):
+                        try store(tokens)
+                        status = "Signed in."
+                        return
+                    }
+                }
+                throw GoogleFailure.expired
+            } catch is CancellationError {
+                status = "Sign-in was cancelled."
+            } catch { status = readable(error) }
+        }
+    }
+
+    func cancelSignIn() { signInTask?.cancel() }
+
+    func signOut() async {
+        signInTask?.cancel()
+        backupTask?.cancel()
+        automatic = false
+        let refresh = try? loadTokens()?.refresh_token
+        try? secrets.remove("google.credentials")
+        try? secrets.remove("google.email")
+        email = nil
+        savedDigest = nil
+        lastBackup = nil
+        status = "Signed out."
+        if let refresh { await auth.revoke(refresh) }
+    }
+
+    func backUp(_ log: TrainingLog) async {
+        guard !busy, signedIn else { return }
+        busy = true
+        lastAttempt = .now
+        defer { busy = false }
+        do {
+            let data = try await Task.detached { try WorkoutFiles.json(log) }.value
+            let found = try await findFile()
+            if let file = found {
+                _ = try await request("https://www.googleapis.com/upload/drive/v3/files/\(file.id)?uploadType=media",
+                                      method: "PATCH", body: data, contentType: "application/json")
+            } else {
+                let boundary = "workout-" + UUID().uuidString
+                let metadata = Data("{\"name\":\"myworkout-backup.json\",\"parents\":[\"appDataFolder\"]}".utf8)
+                var body = Data("--\(boundary)\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n".utf8)
+                body.append(metadata)
+                body.append(Data("\r\n--\(boundary)\r\nContent-Type: application/json\r\n\r\n".utf8))
+                body.append(data)
+                body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+                _ = try await request("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+                                      method: "POST", body: body, contentType: "multipart/related; boundary=\(boundary)")
+            }
+            lastBackup = .now
+            savedDigest = digest(data)
+            status = "Backup saved."
+        } catch is CancellationError { status = "Backup cancelled." }
+        catch { status = "Last backup failed. " + readable(error) }
+    }
+
+    func schedule(_ log: TrainingLog) {
+        guard automatic, signedIn else { return }
+        backupTask?.cancel()
+        backupTask = Task {
+            do {
+                let data = try await Task.detached { try WorkoutFiles.json(log) }.value
+                guard digest(data) != savedDigest else { return }
+                let remaining = max(0, 120 - (lastAttempt.map { Date.now.timeIntervalSince($0) } ?? 120))
+                try await Task.sleep(for: .seconds(max(1, remaining)))
+                try Task.checkCancellation()
+                await backUp(log)
+            } catch { }
+        }
+    }
+
+    func prepareRestore() async {
+        guard !busy, signedIn else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            guard let file = try await findFile() else { status = "No backup found in this Google account."; return }
+            let data = try await request("https://www.googleapis.com/drive/v3/files/\(file.id)?alt=media")
+            let restored = try await Task.detached {
+                let log = try JSONDecoder().decode(TrainingLog.self, from: data)
+                guard log.isValid else { throw FileFormatError.message("The backup is invalid.") }
+                return log
+            }.value
+            restoreDate = file.modifiedTime ?? "unknown date"
+            restoreCandidate = restored
+        } catch { status = readable(error) }
+    }
+
+    private struct DriveFile: Decodable {
+        let id: String
+        let modifiedTime: String?
+        let size: String?
+    }
+    private struct FileList: Decodable { let files: [DriveFile] }
+
+    private func findFile() async throws -> DriveFile? {
+        var components = URLComponents(string: "https://www.googleapis.com/drive/v3/files")!
+        components.queryItems = [URLQueryItem(name: "spaces", value: "appDataFolder"),
+                                 URLQueryItem(name: "q", value: "name='myworkout-backup.json' and trashed=false"),
+                                 URLQueryItem(name: "fields", value: "files(id,modifiedTime,size)"),
+                                 URLQueryItem(name: "orderBy", value: "modifiedTime desc")]
+        let data = try await request(components.url!.absoluteString)
+        return try JSONDecoder().decode(FileList.self, from: data).files.first
+    }
+
+    private func request(_ endpoint: String, method: String = "GET", body: Data? = nil,
+                         contentType: String? = nil) async throws -> Data {
+        guard let url = URL(string: endpoint) else { throw GoogleFailure.refused }
+        for attempt in 0...1 {
+            let token = try await accessToken(force: attempt == 1)
+            var request = URLRequest(url: url, timeoutInterval: 60)
+            request.httpMethod = method
+            request.httpBody = body
+            request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
+            let response: HTTPResult
+            do { response = try await http.send(request) }
+            catch { throw NetworkFailure.mapped(error) }
+            if response.status == 401 && attempt == 0 { continue }
+            if response.status == 401 {
+                try? secrets.remove("google.credentials")
+                try? secrets.remove("google.email")
+                email = nil
+                throw GoogleFailure.signInExpired
+            }
+            guard (200...299).contains(response.status) else { throw GoogleFailure.refused }
+            return response.data
+        }
+        throw GoogleFailure.signInExpired
+    }
+
+    private func accessToken(force: Bool) async throws -> String {
+        guard let current = try loadTokens() else { throw GoogleFailure.signInExpired }
+        if !force, (current.expiresAt?.timeIntervalSinceNow ?? 0) > 120 { return current.access_token }
+        guard let refresh = current.refresh_token else { throw GoogleFailure.signInExpired }
+        do {
+            let updated = try await auth.refresh(refresh)
+            try store(updated)
+            return updated.access_token
+        } catch GoogleFailure.signInExpired {
+            try? secrets.remove("google.credentials")
+            try? secrets.remove("google.email")
+            email = nil
+            throw GoogleFailure.signInExpired
+        }
+    }
+
+    private func store(_ tokens: GoogleTokens) throws {
+        let encoded = try JSONEncoder().encode(tokens)
+        try secrets.set(String(decoding: encoded, as: UTF8.self), for: "google.credentials")
+        if let jwt = tokens.id_token {
+            let parts = jwt.split(separator: ".")
+            if parts.count == 3 {
+                var text = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+                text += String(repeating: "=", count: (4 - text.count % 4) % 4)
+                if let data = Data(base64Encoded: text),
+                   let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let address = payload["email"] as? String {
+                    try secrets.set(address, for: "google.email")
+                    email = address
+                }
+            }
+        }
+    }
+
+    private func loadTokens() throws -> GoogleTokens? {
+        guard let text = try secrets.get("google.credentials") else { return nil }
+        return try JSONDecoder().decode(GoogleTokens.self, from: Data(text.utf8))
+    }
+
+    private func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+    private func readable(_ error: any Error) -> String {
+        if error is GoogleFailure { return error.localizedDescription }
+        return NetworkFailure.mapped(error).localizedDescription
+    }
+}
+#endif

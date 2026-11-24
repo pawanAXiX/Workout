@@ -17,15 +17,20 @@ struct SettingsView: View {
     @State private var pendingRestore: TrainingLog?
     @State private var showRestore = false
     @State private var deleteCloud = false
+    @State private var csvPreview: CSVImportPreview?
+    @State private var csvData: Data?
+    @State private var showCSV = false
 
-    private enum ImportMode { case program, backup }
+    private enum ImportMode { case program, backup, historyCSV }
 
     var body: some View {
         NavigationStack {
             Form {
                 programSection
                 workoutSection
+                Section { NavigationLink("Nutrition") { NutritionSettings(store: store) } }
                 exportSection
+                GoogleBackupView(store: store)
                 cloudSection
                 systemSection
             }
@@ -34,7 +39,7 @@ struct SettingsView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .sheet(item: $edit) { ProgramEditor(program: $0, store: store) }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: importMode == .historyCSV ? [.commaSeparatedText, .plainText] : [.json]) { result in
             do {
                 let url = try result.get()
                 let scoped = url.startAccessingSecurityScopedResource()
@@ -47,6 +52,24 @@ struct SettingsView: View {
         .fileExporter(isPresented: $showExporter, document: export, contentType: exportType,
                       defaultFilename: exportName) { result in
             if case let .failure(error) = result { store.error = error.localizedDescription }
+        }
+        .sheet(isPresented: $showCSV) {
+            Page {
+                SheetHeader(title: "Import history")
+                if let csvPreview {
+                    Text("\(csvPreview.workouts) workouts, \(csvPreview.sets) sets will be added. \(csvPreview.duplicates) duplicate sets skipped.")
+                    ForEach(csvPreview.warnings, id: \.self) { Text($0).font(.caption) }
+                    ForEach(csvPreview.errors, id: \.self) { Text($0).foregroundStyle(.red).font(.subheadline) }
+                    if csvPreview.errors.isEmpty, let csvData {
+                        Button("Import") {
+                            var errors: [String] = []
+                            let saved = store.update { errors = $0.importHistoryCSV(csvData).errors }
+                            if saved && errors.isEmpty { showCSV = false }
+                            else if !errors.isEmpty { store.error = errors.joined(separator: "\n") }
+                        }.buttonStyle(PrimaryButton())
+                    }
+                }
+            }
         }
         .confirmationDialog("Replace your local workout data?", isPresented: $showRestore, titleVisibility: .visible) {
             Button("Restore backup", role: .destructive) {
@@ -118,6 +141,9 @@ struct SettingsView: View {
 
     private var exportSection: some View {
         Section {
+            Button("Nutrition CSV") {
+                output(.commaSeparatedText, name: "My Workout Nutrition") { WorkoutFiles.nutritionCSV(store.log) }
+            }
             Button("Export workout history as CSV") {
                 output(.commaSeparatedText, name: "My Workout History") { WorkoutExport.csv(store.log) }
             }
@@ -131,6 +157,8 @@ struct SettingsView: View {
                 output(.json, name: "My Workout Backup") { try WorkoutExport.json(store.log) }
             }
             Button("Restore full backup") { pick(.backup) }
+            Button("Import history CSV") { pick(.historyCSV) }
+            NavigationLink("File formats") { FileFormatsView() }
             if let data = try? WorkoutExport.json(store.log) {
                 ShareLink(item: SharedJSON(data: data, filename: "My Workout Backup.json"),
                           preview: SharePreview("My Workout Backup")) {
@@ -216,6 +244,10 @@ struct SettingsView: View {
             guard backup.isValid else { throw CocoaError(.fileReadCorruptFile) }
             pendingRestore = backup
             showRestore = true
+        case .historyCSV:
+            csvData = data
+            csvPreview = WorkoutFiles.previewHistoryCSV(data, into: store.log)
+            showCSV = true
         case nil: break
         }
     }

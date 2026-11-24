@@ -33,6 +33,7 @@ package struct Exercise: Codable, Identifiable, Sendable {
     package var muscles: [Muscle]
     package var aliases: Set<String> = []
     package var isOptional: Bool?
+    package var isExtra: Bool?
 
     package var id: String { record.id.uuidString }
     package var target: String { "\(sets) × \(low)–\(high)\(perLeg ? " each leg" : "")" }

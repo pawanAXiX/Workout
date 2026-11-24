@@ -37,6 +37,7 @@ struct WorkoutHome: View {
     @State private var showWorkout = false
     @State private var confirmGap = false
     @State private var savedMeasurement = 0
+    @State private var changeWorkout = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -79,6 +80,7 @@ struct WorkoutHome: View {
         } message: {
             Text("It’s been at least two weeks since your last workout in this program.")
         }
+        .sheet(isPresented: $changeWorkout) { DayWorkoutPicker(store: store, date: .now) }
         .fullScreenCover(isPresented: $showWorkout) {
             WorkoutLogger(store: store)
         }
@@ -91,13 +93,15 @@ struct WorkoutHome: View {
                     prescription(session)
                 }
             case let .entry(entry):
-                EntryDetail(entry: entry)
+                EntryDetail(entry: entry, store: store)
             case .settings: SettingsView(store: store)
             case .projection: ProjectionView(store: store)
             case .measurements: MeasureSheet(store: store) { savedMeasurement += 1 }
             case .guide:
                 Page {
                     SheetHeader(title: "Training guide")
+                    Text("Not sure what a word means? See the Glossary at the bottom.")
+                        .font(.subheadline).foregroundStyle(Palette.muted)
                     ForEach(TrainingPlan.guide.indices, id: \.self) { index in
                         let (title, text) = TrainingPlan.guide[index]
                         VStack(alignment: .leading, spacing: 7) {
@@ -105,6 +109,7 @@ struct WorkoutHome: View {
                             Text(text).font(.subheadline).foregroundStyle(Palette.muted)
                         }
                     }
+                    GlossaryView()
                 }
             }
         }
@@ -146,7 +151,7 @@ struct WorkoutHome: View {
         let closed = log.isClosed(on: date)
         let paused = log.isPaused(on: date)
         let completed = log.entry(on: date)
-        let step = log.active?.step ?? completed?.step ?? log.scheduledStep(on: date)
+        let step = log.active?.step ?? completed?.step ?? log.resolvedStep(on: date)
         let session = log.active?.session ?? completed?.session ?? program.steps[step]
         let nextTrainingDay = log.project(from: date, days: 14).first {
             if case let .step(index) = $0.kind { return !program.steps[index].isRest }
@@ -222,12 +227,22 @@ struct WorkoutHome: View {
             .clipShape(.rect(cornerRadius: 29))
             .overlay { RoundedRectangle(cornerRadius: 29).strokeBorder(Palette.glow.opacity(0.25), lineWidth: 1).allowsHitTesting(false) }
 
+            if !log.hasCompletedWorkout(on: date) && !closed {
+                Button("Change workout", systemImage: "arrow.left.arrow.right") { changeWorkout = true }
+                    .buttonStyle(.bordered)
+                if log.override(on: date) != nil {
+                    Text("Changed from \(program.steps[log.scheduledStep(on: date)].name)")
+                        .font(.caption).foregroundStyle(Palette.muted)
+                }
+            }
             HStack(spacing: 10) {
                 shortcut(savedMeasurement > 0 ? "Measurements saved" : "Body metrics",
                          icon: savedMeasurement > 0 ? "checkmark.circle" : "scalemass") { detail = .measurements }
                 shortcut("4-week view", icon: "calendar") { detail = .projection }
             }
             .sensoryFeedback(.success, trigger: savedMeasurement)
+
+            CaloriesCard(store: store)
 
             if log.isDeloadDue(on: date) || log.isDeloading(on: date) {
                 VStack(alignment: .leading, spacing: 9) {
@@ -307,7 +322,7 @@ struct WorkoutHome: View {
     private func prescription(_ session: TrainingSession) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(session.exercises) { exercise in
-                ExercisePrescription(exercise: exercise)
+                ExercisePrescription(exercise: exercise, store: store)
                 if exercise.id != session.exercises.last?.id { Divider().overlay(Palette.rule) }
             }
             if let note = session.note {
@@ -440,6 +455,7 @@ struct WorkoutHome: View {
 
 private struct EntryDetail: View {
     let entry: WorkoutEntry
+    let store: WorkoutStore
 
     var body: some View {
         Page {
@@ -463,6 +479,8 @@ private struct EntryDetail: View {
                 if !sets.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(exercise.name).font(.headline)
+                        ExerciseMuscles(exercise: exercise, store: store, sessionID: entry.id)
+                        if exercise.isExtra == true { Text("Extra").font(.caption.weight(.bold)).foregroundStyle(Palette.accent) }
                         ForEach(sets.indices, id: \.self) { index in
                             HStack {
                                 Text(sets[index].isWarmup ? "Warm-up" : "Set \(sets[0...index].filter { !$0.isWarmup }.count)")

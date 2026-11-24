@@ -1,0 +1,93 @@
+import Foundation
+
+package struct VolumePoint: Identifiable, Sendable {
+    package let id: UUID
+    package let date: Date
+    package let kg: Double
+    package let bodyweightSets: Int
+    package let isDeload: Bool
+}
+
+package struct WeekVolume: Identifiable, Sendable {
+    package let date: Date
+    package let kg: Double
+    package let sessions: Int
+    package let workingSets: Int
+    package let deloadSessions: Int
+    package var id: Date { date }
+}
+
+package struct ProgressPoint: Identifiable, Sendable {
+    package let id: UUID
+    package let date: Date
+    package let estimatedMax: Double
+    package let topWeight: Double
+    package let reps: Int
+}
+
+package enum InsightsCalculator {
+    package static func volumePerWorkout(_ sessions: [WorkoutEntry]) -> [VolumePoint] {
+        sessions.filter { !$0.record.isDeleted && !$0.session.isRest && $0.completed != nil }
+            .sorted { $0.started < $1.started }
+            .map { entry in
+                VolumePoint(id: entry.id, date: entry.started, kg: entry.volume,
+                            bodyweightSets: entry.session.exercises.reduce(0) { count, lift in
+                                count + entry.workingSets(for: lift).filter { $0.weight == nil }.count
+                            }, isDeload: entry.isDeload)
+            }
+    }
+
+    package static func volumePerWeek(_ sessions: [WorkoutEntry], calendar: Calendar = .current) -> [WeekVolume] {
+        let entries = sessions.filter { !$0.record.isDeleted && !$0.session.isRest && $0.completed != nil }
+        guard let first = entries.map(\.started).min(), let last = entries.map(\.started).max(),
+              var day = calendar.dateInterval(of: .weekOfYear, for: first)?.start,
+              let end = calendar.dateInterval(of: .weekOfYear, for: last)?.start else { return [] }
+        let grouped = Dictionary(grouping: entries) {
+            calendar.dateInterval(of: .weekOfYear, for: $0.started)?.start ?? calendar.startOfDay(for: $0.started)
+        }
+        var weeks: [WeekVolume] = []
+        while day <= end {
+            let rows = grouped[day, default: []]
+            weeks.append(.init(date: day, kg: rows.reduce(0) { $0 + $1.volume }, sessions: rows.count,
+                               workingSets: rows.reduce(0) { $0 + $1.setCount },
+                               deloadSessions: rows.filter(\.isDeload).count))
+            guard let next = calendar.date(byAdding: .weekOfYear, value: 1, to: day), next > day else { break }
+            day = next
+        }
+        return weeks
+    }
+
+    package static func exerciseProgress(_ sessions: [WorkoutEntry], exerciseName: String) -> [ProgressPoint] {
+        let entries = sessions.filter { !$0.record.isDeleted && !$0.session.isRest && !$0.isDeload && $0.completed != nil }
+        var keys: Set<String> = [Exercise.key(exerciseName)]
+        var expanded = true
+        while expanded {
+            let count = keys.count
+            for lift in entries.flatMap({ $0.session.exercises }) where !lift.keys.isDisjoint(with: keys) {
+                keys.formUnion(lift.keys)
+            }
+            expanded = keys.count != count
+        }
+        return entries.sorted { $0.started < $1.started }.compactMap { entry in
+            let lifts = entry.session.exercises.filter { !$0.keys.isDisjoint(with: keys) }
+            let sets = lifts.flatMap { entry.workingSets(for: $0) }.filter { $0.estimatedMax != nil }
+            guard let best = sets.compactMap(\.estimatedMax).max(),
+                  let top = sets.max(by: {
+                      if $0.weight == $1.weight { return $0.reps < $1.reps }
+                      return ($0.weight ?? 0) < ($1.weight ?? 0)
+                  }), let weight = top.weight else { return nil }
+            return ProgressPoint(id: entry.id, date: entry.started, estimatedMax: best, topWeight: weight, reps: top.reps)
+        }
+    }
+
+    package static func liftNames(_ sessions: [WorkoutEntry]) -> [String] {
+        var seen: Set<String> = []
+        return sessions.filter { !$0.record.isDeleted }.sorted { $0.started > $1.started }.flatMap { entry in
+            entry.session.exercises.filter { !entry.workingSets(for: $0).isEmpty }.map(\.name)
+        }.filter { seen.insert(Exercise.key($0)).inserted }
+    }
+
+    package static func bodyTrend(_ measurements: [BodyMetric], kind: BodyMetricKind) -> [BodyMetric] {
+        measurements.filter { !$0.record.isDeleted && $0.kind == kind }.sorted { $0.date < $1.date }
+    }
+}

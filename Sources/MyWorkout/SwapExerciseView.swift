@@ -13,7 +13,7 @@ struct SwapExerciseView: View {
 
     private var options: [Exercise] {
         var seen: Set<String> = [Exercise.key(exercise.name)]
-        return (TrainingPlan.alternatives + store.log.program.steps.flatMap(\.exercises))
+        return store.log.availableExercises
             .filter { seen.insert(Exercise.key($0.name)).inserted }
             .filter { search.isEmpty ? !$0.muscles.allSatisfy { !exercise.muscles.contains($0) }
                 : $0.name.localizedCaseInsensitiveContains(search) }
@@ -33,7 +33,10 @@ struct SwapExerciseView: View {
                     option = lift
                 } label: {
                     HStack {
-                        Text(lift.name)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(lift.name)
+                            ExerciseMuscles(exercise: lift)
+                        }
                         Spacer()
                         if option?.id == lift.id { Image(systemName: "checkmark.circle.fill") }
                     }

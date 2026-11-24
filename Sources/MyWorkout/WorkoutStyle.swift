@@ -134,6 +134,7 @@ struct Page<Content: View>: View {
 
 struct ExercisePrescription: View {
     let exercise: Exercise
+    var store: WorkoutStore?
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -149,7 +150,9 @@ struct ExercisePrescription: View {
         }
         .font(.subheadline.weight(.semibold))
         .padding(.vertical, 11)
-        .accessibilityElement(children: .combine)
+        .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
+            ExerciseMuscles(exercise: exercise, store: store).padding(.bottom, 7)
+        }
     }
 
     private var target: some View {

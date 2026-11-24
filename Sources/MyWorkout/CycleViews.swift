@@ -29,6 +29,7 @@ struct CycleRing: View {
 struct ProjectionView: View {
     let store: WorkoutStore
     @State private var pastDateAttempted = false
+    @State private var selectedDay: Date?
 
     var body: some View {
         let log = store.log
@@ -68,15 +69,32 @@ struct ProjectionView: View {
                                 .font(.subheadline.monospacedDigit())
                             Spacer(minLength: 12)
                             Text(label(day.kind)).font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
+                            if day.kind != .closed && day.date >= Calendar.current.startOfDay(for: .now) {
+                                Button("Change") { selectedDay = day.date }.font(.caption)
+                                    .accessibilityLabel("Change workout for \(day.date.formatted(date: .abbreviated, time: .omitted))")
+                            }
                         }
                         .foregroundStyle(day.kind == .closed ? Palette.muted : Palette.ink)
-                        .accessibilityElement(children: .combine)
+                        .swipeActions {
+                            if day.kind != .closed && day.date >= Calendar.current.startOfDay(for: .now) {
+                                Button("Change") { selectedDay = day.date }
+                            }
+                        }
+                        if day.isOverridden {
+                            HStack {
+                                Text("Planned change").font(.caption).foregroundStyle(Palette.muted)
+                                Button("Clear") { store.update { $0.setOverride(on: day.date, step: nil) } }.font(.caption)
+                            }
+                        }
                     }
                 }
                 .padding(15)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Palette.surface, in: .rect(cornerRadius: 16))
             }
+        }
+        .sheet(isPresented: Binding(get: { selectedDay != nil }, set: { if !$0 { selectedDay = nil } })) {
+            if let selectedDay { DayWorkoutPicker(store: store, date: selectedDay) }
         }
     }
 
