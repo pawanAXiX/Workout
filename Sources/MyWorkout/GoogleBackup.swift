@@ -8,6 +8,7 @@ import WorkoutCore
 @MainActor
 @Observable
 final class GoogleBackupController {
+    private(set) var configuration = GoogleConfig()
     var code: GoogleDeviceCode?
     var busy = false
     var status: String?
@@ -34,17 +35,39 @@ final class GoogleBackupController {
     @ObservationIgnored private let http: any HTTPClient = URLSessionHTTPClient()
     @ObservationIgnored private let secrets = ProtectedSecrets.shared
     private var auth: GoogleAuthFlow {
-        GoogleAuthFlow(http: http, clientID: GoogleConfig.clientID, clientSecret: GoogleConfig.clientSecret)
+        GoogleAuthFlow(http: http, clientID: configuration.clientID, clientSecret: configuration.clientSecret)
     }
 
     init() {
         email = try? ProtectedSecrets.shared.get("google.email")
+        do {
+            if let saved = try secrets.get("google.client-config") {
+                configuration = try JSONDecoder().decode(GoogleConfig.self, from: Data(saved.utf8))
+            }
+        } catch { status = "Google credentials couldn’t be read. Open Google credentials to enter them again." }
     }
 
     var signedIn: Bool { (try? secrets.get("google.credentials")) != nil }
 
+    func saveConfiguration(_ input: GoogleConfig) async throws {
+        guard !busy else { throw FileFormatError.message("Wait for the current Google operation to finish.") }
+        let updated = input.trimmed
+        guard updated.isConfigured else {
+            throw FileFormatError.message("Enter a Google OAuth client ID ending in .apps.googleusercontent.com and a client secret. Neither value can contain spaces.")
+        }
+        guard updated != configuration else { return }
+        // Keep client credentials outside TrainingLog so exports and cloud backups exclude them.
+        let encoded = try JSONEncoder().encode(updated)
+        try secrets.set(String(decoding: encoded, as: UTF8.self), for: "google.client-config")
+        await signOut()
+        configuration = updated
+        restoreCandidate = nil
+        restoreDate = nil
+        status = "Google credentials saved. Sign in to connect your account."
+    }
+
     func signIn() {
-        guard GoogleConfig.isConfigured, !busy else { return }
+        guard configuration.isConfigured, !busy else { return }
         signInTask?.cancel()
         busy = true
         status = nil

@@ -27,7 +27,7 @@ The existing muscle vocabulary has nine broad groups. Catalog muscles are mapped
 
 ## Google setup
 
-Google's device authorization documentation was read on 24 November 2026 and lists drive.appdata among allowed scopes. Device-code sign-in is implemented as planned. GoogleConfig remains empty because the plan assigns Google Cloud project setup and credentials to the app owner. The shipped interface explains the missing configuration. No owner account or credentials are invented.
+Google's device authorization documentation was read on 24 November 2026 and lists drive.appdata among allowed scopes. Device-code sign-in is implemented as planned. Google Cloud project setup remains the app owner’s responsibility. At the owner’s follow-up request, client ID and client secret are entered and saved from Settings → Google, rather than compiled into the app. Both values use ProtectedSecrets and stay outside backups. No owner account or credentials are invented.
 
 ## Coach integration
 

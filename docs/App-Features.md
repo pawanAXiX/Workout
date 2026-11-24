@@ -98,7 +98,7 @@ Go to **Settings → Backups and exports** to save, share or restore a full back
 ## Google account backup
 
 - Google backup uses your account’s private Drive app-data folder. It stores one full backup named `myworkout-backup.json`. The app remains usable while signed out.
-- **Setup required in this build:** the app owner must configure a Google Cloud OAuth client in `Sources/MyWorkout/GoogleConfig.swift` and rebuild. Until configured, Settings explains that Google backup is unavailable. Follow [Google setup](Google-Setup.md).
+- Add or edit your Google OAuth client ID and secret in **Settings → Google → Add Google credentials**. The secret is masked with a show/hide toggle. Values save on the device and do not require rebuilding. Follow [Google setup](Google-Setup.md) to create the client. Changing credentials signs out the current account and turns off automatic backup. Client credentials are excluded from exports and backups.
 - Once configured, sign in from **Settings → Google** using the displayed device code. Copy the code, open Google’s verification page and approve access in a browser. Waiting, cancellation, expiry and errors are shown in the app.
 - Use **Back up now** or **Restore from Google**. Restore displays the backup timestamp and asks before replacing local data. It validates the downloaded backup before offering replacement.
 - Enable **Back up automatically** for changed data after finishing workouts or leaving the app. Uploads are throttled to at most one attempt every two minutes. Background uploads depend on the time iOS allows; the app retries scheduling on foreground use. Failed uploads show a retry action.

@@ -6,7 +6,7 @@ See the [My Workout 3.1 Feature Guide](docs/App-Features.md) for the full featur
 
 Open `dist/MyWorkout-3.1.ipa` in LiveContainer on iOS 17 or later. Choose **Replace** during an upgrade and keep the existing data container. The built-in plan updates for future workouts. Logged workouts, in-progress sessions, custom programs, and existing prescription edits keep their data.
 
-Log weight, waist, or body fat from **Today → Body metrics** or **Insights → Body metrics → Add**. Save or share a full backup from **Settings → Backups and exports**. Google account backup and automatic backup are implemented, with one-time [Google Cloud setup](docs/Google-Setup.md) required before sign-in is enabled. You can also share a full backup file to Drive yourself. API keys, Google tokens and chat history are excluded from backups.
+Log weight, waist, or body fat from **Today → Body metrics** or **Insights → Body metrics → Add**. Save or share a full backup from **Settings → Backups and exports**. Google account backup and automatic backup are implemented, with one-time [Google Cloud setup](docs/Google-Setup.md) required before sign-in is enabled. Enter the OAuth client ID and secret in **Settings → Google → Add Google credentials**; no rebuild is needed. You can also share a full backup file to Drive yourself. API keys, Google tokens and chat history are excluded from backups.
 
 Version 3.1 adds saved four-week projections, changes for individual days, session extras, muscle captions, training charts, a glossary, CSV history import, nutrition tracking, AI providers and a Coach tab with reviewed program edits and undo. AI features need your own provider key in Settings. Device checks are left to the owner as requested; see [QA status](docs/QA_LOG.md).
 

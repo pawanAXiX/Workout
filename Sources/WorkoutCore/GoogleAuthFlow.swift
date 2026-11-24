@@ -27,7 +27,7 @@ package enum GoogleFailure: LocalizedError, Sendable {
         case .expired: "Code expired. Try again."
         case .signInExpired: "Google sign-in expired. Please sign in again."
         case .refused: "Google Drive refused the request."
-        case .configuration: "Google backup isn't set up in this build"
+        case .configuration: "Add Google credentials in Settings to enable backup."
         }
     }
 }
