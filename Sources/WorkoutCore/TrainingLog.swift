@@ -161,6 +161,9 @@ package struct TrainingLog: Codable, Sendable {
     package var dayPlanOverrides: [DayPlanOverride]?
     package var nutritionEntries: [NutritionEntry]?
     package var dailyCalorieTarget: Int?
+    package var aiProviders: [AIProvider]?
+    package var coachPrivacy: CoachPrivacy?
+    package var coachReferences: [CoachReference]?
     package var settings: ProjectionSettings?
     package var formatVersion = 2
     package var record = Record()
@@ -349,7 +352,7 @@ package struct TrainingLog: Codable, Sendable {
     package var coreSessionsInCycle: Int {
         visibleHistory.filter { entry in
             entry.programID == program.id && entry.cycle == state.cycleIndex &&
-                entry.session.exercises.contains { $0.isOptional == true && !entry.workingSets(for: $0).isEmpty }
+                entry.session.exercises.contains { $0.isOptional == true && $0.isExtra != true && !entry.workingSets(for: $0).isEmpty }
         }.count
     }
 
@@ -528,6 +531,11 @@ package struct TrainingLog: Codable, Sendable {
                 && ($0.stepID == nil || program.steps[$0.stepIndex].id == $0.stepID)
         }
         return validStates && validOverrides
+            && (aiProviders ?? []).allSatisfy(\.isValid)
+            && (aiProviders ?? []).filter(\.isActive).count <= 1
+            && Set((aiProviders ?? []).map(\.id)).count == (aiProviders ?? []).count
+            && (coachReferences ?? []).allSatisfy { !$0.title.isEmpty && $0.text.count <= 8000 }
+            && (coachReferences ?? []).filter(\.enabled).count <= 3
             && (nutritionEntries ?? []).allSatisfy(\.isValid)
             && (dailyCalorieTarget.map { (1...10000).contains($0) } ?? true)
             && entries.allSatisfy { entry in

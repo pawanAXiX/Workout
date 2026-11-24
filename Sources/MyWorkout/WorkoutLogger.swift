@@ -195,7 +195,7 @@ struct WorkoutLogger: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(exercise.name).font(.headline)
-                        ExerciseMuscles(exercise: exercise, store: store, sessionID: entry.session.id)
+                        ExerciseMuscles(exercise: exercise)
                         if exercise.isExtra == true { Text("Extra").font(.caption.weight(.bold)).foregroundStyle(Palette.accent) }
                         Text(exercise.target).font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
                     }
@@ -212,6 +212,10 @@ struct WorkoutLogger: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            if ExerciseCatalog.muscleCaption(for: exercise) == nil {
+                ExerciseMuscles(exercise: exercise, store: store, sessionID: entry.session.id)
+                    .padding(.leading, 35).padding(.bottom, 8)
+            }
 
             if selected == exercise.id {
                 Divider().overlay(Palette.rule)

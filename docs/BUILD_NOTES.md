@@ -10,3 +10,15 @@ APPIMAGE_EXTRACT_AND_RUN=1 MYWORKOUT_IOS_SDK_VERSION=27.2 XDG_CACHE_HOME=/tmp/my
 ```
 
 The iOS build needs host socket access for the Swift build service. Tests use the native fallback because sandboxed SwiftBuild cannot open its socket pair.
+
+## My Workout 3.1 release
+
+The release metadata is version 3.1.0, build 5. Build the Linux/LiveContainer IPA with the command above, then copy `xtool/MyWorkout.ipa` to `dist/MyWorkout-3.1.ipa`. The previous `dist/MyWorkout-3.0.ipa` is retained.
+
+Swift Charts, Accessibility chart descriptors, the provider clients, Coach UI, and program-change handling compile in the Linux xtool build. No third-party dependencies were added. The SDK remains 27.2 and the deployment target remains iOS 17. The existing ad-hoc signing linker option is preserved for LiveContainer to re-sign on the phone.
+
+The owner requested completion without further feature checks and will test the app afterward. No new device, native SwiftData runtime, real Google-account, or paid AI-provider result is claimed. Manual cases are listed in QA_LOG.md.
+
+Google account backup requires the owner's OAuth client configuration before rebuilding. See Google-Setup.md. AI providers are configured with the user's own key inside Settings; keys are not compiled into the IPA.
+
+The source remains on feature/v3.1. The original repository had no main branch, so the 3.0 baseline for source comparison is 83a5fbf.

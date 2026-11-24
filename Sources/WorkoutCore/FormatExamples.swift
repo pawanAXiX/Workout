@@ -1,6 +1,7 @@
 import Foundation
 
 package struct FormatDoc: Identifiable, Sendable {
+    package let file: ExportFormat
     package let fieldPath: String
     package let type: String
     package let required: Bool
@@ -57,61 +58,149 @@ package enum FormatExamples {
         }
     }
 
+    // This schema documents optional keys as well as the keys present in the generated example.
     package static func fields(_ format: ExportFormat, data: Data) -> [FormatDoc] {
-        if format == .csv {
-            return (WorkoutFiles.columns + ["isExtra"]).map {
-                FormatDoc(fieldPath: $0, type: "CSV field", required: $0 != "isExtra", notes: description($0))
+        var result: [FormatDoc] = []
+        func add(_ path: String, _ type: String, _ required: Bool = true, _ notes: String) {
+            result.append(FormatDoc(file: format, fieldPath: path, type: type, required: required, notes: notes))
+        }
+        func record(_ path: String) {
+            add(path, "object", true, "Record identity, update time and deletion state.")
+            add(path + ".id", "UUID string", true, "Stable record identifier. Preserve it when restoring.")
+            add(path + ".updatedAt", "number", true, "Seconds since 1 January 2001, the app's JSON date encoding.")
+            add(path + ".isDeleted", "boolean", true, "Soft-deleted records are retained for backup and sync fidelity.")
+        }
+        func exercise(_ path: String) {
+            record(path + ".record")
+            add(path + ".name", "string", true, "Exercise name; must contain letters or numbers.")
+            add(path + ".sets", "integer", true, "Prescribed working sets, 1–30.")
+            add(path + ".low", "integer", true, "Minimum prescribed reps, 1–999.")
+            add(path + ".high", "integer", true, "Maximum reps, at least low and at most 999.")
+            add(path + ".restSeconds", "integer", true, "Rest between working sets, 15–900 seconds.")
+            add(path + ".perLeg", "boolean", true, "Reps apply to each leg; volume counts both legs.")
+            add(path + ".category", "string", true, "Compound or Isolation, including capitalization.")
+            add(path + ".muscles", "string array", true, "Names from the app's existing nine muscle groups.")
+            add(path + ".aliases", "string array", true, "Normalized names linking exercise history after swaps.")
+            add(path + ".isOptional", "boolean", false, "Added work excluded from the planned-set target.")
+            add(path + ".isExtra", "boolean", false, "Marks an exercise added through Add exercise.")
+        }
+        func step(_ path: String) {
+            record(path + ".record"); record(path + ".templateRecord")
+            add(path + ".name", "string", true, "Workout or recovery step title.")
+            add(path + ".focus", "string", true, "Description of the session's focus.")
+            add(path + ".symbol", "string", true, "SF Symbol name for this step.")
+            add(path + ".note", "string", false, "Training notes.")
+            add(path + ".isRest", "boolean", true, "Rest steps have no exercises.")
+            add(path + ".variant", "string", true, "Standard, A · Heavy, or B · Volume.")
+            add(path + ".exercises", "array", true, "Ordered exercise prescriptions; empty for recovery.")
+            exercise(path + ".exercises[]")
+        }
+        func program(_ path: String) {
+            let p = path.isEmpty ? "" : path + "."
+            record(p + "record")
+            add(p + "name", "string", true, "Program name.")
+            add(p + "closedDays", "integer array", true, "Gym closure weekdays: 1 Sunday through 7 Saturday. At least one weekday stays open.")
+            add(p + "skipRestAfterClosedDay", "boolean", true, "Skip a natural recovery step immediately after a closure.")
+            add(p + "deloadEveryWeeks", "integer", true, "Deload reminder interval, 6–8 weeks.")
+            add(p + "isBuiltIn", "boolean", true, "Whether this program receives built-in template upgrades.")
+            add(p + "planRevision", "integer", false, "Built-in plan revision used for additive plan upgrades.")
+            add(p + "steps", "array", true, "One to sixty ordered workout and recovery steps, including a workout.")
+            step(p + "steps[]")
+        }
+        func workout(_ path: String) {
+            record(path + ".record")
+            add(path + ".programID", "UUID string", true, "The program containing the original session.")
+            add(path + ".step", "integer", true, "Original zero-based cycle step.")
+            add(path + ".cycle", "integer", true, "Nonnegative cycle index.")
+            add(path + ".started", "number", true, "Start time in seconds since 1 January 2001.")
+            add(path + ".completed", "number", false, "Completion time; omitted for an unfinished session.")
+            add(path + ".session", "object", true, "Saved prescription snapshot, preserved when the program changes.")
+            step(path + ".session")
+            add(path + ".isDeload", "boolean", true, "Lighter recovery-week session.")
+            add(path + ".energy", "integer", false, "Optional energy rating, 1–5.")
+            add(path + ".soreness", "integer", false, "Optional soreness rating, 1–5.")
+            add(path + ".sets", "object", true, "Exercise UUID strings mapped to arrays of logged sets.")
+            let setPath = path + ".sets.<exerciseID>[]"
+            record(setPath + ".record")
+            add(setPath + ".reps", "integer", true, "Logged reps. CSV imports allow zero through 200; live logging requires positive reps.")
+            add(setPath + ".weight", "number", false, "Kilograms, omitted for bodyweight.")
+            add(setPath + ".rir", "integer", false, "Reps in reserve, 0–3. Three represents 3+.")
+            add(setPath + ".isWarmup", "boolean", true, "Warm-ups do not count toward working volume or records.")
+            add(setPath + ".goodForm", "boolean", true, "Only good-form weighted working sets qualify for personal records.")
+        }
+        switch format {
+        case .csv:
+            let notes = ["Local day yyyy-MM-dd; older ISO timestamps are accepted.", "Workout title.", "Exercise name.",
+                         "One-based set number.", "Integer reps, 0–200.", "Kilograms, 0–1000, or empty for bodyweight.",
+                         "0–3, 3+, or empty.", "true or false.", "true or false.", "true or false.",
+                         "Working-set prescription, 1–30.", "Minimum reps, 1–999.", "Maximum reps, at least minimum and at most 999.",
+                         "Optional trailing true/false extra-exercise flag."]
+            for (index, name) in (WorkoutFiles.columns + ["isExtra"]).enumerated() {
+                add(name, "CSV field", name != "isExtra", notes[index])
+            }
+        case .program: program("")
+        case .history: workout("[]")
+        case .backup:
+            add("formatVersion", "integer", true, "Must be 2 for this backup schema; application version is separate.")
+            record("record")
+            add("programs", "array", true, "All saved programs, with at least one non-deleted program.")
+            program("programs[]")
+            add("selectedProgramID", "UUID string", true, "Identifier of an existing non-deleted program.")
+            add("states", "array", true, "Swift Codable UUID dictionary: alternating program UUID and progress object values.")
+            record("states[].record")
+            for key in ["pointer", "cycleCount", "restartedCycles", "pausedDays"] {
+                add("states[]." + key, "integer", true, key == "pointer" ? "Zero-based current step index, within the program's steps." : "Nonnegative cycle or rest counter.")
+            }
+            add("states[].extraRestDays", "number array", true, "Extra rest dates in the app's JSON date encoding.")
+            for key in ["lastCompletedDate", "lastDeloadDate", "firstTrainingDate", "deloadUntil", "remindDeloadAfter", "restReadyOn", "gapAcknowledgedFor"] {
+                add("states[]." + key, "number", false, "Optional training-state date in seconds since 1 January 2001.")
+            }
+            add("history", "array", true, "Completed workout and recovery snapshots."); workout("history[]")
+            add("active", "object", false, "Unfinished session snapshot."); workout("active")
+            add("restDeadline", "number", false, "Rest timer deadline in the app's JSON date encoding.")
+            add("metrics", "array", true, "Body measurements."); record("metrics[].record")
+            add("metrics[].date", "number", true, "Measurement date in the app's JSON date encoding.")
+            add("metrics[].kind", "string", true, "Weight, Waist, or Body fat, including capitalization.")
+            add("metrics[].value", "number", true, "Weight in kg (1–1000), waist in cm (1–600), body fat percentage (0.1–100).")
+            for key in ["notificationEnabled", "healthEnabled"] { add(key, "boolean", true, "Stored preference; iOS authorization is still required.") }
+            add("healthSynced", "UUID array", true, "Workout IDs already written to Apple Health.")
+            add("settings", "object", false, "Saved projection preferences.")
+            add("settings.projectionStartDayKey", "string", false, "Local day yyyy-MM-dd; omitted means today.")
+            add("settings.projectionStartMode", "string", false, "current or step1; omitted means current.")
+            add("dayPlanOverrides", "array", false, "One planned workout change per local day.")
+            add("dayPlanOverrides[].dayKey", "string", true, "Local day yyyy-MM-dd.")
+            add("dayPlanOverrides[].stepIndex", "integer", true, "Zero-based step in the active program.")
+            add("dayPlanOverrides[].createdAt", "number", true, "Time the override was created.")
+            add("dayPlanOverrides[].stepID", "UUID string", false, "Stable step identity used when the program is reordered.")
+            add("dailyCalorieTarget", "integer", false, "Daily goal in kcal, 1–10000.")
+            add("nutritionEntries", "array", false, "Individual calorie or macro entries.")
+            for (key, type, required, notes) in [
+                ("id", "UUID string", true, "Stable entry ID."), ("dayKey", "string", true, "Local day yyyy-MM-dd."),
+                ("createdAt", "number", true, "Entry creation time in seconds since 1 January 2001."),
+                ("label", "string", false, "Optional meal label, up to 40 characters."),
+                ("mode", "string", true, "calories or macros."), ("kcal", "number", true, "Positive total up to 10000 kcal."),
+                ("proteinG", "number", false, "Protein grams, 0–1000."), ("carbsG", "number", false, "Carbohydrate grams, 0–1000."),
+                ("fatG", "number", false, "Fat grams, 0–1000. Macro entries use kcal = 4p + 4c + 9f.")
+            ] { add("nutritionEntries[]." + key, type, required, notes) }
+            add("aiProviders", "array", false, "Provider settings only. API keys and chat conversations are never exported.")
+            for (key, type, required, notes) in [
+                ("id", "UUID string", true, "Provider ID used to locate a separately stored key."),
+                ("name", "string", true, "Display name."), ("kind", "string", true, "openai, anthropic, gemini, or openai_compatible."),
+                ("baseURL", "string", true, "HTTPS API URL without embedded credentials, query or fragment."),
+                ("model", "string", true, "Selected provider model ID."), ("isActive", "boolean", true, "At most one provider is active."),
+                ("cachedModels", "array", false, "Cached model picker data."), ("modelsFetchedAt", "number", false, "Cache refresh time.")
+            ] { add("aiProviders[]." + key, type, required, notes) }
+            add("aiProviders[].cachedModels[].id", "string", true, "Provider model ID.")
+            add("aiProviders[].cachedModels[].displayName", "string", false, "Readable model name.")
+            add("aiProviders[].cachedModels[].created", "number", false, "Model release or creation date.")
+            add("coachPrivacy", "object", false, "Which data sections may be shared after provider consent.")
+            for key in ["workouts", "body", "nutrition", "program"] { add("coachPrivacy." + key, "boolean", true, "Include this section in the Coach context.") }
+            add("coachReferences", "array", false, "User-written reference notes, at most three enabled.")
+            for (key, type, notes) in [("id", "UUID string", "Stable note ID."), ("title", "string", "Reference title."),
+                                      ("text", "string", "Reference text, up to 8000 characters."), ("enabled", "boolean", "Include this note in Coach instructions.")] {
+                add("coachReferences[]." + key, type, true, notes)
             }
         }
-        guard let value = try? JSONSerialization.jsonObject(with: data) else { return [] }
-        var fields: [String: FormatDoc] = [:]
-        func walk(_ value: Any, at path: String) {
-            if let object = value as? [String: Any] {
-                for (key, child) in object {
-                    let full = path.isEmpty ? key : path + "." + key
-                    let type: String
-                    if child is [String: Any] { type = "object" }
-                    else if child is [Any] { type = "array" }
-                    else if child is String { type = "string" }
-                    else if child is NSNumber { type = "number or boolean" }
-                    else { type = "optional" }
-                    fields[full] = FormatDoc(fieldPath: full, type: type,
-                                             required: !["settings", "dayPlanOverrides", "isExtra", "isOptional", "energy", "soreness"].contains(key),
-                                             notes: description(key))
-                    walk(child, at: full)
-                }
-            } else if let array = value as? [Any] {
-                for child in array { walk(child, at: path + "[]") }
-            }
-        }
-        walk(value, at: "")
-        return fields.values.sorted { $0.fieldPath < $1.fieldPath }
-    }
-
-    private static func description(_ key: String) -> String {
-        switch key {
-        case "id": "UUID identifying this record."
-        case "updatedAt": "Last change time in the app's JSON date encoding."
-        case "isDeleted": "Soft-delete flag. Preserve for backup fidelity."
-        case "Date": "Local calendar date in yyyy-MM-dd. Older ISO timestamp exports are also accepted."
-        case "Weight kg", "weight": "Load in kilograms. Empty or omitted for bodyweight."
-        case "RIR", "rir": "Reps left in reserve, 0 through 3. The CSV accepts 3+."
-        case "Set": "One-based set index within the exercise."
-        case "isExtra": "Optional extra-exercise flag."
-        case "Warm-up", "isWarmup": "Warm-up flag. Warm-ups are excluded from volume and records."
-        case "Good form", "goodForm": "Whether the movement was performed with good form."
-        case "Deload", "isDeload": "Whether this was a lighter recovery workout."
-        case "Rep min", "low": "Lower end of the prescribed rep range."
-        case "Rep max", "high": "Upper end of the prescribed rep range."
-        case "Prescribed sets", "sets": "Prescribed set count or logged sets keyed by exercise UUID."
-        case "record": "Record identity and change metadata."
-        case "states": "Program UUID and cycle progress pairs."
-        case "history": "Completed workout and recovery snapshots."
-        case "active": "Unfinished workout snapshot."
-        case "metrics": "Body measurement records."
-        case "programs": "Saved training programs."
-        case "notificationEnabled", "healthEnabled": "Stored device preference. iOS permission is still required."
-        default: "App field. Preserve the generated value type and key when restoring."
-        }
+        return result
     }
 }

@@ -215,13 +215,17 @@ struct NutritionInsights: View {
                         }
                     }
                 }
+                .accessibilityChartDescriptor(WorkoutChartDescriptor(title: "Nutrition", summary: "Fourteen days of calorie totals.", unit: "kcal",
+                    points: visible.map { .init(label: $0.dayKey, value: $0.kcal) }))
                 .frame(height: 155).chartXSelection(value: $selectedDate)
                 .accessibilityLabel("Daily calories for the last fourteen days with a seven-day average.")
                 let selected = selectedDate.map { DayKey.string(from: $0) } ?? DayKey.string(from: .now)
                 if let day = series.first(where: { $0.dayKey == selected }) {
                     Text("\(day.dayKey): \(day.kcal.formatted()) kcal").font(.subheadline.monospacedDigit())
-                    Text("Protein \(day.protein.formatted()) g · Carbs \(day.carbs.formatted()) g · Fat \(day.fat.formatted()) g")
-                        .font(.caption).foregroundStyle(Palette.muted)
+                    if day.hasMacros {
+                        Text("Protein \(day.protein.formatted()) g · Carbs \(day.carbs.formatted()) g · Fat \(day.fat.formatted()) g")
+                            .font(.caption).foregroundStyle(Palette.muted)
+                    } else { Text("No macro breakdown logged for this day.").font(.caption).foregroundStyle(Palette.muted) }
                 }
             }
         }

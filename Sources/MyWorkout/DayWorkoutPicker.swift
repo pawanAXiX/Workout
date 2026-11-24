@@ -7,8 +7,17 @@ struct DayWorkoutPicker: View {
     let store: WorkoutStore
     let date: Date
 
+    private func selectedStep(_ log: TrainingLog) -> Int {
+        if let changed = log.override(on: date) { return changed.stepIndex }
+        let days = log.projection(today: .now)
+        if let day = days.first(where: { DayKey.string(from: $0.date) == DayKey.string(from: date) }),
+           case let .step(index) = day.kind { return index }
+        return log.resolvedStep(on: date)
+    }
+
     var body: some View {
         let log = store.log
+        let selected = selectedStep(log)
         Page {
             SheetHeader(title: "Change workout", closeTitle: "Cancel")
             Text(date.formatted(date: .complete, time: .omitted)).foregroundStyle(Palette.muted)
@@ -27,7 +36,7 @@ struct DayWorkoutPicker: View {
                             HStack(alignment: .firstTextBaseline) {
                                 Text("Step \(index + 1) · \(session.name)").font(.headline)
                                 Spacer(minLength: 4)
-                                if log.resolvedStep(on: date) == index { Text("Selected").font(.caption) }
+                                if selected == index { Text("Selected").font(.caption) }
                             }
                             Text("\(session.focus) · \(session.setCount) sets")
                                 .font(.subheadline).foregroundStyle(Palette.muted)

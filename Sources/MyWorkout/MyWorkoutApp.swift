@@ -9,6 +9,9 @@ private struct StoreIndex: Codable {
     var dayPlanOverrides: [DayPlanOverride]?
     var nutritionEntries: [NutritionEntry]?
     var dailyCalorieTarget: Int?
+    var aiProviders: [AIProvider]?
+    var coachPrivacy: CoachPrivacy?
+    var coachReferences: [CoachReference]?
     var settings: ProjectionSettings?
     var version: Int
     var record: Record
@@ -27,6 +30,9 @@ private struct StoreIndex: Codable {
         dayPlanOverrides = log.dayPlanOverrides
         nutritionEntries = log.nutritionEntries
         dailyCalorieTarget = log.dailyCalorieTarget
+        aiProviders = log.aiProviders
+        coachPrivacy = log.coachPrivacy
+        coachReferences = log.coachReferences
         settings = log.settings
         version = log.formatVersion
         record = log.record
@@ -47,6 +53,7 @@ private struct StoreIndex: Codable {
 @Observable
 final class WorkoutStore {
     private(set) var log: TrainingLog
+    private(set) var coachWorkspace = CoachWorkspace()
     var google = GoogleBackupController()
     var error: String?
     var openLogger = false
@@ -66,6 +73,10 @@ final class WorkoutStore {
             let storage = try openWorkoutDatabase()
             database = storage
             records = try storage.read()
+            if let savedCoach = records["coach-local"] {
+                if let decoded = try? JSONDecoder().decode(CoachWorkspace.self, from: savedCoach.payload) { coachWorkspace = decoded }
+                else { error = "Your chat history could not be read. Your training data is still available." }
+            }
             if records["index"] != nil {
                 log = try load()
                 if log.updateBuiltInPlan() { try persist(log) }
@@ -90,6 +101,7 @@ final class WorkoutStore {
         if updated.state.record != before || previousOverrides != updated.overrides().count { commit(updated) }
         publishSystem()
         scheduleCloudSync()
+        google.schedule(log)
     }
 
     @discardableResult
@@ -118,7 +130,7 @@ final class WorkoutStore {
     func applyCloud(_ log: TrainingLog) { commit(log, notifyCloud: false) }
 
     @discardableResult
-    private func commit(_ candidate: TrainingLog, notifyCloud: Bool = true) -> Bool {
+    private func commit(_ candidate: TrainingLog, notifyCloud: Bool = true, coach: CoachWorkspace? = nil) -> Bool {
         let oldDeadline = log.restDeadline
         let notificationsWereEnabled = log.notificationEnabled
         let previousWorkout = log.visibleHistory.last?.id
@@ -127,7 +139,8 @@ final class WorkoutStore {
         updated.reconcile(on: .now)
         updated.record.touch()
         do {
-            try persist(updated)
+            try persist(updated, coach: coach)
+            if let coach { coachWorkspace = coach }
             log = updated
             publishSystem()
             if notifyCloud && !cloudBusy { scheduleCloudSync() }
@@ -159,6 +172,9 @@ final class WorkoutStore {
         loaded.dayPlanOverrides = index.dayPlanOverrides
         loaded.nutritionEntries = index.nutritionEntries
         loaded.dailyCalorieTarget = index.dailyCalorieTarget
+        loaded.aiProviders = index.aiProviders
+        loaded.coachPrivacy = index.coachPrivacy
+        loaded.coachReferences = index.coachReferences
         loaded.settings = index.settings
         loaded.formatVersion = index.version
         loaded.record = index.record
@@ -176,7 +192,7 @@ final class WorkoutStore {
         return loaded
     }
 
-    private func persist(_ data: TrainingLog) throws {
+    private func persist(_ data: TrainingLog, coach: CoachWorkspace? = nil) throws {
         guard let database else { throw CocoaError(.fileWriteNoPermission) }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -194,10 +210,75 @@ final class WorkoutStore {
         if let active = data.active { try row("workout:\(active.id)", active.record, active) }
         for metric in data.metrics { try row("metric:\(metric.id)", metric.record, metric) }
 
+        if let coach {
+            saved["coach-local"] = WorkoutRow(updatedAt: .now, softDeleted: false, payload: try encoder.encode(coach))
+        } else if let local = records["coach-local"] { saved["coach-local"] = local }
         let changed = saved.filter { records[$0.key] != $0.value }
         let removed = Set(records.keys).subtracting(saved.keys)
         try database.write(changed, removing: removed)
         records = saved
+    }
+
+    @discardableResult
+    func saveCoach(_ change: (inout CoachWorkspace) -> Void) -> Bool {
+        guard let database else { error = "Your local database is unavailable."; return false }
+        var workspace = coachWorkspace
+        change(&workspace)
+        do {
+            let data = try JSONEncoder().encode(workspace)
+            let row = WorkoutRow(updatedAt: .now, softDeleted: false, payload: data)
+            try database.write(["coach-local": row], removing: [])
+            records["coach-local"] = row
+            coachWorkspace = workspace
+            return true
+        } catch {
+            self.error = "The chat couldn’t be saved."
+            return false
+        }
+    }
+
+    func applyProposal(message: CoachMessage) {
+        guard log.active == nil else { error = "Finish or discard your workout first."; return }
+        guard let stored = coachWorkspace.conversations.flatMap(\.messages).first(where: { $0.id == message.id }),
+              stored.proposalStatus != "applied", stored.proposalStatus != "dismissed",
+              let proposal = stored.proposal else { return }
+        do {
+            let original = log.program
+            let edited = try ProgramChanges.applying(proposal, to: original)
+            var updated = log
+            updated.saveProgram(edited)
+            var workspace = coachWorkspace
+            workspace.lastProgramSnapshot = original
+            workspace.lastAppliedMessageID = stored.id
+            workspace.lastAppliedProgramRevision = updated.program.record.updatedAt
+            var changed = stored
+            changed.proposalStatus = "applied"
+            workspace.updateMessage(changed)
+            if commit(updated, coach: workspace) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    func undoCoachChange() {
+        guard log.active == nil else { error = "Finish or discard your workout first."; return }
+        guard let snapshot = coachWorkspace.lastProgramSnapshot,
+              snapshot.id == log.program.id else { error = "Switch to the changed program to undo."; return }
+        guard coachWorkspace.lastAppliedProgramRevision == log.program.record.updatedAt else {
+            error = "The program has been edited since this suggestion. Undo would overwrite those edits."; return
+        }
+        var updated = log
+        // Restore the exact program snapshot while retaining the existing cycle state.
+        guard let index = updated.programs.firstIndex(where: { $0.id == snapshot.id }) else { return }
+        updated.programs[index] = snapshot
+        var workspace = coachWorkspace
+        if let id = workspace.lastAppliedMessageID,
+           var message = workspace.conversations.flatMap(\.messages).first(where: { $0.id == id }) {
+            message.proposalStatus = "dismissed"
+            workspace.updateMessage(message)
+        }
+        workspace.lastProgramSnapshot = nil
+        workspace.lastAppliedMessageID = nil
+        workspace.lastAppliedProgramRevision = nil
+        if commit(updated, coach: workspace) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     }
 
     func enableRestNotifications() async {
@@ -233,7 +314,7 @@ struct MyWorkoutApp: App {
                 .tint(Palette.ink)
                 .task { store.refresh(); store.connectWatch(); store.receiveWidgetCommands() }
                 .onChange(of: scene) { _, phase in if phase == .active { store.refresh(); store.receiveWidgetCommands() }
-                    if phase == .background { store.google.schedule(store.log) } }
+                    if phase == .background { store.google.schedule(store.log, inBackground: true) } }
                 .onReceive(NotificationCenter.default.publisher(for: WidgetBridge.commandReady)) { _ in
                     store.receiveWidgetCommands()
                 }

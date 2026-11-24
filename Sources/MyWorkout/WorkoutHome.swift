@@ -4,7 +4,7 @@ import SwiftUI
 
 struct WorkoutHome: View {
     private enum Tab: String, CaseIterable {
-        case today = "Today", cycle = "Cycle", history = "History", insights = "Insights"
+        case today = "Today", cycle = "Cycle", history = "History", insights = "Insights", coach = "Coach"
 
         var icon: String {
             switch self {
@@ -12,6 +12,7 @@ struct WorkoutHome: View {
             case .cycle: "arrow.triangle.2.circlepath"
             case .history: "clock.arrow.circlepath"
             case .insights: "chart.bar.xaxis"
+            case .coach: "bubble.left.and.bubble.right"
             }
         }
     }
@@ -42,13 +43,17 @@ struct WorkoutHome: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let now = context.date
-            Page {
+            Group {
+                if tab == .coach { CoachView(store: store) }
+                else { Page {
                 switch tab {
                 case .today: today(now)
                 case .cycle: cycle(now)
                 case .history: history
                 case .insights: WorkoutInsights(store: store)
+                case .coach: EmptyView()
                 }
+                } }
             }
             .id(tab)
             .onChange(of: Calendar.current.startOfDay(for: now)) { _, _ in store.refresh() }

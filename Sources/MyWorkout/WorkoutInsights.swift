@@ -40,6 +40,9 @@ struct WorkoutInsights: View {
                         .accessibilityValue("\(muscle.sets) working sets in \(muscle.sessions) sessions")
                     }
                 }
+                .accessibilityChartDescriptor(WorkoutChartDescriptor(title: "Muscle coverage", summary: "Planned and logged working sets in this cycle.", unit: "sets",
+                    points: planned.map { .init(label: $0.muscle.rawValue + " planned", value: Double($0.sets)) }
+                        + logged.map { .init(label: $0.muscle.rawValue + " logged", value: Double($0.sets)) }))
                 .accessibilityLabel("Planned and logged muscle coverage for the current cycle.")
                 .frame(height: 240)
                 Text("Warm bars mark groups with fewer than two sessions. One set can count toward several muscle groups.")

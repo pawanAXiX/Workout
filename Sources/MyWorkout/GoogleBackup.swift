@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import UIKit
 import Observation
 import CryptoKit
 import WorkoutCore
@@ -22,8 +23,14 @@ final class GoogleBackupController {
     }
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var backupTask: Task<Void, Never>?
-    @ObservationIgnored private var lastAttempt: Date?
-    @ObservationIgnored private var savedDigest: String?
+    private var lastAttempt: Date? {
+        get { UserDefaults.standard.object(forKey: "google-last-attempt") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "google-last-attempt") }
+    }
+    private var savedDigest: String? {
+        get { UserDefaults.standard.string(forKey: "google-backup-digest") }
+        set { UserDefaults.standard.set(newValue, forKey: "google-backup-digest") }
+    }
     @ObservationIgnored private let http: any HTTPClient = URLSessionHTTPClient()
     @ObservationIgnored private let secrets = ProtectedSecrets.shared
     private var auth: GoogleAuthFlow {
@@ -74,6 +81,9 @@ final class GoogleBackupController {
     func cancelSignIn() { signInTask?.cancel() }
 
     func signOut() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
         signInTask?.cancel()
         backupTask?.cancel()
         automatic = false
@@ -82,6 +92,7 @@ final class GoogleBackupController {
         try? secrets.remove("google.email")
         email = nil
         savedDigest = nil
+        lastAttempt = nil
         lastBackup = nil
         status = "Signed out."
         if let refresh { await auth.revoke(refresh) }
@@ -116,10 +127,17 @@ final class GoogleBackupController {
         catch { status = "Last backup failed. " + readable(error) }
     }
 
-    func schedule(_ log: TrainingLog) {
+    func schedule(_ log: TrainingLog, inBackground: Bool = false) {
         guard automatic, signedIn else { return }
         backupTask?.cancel()
-        backupTask = Task {
+        backupTask = Task { [self] in
+            var backgroundID: UIBackgroundTaskIdentifier = .invalid
+            if inBackground {
+                backgroundID = UIApplication.shared.beginBackgroundTask(withName: "Workout backup") { [weak self] in
+                    Task { @MainActor in self?.backupTask?.cancel() }
+                }
+            }
+            defer { if backgroundID != .invalid { UIApplication.shared.endBackgroundTask(backgroundID) } }
             do {
                 let data = try await Task.detached { try WorkoutFiles.json(log) }.value
                 guard digest(data) != savedDigest else { return }

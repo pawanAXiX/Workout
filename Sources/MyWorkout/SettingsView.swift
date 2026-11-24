@@ -28,6 +28,7 @@ struct SettingsView: View {
             Form {
                 programSection
                 workoutSection
+                Section { NavigationLink("AI Coach") { AIProviderSettings(store: store) } }
                 Section { NavigationLink("Nutrition") { NutritionSettings(store: store) } }
                 exportSection
                 GoogleBackupView(store: store)
@@ -55,7 +56,7 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCSV) {
             Page {
-                SheetHeader(title: "Import history")
+                SheetHeader(title: "Import history", closeTitle: "Cancel")
                 if let csvPreview {
                     Text("\(csvPreview.workouts) workouts, \(csvPreview.sets) sets will be added. \(csvPreview.duplicates) duplicate sets skipped.")
                     ForEach(csvPreview.warnings, id: \.self) { Text($0).font(.caption) }
@@ -167,7 +168,7 @@ struct SettingsView: View {
             }
         } header: { Text("Backups and exports") }
         footer: {
-            Text("To keep a copy in Google Drive, save or share the backup file to Drive. Restore it later by selecting the JSON file.")
+            Text("Full backups include training, measurements, nutrition and provider settings. Keys and chat history stay on this device. Use Google below for account backup, or share a backup file yourself.")
         }
     }
 

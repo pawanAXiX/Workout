@@ -29,7 +29,7 @@ struct GoogleBackupView: View {
                         get: { google.automatic },
                         set: { google.automatic = $0; if $0 { google.schedule(store.log) } }
                     ))
-                    Button("Sign out") { Task { await google.signOut() } }
+                    Button("Sign out") { Task { await google.signOut() } }.disabled(google.busy)
                 } else {
                     Button("Sign in with Google") { google.signIn() }.disabled(google.busy)
                 }

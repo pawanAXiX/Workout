@@ -89,7 +89,7 @@ package enum WorkoutFiles {
         let rows: [[String]]
         do { rows = try parseCSV(text) }
         catch { result.errors = [error.localizedDescription]; return result }
-        guard let header = rows.first, Array(header.prefix(columns.count)) == columns else {
+        guard let header = rows.first, Set(header).count == header.count, Array(header.prefix(columns.count)) == columns else {
             result.errors = ["The CSV header must match the exported history header."]; return result
         }
         let extras = Array(header.dropFirst(columns.count)).filter { $0 != "isExtra" }
@@ -146,6 +146,10 @@ package enum WorkoutFiles {
         let grouped = Dictionary(grouping: parsed) { $0.day }
         for day in grouped.keys.sorted() {
             guard let daily = grouped[day], let first = daily.first else { continue }
+            if let active = log.active, calendar.isDate(active.started, inSameDayAs: first.date) {
+                result.errors.append("\(day): Finish or discard the unfinished workout before importing this day.")
+                continue
+            }
             let titles = Set(daily.map(\.title))
             guard titles.count == 1, Set(daily.map(\.deload)).count == 1 else {
                 result.errors.append("\(day): Day already has a workout or conflicting rows."); continue
@@ -158,7 +162,15 @@ package enum WorkoutFiles {
                 entry.visibleSets(for: lift).enumerated().map { fingerprint(lift.name, $0.offset + 1, $0.element) }
             } })
             var additions: [Row] = []
+            var indexed: [String: String] = [:]
             for item in daily {
+                let indexKey = Exercise.key(item.name) + "|" + String(item.index)
+                let contents = fingerprint(item.name, item.index, item.set)
+                if let prior = indexed[indexKey], prior != contents {
+                    result.errors.append("\(day): An exercise has conflicting data for set \(item.index).")
+                    continue
+                }
+                indexed[indexKey] = contents
                 if seen.insert(fingerprint(item.name, item.index, item.set)).inserted { additions.append(item) }
                 else { result.duplicates += 1 }
             }
@@ -167,7 +179,7 @@ package enum WorkoutFiles {
             }
             guard !additions.isEmpty else { continue }
             let step = log.program.steps.firstIndex { $0.name.caseInsensitiveCompare(first.title) == .orderedSame } ?? 0
-            var session = TrainingSession(id: 3, name: first.title, focus: "Imported workout", exercises: [])
+            var session = TrainingSession(id: 3, name: first.title, focus: "Imported workout", exercises: [], isRest: false)
             var sets: [String: [WorkingSet]] = [:]
             for name in additions.map(\.name).filterUnique() {
                 let group = additions.filter { $0.name == name }.sorted { $0.index < $1.index }

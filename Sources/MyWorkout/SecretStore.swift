@@ -85,14 +85,29 @@ final class ProtectedSecrets: SecretStore {
     private var fileMode = UserDefaults.standard.bool(forKey: "workout-credentials-file-mode")
     var storageText: String { fileMode ? "Keys are stored in app-protected storage." : "Keys are stored in the iOS Keychain." }
 
+    private func removalFlag(_ key: String) -> String {
+        "workout-secret-removed-" + SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
     func set(_ value: String, for key: String) throws {
         if !fileMode {
-            do { try keychain.set(value, for: key); return } catch { useFiles() }
+            do {
+                try keychain.set(value, for: key)
+                UserDefaults.standard.removeObject(forKey: removalFlag(key))
+                return
+            } catch { useFiles() }
         }
         try files.set(value, for: key)
+        UserDefaults.standard.removeObject(forKey: removalFlag(key))
     }
 
     func get(_ key: String) throws -> String? {
+        // A removed key must stay removed even if a previously unavailable Keychain returns.
+        if UserDefaults.standard.bool(forKey: removalFlag(key)) {
+            try? keychain.remove(key)
+            try? files.remove(key)
+            return nil
+        }
         if fileMode {
             if let value = try files.get(key) { return value }
             if let value = try? keychain.get(key) { try files.set(value, for: key); return value }
@@ -103,6 +118,7 @@ final class ProtectedSecrets: SecretStore {
     }
 
     func remove(_ key: String) throws {
+        UserDefaults.standard.set(true, forKey: removalFlag(key))
         try files.remove(key)
         do { try keychain.remove(key) } catch { if !fileMode { throw error } }
     }

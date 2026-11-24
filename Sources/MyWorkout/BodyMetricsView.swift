@@ -130,6 +130,8 @@ struct BodyMetricsView: View {
                             .foregroundStyle(Palette.accent)
                     }
                     .chartYScale(domain: chartDomain(metrics))
+                    .accessibilityChartDescriptor(WorkoutChartDescriptor(title: metricKind.rawValue, summary: "Recent body measurement readings.", unit: metricKind.unit,
+                        points: metrics.suffix(30).map { .init(label: $0.date.formatted(date: .abbreviated, time: .omitted), value: $0.value) }))
                     .accessibilityLabel("\(metricKind.rawValue) trend across \(metrics.count) readings.")
                     .frame(height: 138)
                 }
@@ -172,7 +174,7 @@ struct BodyMetricsView: View {
         let values = metrics.suffix(30).map(\.value)
         let low = values.min() ?? 0
         let high = values.max() ?? 1
-        let margin = max((high - low) * 0.05, abs(high) * 0.01, 0.1)
+        let margin = max((high - low) * 0.05, abs(high) * 0.005, 0.1)
         return (low - margin)...(high + margin)
     }
 

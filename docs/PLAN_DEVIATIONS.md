@@ -5,15 +5,11 @@
 - Native SwiftData and iPhone UI execution require Apple devices or macOS. Those checks are recorded separately from Linux test results.
 - CSV fixture generation compiles the current Foundation-only CSV exporter directly from WorkoutExport.swift alongside the shared domain. The PDF and SwiftUI export wrappers require iOS.
 
-## Verification gate
+## Owner direction on checks
 
-P1 is implemented for the existing keyed payload persistence path, including both backend representations. Linux domain tests verify backup compatibility and projection results. The required native SwiftData repository reopen test and force-quit iPhone test remain unverified because this environment cannot run Apple's frameworks. The plan requires those checks before declaring P1 done. Work beyond that gate is pending. No 3.1 release artifact is designated complete.
+After P1 the owner explicitly requested all phases be implemented without further checks, with device and feature testing performed by the owner afterward. This overrides per-task review gates and the final independent review/test gates. Compilation continues as needed to create the IPA. No unrun device result is called a pass.
 
-The initial P0 discovery tasks were grouped into one discovery commit. The baseline had no main branch. The discovery fixture contains four training sessions and one recovery record.
-
-## User direction after the verification gate
-
-The user explicitly asked to implement every remaining phase and perform their own checks afterward. Device QA and repeated per-task verification are deferred. Development continues through the remaining scope. Final packaging still requires compilation to produce the IPA.
+The initial P0 discovery tasks were grouped into one discovery commit. The baseline had no main branch. The discovery fixture contains four training sessions and one recovery record. Related later tasks are grouped into implementation commits.
 
 ## Phase 2 representation
 
@@ -32,3 +28,13 @@ The existing muscle vocabulary has nine broad groups. Catalog muscles are mapped
 ## Google setup
 
 Google's device authorization documentation was read on 24 November 2026 and lists drive.appdata among allowed scopes. Device-code sign-in is implemented as planned. GoogleConfig remains empty because the plan assigns Google Cloud project setup and credentials to the app owner. The shipped interface explains the missing configuration. No owner account or credentials are invented.
+
+## Coach integration
+
+The built-in program is editable in place in the existing editor, so Coach uses saveProgram without duplicating it. Proposal and undo metadata commit in the same repository transaction as program edits. Undo also refuses to overwrite a later manual edit. Chat and consent are local keyed payload records shared by the SQLite and SwiftData backends and excluded from TrainingLog exports.
+
+The verbatim prompt example names Lower Back, while the existing vocabulary has only Back. The validator intentionally retains the existing vocabulary and rejects unsupported group names, presenting Ask the Coach to fix this. It never invents a new muscle group to make a suggestion valid.
+
+The existing repository is synchronous on MainActor. The implementation retains that repository API and its transaction behavior. New network requests and bulk chart/context/example/Google-backup preparation run asynchronously or in detached work. Moving the entire existing store to an actor would require a broader persistence refactor than this plan permits. Large local saves still use the existing synchronous store path and need device performance assessment.
+
+Optional P9-T4 browser OAuth and P13-T3 streaming are omitted: the plan explicitly makes these contingent on successful device checks of the primary flows, which the owner deferred. Device-code OAuth and non-streaming chat are implemented.

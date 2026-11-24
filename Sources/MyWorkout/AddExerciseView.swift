@@ -29,7 +29,9 @@ struct AddExerciseView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(exercise.name).foregroundStyle(Palette.ink)
-                            ExerciseMuscles(exercise: exercise)
+                            if ExerciseCatalog.muscleCaption(for: exercise) == nil {
+                                Text("Set muscles").font(.footnote).foregroundStyle(Palette.muted)
+                            } else { ExerciseMuscles(exercise: exercise) }
                             if existing { Text("Already in this workout").font(.caption).foregroundStyle(Palette.muted) }
                         }
                     }

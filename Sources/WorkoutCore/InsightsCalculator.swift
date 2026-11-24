@@ -57,6 +57,10 @@ package enum InsightsCalculator {
         return weeks
     }
 
+    package static func weeklySessions(_ sessions: [WorkoutEntry], calendar: Calendar = .current) -> [WeekVolume] {
+        volumePerWeek(sessions, calendar: calendar)
+    }
+
     package static func exerciseProgress(_ sessions: [WorkoutEntry], exerciseName: String) -> [ProgressPoint] {
         let entries = sessions.filter { !$0.record.isDeleted && !$0.session.isRest && !$0.isDeload && $0.completed != nil }
         var keys: Set<String> = [Exercise.key(exerciseName)]

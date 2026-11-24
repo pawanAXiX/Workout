@@ -8,6 +8,13 @@ private struct ChartSeries: Sendable {
     var weeks: [WeekVolume] = []
     var liftNames: [String] = []
     var progress: [ProgressPoint] = []
+    var target: Int?
+}
+
+@MainActor
+private enum TrainingChartCache {
+    static var key: String?
+    static var series: ChartSeries?
 }
 
 struct TrainingCharts: View {
@@ -26,6 +33,8 @@ struct TrainingCharts: View {
             consistency
         }
         .task(id: "\(log.record.updatedAt.timeIntervalSinceReferenceDate)-\(lift)") {
+            let key = "\(log.record.updatedAt.timeIntervalSinceReferenceDate)-\(lift)"
+            if TrainingChartCache.key == key, let cached = TrainingChartCache.series { data = cached; return }
             let delay = Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(300))
                 if !Task.isCancelled { loading = true }
@@ -33,13 +42,20 @@ struct TrainingCharts: View {
             let selectedLift = lift
             let result = await Task.detached(priority: .userInitiated) {
                 let names = InsightsCalculator.liftNames(log.visibleHistory)
+                let target = log.project(from: .now, days: 7).filter {
+                    if case let .step(index) = $0.kind { return !log.program.steps[index].isRest }
+                    return false
+                }.count
                 return ChartSeries(workouts: Array(InsightsCalculator.volumePerWorkout(log.visibleHistory).suffix(20)),
                                    weeks: Array(InsightsCalculator.volumePerWeek(log.visibleHistory).suffix(12)),
                                    liftNames: names,
-                                   progress: InsightsCalculator.exerciseProgress(log.visibleHistory, exerciseName: selectedLift.isEmpty ? names.first ?? "" : selectedLift))
+                                   progress: InsightsCalculator.exerciseProgress(log.visibleHistory, exerciseName: selectedLift.isEmpty ? names.first ?? "" : selectedLift),
+                                   target: target > 0 ? target : nil)
             }.value
             delay.cancel()
             guard !Task.isCancelled else { return }
+            TrainingChartCache.key = key
+            TrainingChartCache.series = result
             data = result
             loading = false
         }
@@ -76,6 +92,9 @@ struct TrainingCharts: View {
                         }
                     }
                 }
+                .accessibilityChartDescriptor(WorkoutChartDescriptor(title: "Training volume", summary: "Warm-ups excluded. Deloads labelled D.", unit: "kg",
+                    points: weekly ? data.weeks.map { .init(label: $0.date.formatted(date: .abbreviated, time: .omitted), value: $0.kg) }
+                        : data.workouts.map { .init(label: $0.date.formatted(date: .abbreviated, time: .omitted), value: $0.kg) }))
                 .chartYAxisLabel("kg")
                 .chartXSelection(value: $selectedDate)
                 .frame(height: 180)
@@ -124,6 +143,8 @@ struct TrainingCharts: View {
                         .accessibilityLabel(point.date.formatted(date: .abbreviated, time: .omitted))
                         .accessibilityValue("\((topWeight ? point.topWeight : point.estimatedMax).formatted()) kilograms")
                 }
+                .accessibilityChartDescriptor(WorkoutChartDescriptor(title: "Lift progress", summary: "Good-form working sets from regular sessions.", unit: "kg",
+                    points: data.progress.map { .init(label: $0.date.formatted(date: .abbreviated, time: .omitted), value: topWeight ? $0.topWeight : $0.estimatedMax) }))
                 .frame(height: 160)
                 .chartYAxisLabel("kg")
                 .accessibilityLabel("Strength trend for \(lift.isEmpty ? data.liftNames.first ?? "exercise" : lift). \(data.progress.count) workouts.")
@@ -134,14 +155,22 @@ struct TrainingCharts: View {
     private var consistency: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Training consistency").font(Palette.title(.title2))
-            Text("Completed workouts per calendar week.").font(.caption).foregroundStyle(Palette.muted)
+            Text("Completed workouts per calendar week. Dashed line: projected workouts in the next seven days.").font(.caption).foregroundStyle(Palette.muted)
             if data.weeks.isEmpty {
                 Text("Finish a workout to see your training frequency.").font(.subheadline).foregroundStyle(Palette.muted)
             } else {
-                Chart(data.weeks) { week in
-                    BarMark(x: .value("Week", week.date, unit: .weekOfYear), y: .value("Sessions", week.sessions))
-                        .foregroundStyle(Palette.accent)
+                Chart {
+                    ForEach(data.weeks) { week in
+                        BarMark(x: .value("Week", week.date, unit: .weekOfYear), y: .value("Sessions", week.sessions))
+                            .foregroundStyle(Palette.accent)
+                    }
+                    if let target = data.target {
+                        RuleMark(y: .value("Projected weekly target", target))
+                            .foregroundStyle(Palette.muted).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    }
                 }
+                .accessibilityChartDescriptor(WorkoutChartDescriptor(title: "Training consistency", summary: "Sessions per week. Target follows the next seven days of your program.", unit: "sessions",
+                    points: data.weeks.map { .init(label: $0.date.formatted(date: .abbreviated, time: .omitted), value: Double($0.sessions)) }))
                 .frame(height: 125)
                 .accessibilityLabel("Training consistency. \(data.weeks.reduce(0) { $0 + $1.sessions }) workouts across \(data.weeks.count) weeks.")
             }
