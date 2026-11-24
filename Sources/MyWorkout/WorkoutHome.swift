@@ -93,7 +93,7 @@ struct WorkoutHome: View {
             case let .entry(entry):
                 EntryDetail(entry: entry)
             case .settings: SettingsView(store: store)
-            case .projection: ProjectionView(log: store.log)
+            case .projection: ProjectionView(store: store)
             case .measurements: MeasureSheet(store: store) { savedMeasurement += 1 }
             case .guide:
                 Page {

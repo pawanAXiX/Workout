@@ -6,6 +6,7 @@ import SwiftUI
 import UserNotifications
 
 private struct StoreIndex: Codable {
+    var settings: ProjectionSettings?
     var version: Int
     var record: Record
     var programs: [UUID]
@@ -20,6 +21,7 @@ private struct StoreIndex: Codable {
     var healthSynced: Set<UUID>
 
     init(_ log: TrainingLog) {
+        settings = log.settings
         version = log.formatVersion
         record = log.record
         programs = log.programs.map(\.id)
@@ -144,6 +146,7 @@ final class WorkoutStore {
         let programs: [Program] = try index.programs.map { try decode("program:\($0)") }
         guard let first = programs.first else { throw CocoaError(.fileReadCorruptFile) }
         var loaded = TrainingLog(program: first)
+        loaded.settings = index.settings
         loaded.formatVersion = index.version
         loaded.record = index.record
         loaded.programs = programs

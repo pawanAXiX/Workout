@@ -27,19 +27,38 @@ struct CycleRing: View {
 }
 
 struct ProjectionView: View {
-    let log: TrainingLog
-    @State private var start = Date.now
-    @State private var fromFirst = false
+    let store: WorkoutStore
+    @State private var pastDateAttempted = false
 
     var body: some View {
-        let source = fromFirst ? TrainingLog(program: log.program) : log
-        let days = source.project(from: start)
+        let log = store.log
+        let preferences = log.settings ?? ProjectionSettings()
+        let days = log.projection(today: .now)
         Page {
             SheetHeader(title: "Next four weeks")
             Text("The projection assumes you complete each session on the listed day. Miss a workout and it stays up next.")
                 .font(.subheadline).foregroundStyle(Palette.muted)
-            DatePicker("Starting date", selection: $start, displayedComponents: .date)
-            Toggle("Project from step 1", isOn: $fromFirst).font(.subheadline)
+            DatePicker("Starting date", selection: Binding(
+                get: { preferences.startDate(today: .now) },
+                set: { date in
+                    pastDateAttempted = Calendar.current.startOfDay(for: date) < Calendar.current.startOfDay(for: .now)
+                    store.update { $0.setProjection(date: date, fromFirst: preferences.fromFirst) }
+                }
+            ), in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
+            Toggle("Project from step 1", isOn: Binding(
+                get: { preferences.fromFirst },
+                set: { first in
+                    store.update { log in
+                        let savedDate = preferences.projectionStartDayKey.flatMap { DayKey.date(from: $0) }
+                        log.setProjection(date: savedDate, fromFirst: first)
+                    }
+                }
+            )).font(.subheadline)
+            if pastDateAttempted { Text("Start date can't be in the past.").font(.caption).foregroundStyle(Palette.muted) }
+            Button("Reset to today") {
+                store.update { $0.setProjection(date: nil, fromFirst: false) }
+                pastDateAttempted = false
+            }
             ForEach(0..<4, id: \.self) { week in
                 VStack(alignment: .leading, spacing: 9) {
                     Text("Week \(week + 1)").font(.headline).accessibilityAddTraits(.isHeader)
@@ -65,7 +84,7 @@ struct ProjectionView: View {
         switch kind {
         case .closed: "Gym closed"
         case .extraRest: "Extra rest"
-        case let .step(index): log.program.steps[index].name
+        case let .step(index): store.log.program.steps[index].name
         }
     }
 }

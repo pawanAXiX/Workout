@@ -157,6 +157,7 @@ package struct DayProjection: Identifiable, Sendable {
 }
 
 package struct TrainingLog: Codable, Sendable {
+    package var settings: ProjectionSettings?
     package var formatVersion = 2
     package var record = Record()
     package var programs: [Program]
