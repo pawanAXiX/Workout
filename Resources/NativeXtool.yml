@@ -1,0 +1,8 @@
+version: 1
+bundleID: com.myworkout.traininglog
+product: MyWorkout
+infoPath: Resources/Native-Info.plist
+iconPath: Resources/AppIcon.png
+extensions:
+  - product: MyWorkoutWidgets
+    infoPath: Resources/Widgets-Info.plist
