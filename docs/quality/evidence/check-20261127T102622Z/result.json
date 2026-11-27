@@ -1,0 +1,69 @@
+{
+  "passed": true,
+  "failures": [],
+  "knownHostToolWarningLocations": [
+    "/home/user/Documents/ChatGPT/Gym App/docs/quality/evidence/check-20261127T102622Z/swift-tests.log:405"
+  ],
+  "test": {
+    "path": "/home/user/Documents/ChatGPT/Gym App/dist/MyWorkout-Test-R0-b53.ipa",
+    "version": "3.4.1",
+    "build": "53",
+    "bundleID": "com.myworkout.traininglog.test",
+    "iOSMinimum": "17.0",
+    "ipaSHA256": "9978983e85ff4d7293cd8e2a0dfc0d973b60b43349d2292a4d679ba3e2ab0f8d",
+    "executableSHA256": "26ee371720b87bc14899f47815aadb6be057a172eb29091bd8494ed6262ad033",
+    "archiveCRC": "passed",
+    "architecture": "arm64",
+    "sqliteLinked": true,
+    "adHocSignature": true,
+    "verifiedCodePages": 5837,
+    "debugQAMarkersAbsent": [],
+    "testLabPresent": true,
+    "displayName": "My Workout Test",
+    "privacyManifestPackaged": false,
+    "simulatorScreenshots": "not run",
+    "visualReview": "not run",
+    "productionDefinitionOfDone": "not met"
+  },
+  "production": {
+    "path": "/home/user/Documents/ChatGPT/Gym App/xtool/MyWorkout.ipa",
+    "version": "3.4.1",
+    "build": "52",
+    "bundleID": "com.myworkout.traininglog",
+    "iOSMinimum": "17.0",
+    "ipaSHA256": "b8d98d0c09c2e96d94331574ecd8158ba4d821a5bf69cf2b2731025a4b286eec",
+    "executableSHA256": "7e09ad41162ed840ec9f13030cb0b11cd9d34649ef7ef57539fe7c74259fcb34",
+    "archiveCRC": "passed",
+    "architecture": "arm64",
+    "sqliteLinked": true,
+    "adHocSignature": true,
+    "verifiedCodePages": 3561,
+    "debugQAMarkersAbsent": [
+      "--quality-fixture",
+      "--quality-screen",
+      "Offline QA provider",
+      "quality-fixture-",
+      "QualityOfflineHTTPClient",
+      "QualityOfflineProtocol",
+      "Copy Safe Test Report",
+      "Test Lab state component preview",
+      "com.myworkout.traininglog.test.preferences"
+    ],
+    "testLabPresent": false,
+    "displayName": "My Workout",
+    "privacyManifestPackaged": false,
+    "simulatorScreenshots": "not run",
+    "visualReview": "not run",
+    "productionDefinitionOfDone": "not met"
+  },
+  "sourceHints": 288,
+  "logs": {
+    "swift-tests.log": "06e9493704db3dad7c207a381dbc6addc3e709bb48128db1d7967c7d8f3eb397",
+    "test-build.log": "8791e6b27538891670b9f0e058c9b875f47cd5b80d8750662b87e6b7170871c3",
+    "release-build.log": "77d87fdb7509ec5b4cbcbdf6c8f831b2299ed59e0eeaaad85eace620169d097a"
+  },
+  "round": "R0",
+  "ownerStatus": "NOT RUN",
+  "uiStatus": "built, not verified",
+  "productionDefinitionOfDone": "not met"
+}

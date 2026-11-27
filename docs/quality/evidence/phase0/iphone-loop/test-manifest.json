@@ -1,0 +1,302 @@
+{
+  "cLanguageStandard" : null,
+  "cxxLanguageStandard" : null,
+  "defaultLocalization" : null,
+  "dependencies" : [
+
+  ],
+  "name" : "MyWorkout",
+  "packageKind" : {
+    "root" : [
+      "/home/user/Documents/ChatGPT/Gym App"
+    ]
+  },
+  "pkgConfig" : null,
+  "platforms" : [
+    {
+      "options" : [
+
+      ],
+      "platformName" : "ios",
+      "version" : "17.0"
+    },
+    {
+      "options" : [
+
+      ],
+      "platformName" : "watchos",
+      "version" : "10.0"
+    }
+  ],
+  "products" : [
+    {
+      "name" : "MyWorkout",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "MyWorkout"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    },
+    {
+      "name" : "MyWorkoutWidgets",
+      "settings" : [
+
+      ],
+      "targets" : [
+        "MyWorkoutWidgets"
+      ],
+      "type" : {
+        "library" : [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "providers" : null,
+  "swiftLanguageVersions" : null,
+  "targets" : [
+    {
+      "dependencies" : [
+
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "CSQLite",
+      "packageAccess" : false,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "system"
+    },
+    {
+      "dependencies" : [
+        {
+          "byName" : [
+            "CSQLite",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "WorkoutStorage",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "WorkoutCore",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "condition" : {
+            "config" : "debug",
+            "platformNames" : [
+
+            ]
+          },
+          "kind" : {
+            "define" : {
+              "_0" : "WORKOUT_TEST"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "WorkoutSystem",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "condition" : {
+            "config" : "debug",
+            "platformNames" : [
+
+            ]
+          },
+          "kind" : {
+            "define" : {
+              "_0" : "WORKOUT_TEST"
+            }
+          },
+          "tool" : "swift"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "byName" : [
+            "WorkoutCore",
+            null
+          ]
+        },
+        {
+          "byName" : [
+            "WorkoutSystem",
+            null
+          ]
+        },
+        {
+          "byName" : [
+            "WorkoutStorage",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "MyWorkout",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+        {
+          "condition" : {
+            "config" : "debug",
+            "platformNames" : [
+
+            ]
+          },
+          "kind" : {
+            "define" : {
+              "_0" : "WORKOUT_TEST"
+            }
+          },
+          "tool" : "swift"
+        },
+        {
+          "condition" : {
+            "platformNames" : [
+              "ios"
+            ]
+          },
+          "kind" : {
+            "linkedLibrary" : {
+              "_0" : "sqlite3"
+            }
+          },
+          "tool" : "linker"
+        },
+        {
+          "condition" : {
+            "platformNames" : [
+              "ios"
+            ]
+          },
+          "kind" : {
+            "unsafeFlags" : {
+              "_0" : [
+                "-Xlinker",
+                "-adhoc_codesign"
+              ]
+            }
+          },
+          "tool" : "linker"
+        }
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "byName" : [
+            "WorkoutSystem",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "MyWorkoutWidgets",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "regular"
+    },
+    {
+      "dependencies" : [
+        {
+          "byName" : [
+            "WorkoutCore",
+            null
+          ]
+        },
+        {
+          "byName" : [
+            "WorkoutStorage",
+            null
+          ]
+        },
+        {
+          "byName" : [
+            "CSQLite",
+            null
+          ]
+        }
+      ],
+      "exclude" : [
+
+      ],
+      "name" : "WorkoutCoreTests",
+      "packageAccess" : true,
+      "resources" : [
+
+      ],
+      "settings" : [
+
+      ],
+      "type" : "test"
+    }
+  ],
+  "toolsVersion" : {
+    "_version" : "6.0.0"
+  },
+  "traits" : [
+
+  ]
+}

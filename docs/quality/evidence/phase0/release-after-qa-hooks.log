@@ -1,0 +1,16 @@
+Building for production...
+[Computing dependencies]
+[Pre-planning 1 / 155]
+[Planning deferred tasks]
+[13 / 36] WorkoutStorage
+[18 / 39] WorkoutSystem
+[20 / 35] WorkoutStorage
+[23 / 32] WorkoutCore
+[27 / 34] MyWorkout
+[29 / 35] MyWorkout
+[35 / 36] MyWorkout-App-product
+[36 / 36] MyWorkout-App-product
+Build complete! (114.00 secs)
+Planning...
+Packaging...
+Wrote to /home/user/Documents/ChatGPT/Gym App/xtool/MyWorkout.ipa

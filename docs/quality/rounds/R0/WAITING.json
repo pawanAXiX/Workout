@@ -1,0 +1,11 @@
+{
+  "round": "R0",
+  "ownerStatus": "NOT RUN",
+  "uiStatus": "built, not verified",
+  "sameBlockerGoalTurns": 1,
+  "blocker": "Owner-operated R0 installation, results and screenshots are needed; no Mac is requested.",
+  "independentWork": "Test loop, local checks and permitted source audit/comparison prepared.",
+  "goalStatus": "active",
+  "sourceCommit": "db4003a",
+  "testSHA256": "1590cb07789701aa7133b60606ce0abe7c936c99337bbdb2a7903e7a995a44b2"
+}

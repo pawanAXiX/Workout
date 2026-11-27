@@ -1,0 +1,13 @@
+test_affected_selection_rejects_unknown_cases (test_runner.RunnerTests.test_affected_selection_rejects_unknown_cases) ... ok
+test_full_matrix_has_every_requested_dimension (test_runner.RunnerTests.test_full_matrix_has_every_requested_dimension) ... ok
+test_inventory_covers_all_registered_screens_and_six_fixtures (test_runner.RunnerTests.test_inventory_covers_all_registered_screens_and_six_fixtures) ... ok
+test_no_personal_simulator_erase_or_git_or_download_commands (test_runner.RunnerTests.test_no_personal_simulator_erase_or_git_or_download_commands) ... ok
+test_patch_v1_test_run_and_reject_unrecognized_format (test_runner.RunnerTests.test_patch_v1_test_run_and_reject_unrecognized_format) ... ok
+test_patch_v2_test_run_keeps_original_and_passes_explicit_settings (test_runner.RunnerTests.test_patch_v2_test_run_keeps_original_and_passes_explicit_settings) ... ok
+test_project_has_isolated_identity_and_existing_test_sources (test_runner.RunnerTests.test_project_has_isolated_identity_and_existing_test_sources) ... ok
+test_smoke_does_not_pretend_to_be_full_matrix (test_runner.RunnerTests.test_smoke_does_not_pretend_to_be_full_matrix) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.002s
+
+OK

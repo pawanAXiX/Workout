@@ -1,0 +1,16 @@
+warning: /home/user/.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.cache/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'gym app': failed loading cached manifest for 'gym app': unable to open database file
+warning: 'gym app': failed storing manifest for 'gym app' in cache: unable to open database file
+[0/1] Planning build
+Building for debugging...
+[0/2] Write swift-version-60F31B7ED7E6912A.txt
+Build complete! (0.16s)
+warning: '--build-system native' has been deprecated and will be removed in a future release; please report an issue at https://github.com/swiftlang/swift-package-manager/issues if you are unable to adopt the default build system.
+◇ Test run started.
+↳ Testing Library Version: 6.4.2 (288a2328ff84644)
+↳ Target Platform: x86_64-unknown-linux-gnu
+◇ Test threeYearStorageAndCalculationBenchmark() started.
+✔ Test threeYearStorageAndCalculationBenchmark() passed after 3.686 seconds.
+✔ Test run with 1 test in 0 suites passed after 3.686 seconds.

@@ -1,0 +1,16 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 6] WorkoutCore
+[2 / 7] WorkoutCore
+[8 / 13] MyWorkout
+[9 / 14] MyWorkout
+[27 / 32] MyWorkout
+[28 / 32] MyWorkout
+[29 / 32] WorkoutCore
+[29 / 32] MyWorkout
+[31 / 32] MyWorkout
+[32 / 32] MyWorkout-App-product
+Build complete! (25.60 secs)
+Planning...
+Packaging...
+Wrote to /home/user/Documents/ChatGPT/Gym App/.build/iphone-test-source/xtool/MyWorkout.ipa

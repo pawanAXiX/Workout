@@ -1,0 +1,42 @@
+warning: /home/user/.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.cache/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'gym app': failed loading cached manifest for 'gym app': unable to open database file
+warning: 'gym app': failed storing manifest for 'gym app' in cache: unable to open database file
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version-60F31B7ED7E6912A.txt
+[4/14] Compiling WorkoutStorage SQLiteRecoveryCopy.swift
+[5/14] Compiling WorkoutStorage SQLiteWorkoutDatabase.swift
+[6/14] Emitting module WorkoutStorage
+[7/15] Wrapping AST for WorkoutStorage for debugging
+[9/19] Emitting module MyWorkout
+[11/20] Compiling WorkoutCoreTests MigrationSafetyTests.swift
+[12/20] Emitting module WorkoutCoreTests
+[13/20] Compiling WorkoutCoreTests RelationalStorageTests.swift
+[14/21] /tmp/myworkout-production-baseline/x86_64-unknown-linux-gnu/debug/MyWorkoutPackageDiscoveredTests.derived/all-discovered-tests.swift
+[15/22] Write sources
+[16/22] Wrapping AST for WorkoutCoreTests for debugging
+[18/25] Compiling MyWorkoutPackageDiscoveredTests all-discovered-tests.swift
+[19/25] Compiling MyWorkoutPackageDiscoveredTests WorkoutCoreTests.swift
+[20/25] Emitting module MyWorkoutPackageDiscoveredTests
+[22/25] Emitting module MyWorkoutPackageTests
+[23/25] Write Objects.LinkFileList
+[24/25] Linking MyWorkoutPackageTests.xctest
+Build complete! (5.96s)
+warning: '--build-system native' has been deprecated and will be removed in a future release; please report an issue at https://github.com/swiftlang/swift-package-manager/issues if you are unable to adopt the default build system.
+◇ Test run started.
+↳ Testing Library Version: 6.4.2 (288a2328ff84644)
+↳ Target Platform: x86_64-unknown-linux-gnu
+◇ Test backupFailureLeavesLegacySchemaAndDataUntouched() started.
+◇ Test migrationsPreserveOriginalSchemaAndRowsInRecoveryCopy() started.
+◇ Test failedSchemaSetupRollsBackAllNewTablesAndKeepsRecoveryCopy() started.
+◇ Test newerAndCorruptDatabasesAreNotMutated() started.
+◇ Test freshAndCurrentDatabasesDoNotAccumulateRecoveryCopies() started.
+✔ Test backupFailureLeavesLegacySchemaAndDataUntouched() passed after 0.012 seconds.
+✔ Test migrationsPreserveOriginalSchemaAndRowsInRecoveryCopy() passed after 0.072 seconds.
+✔ Test newerAndCorruptDatabasesAreNotMutated() passed after 0.083 seconds.
+✔ Test failedSchemaSetupRollsBackAllNewTablesAndKeepsRecoveryCopy() passed after 0.099 seconds.
+✔ Test freshAndCurrentDatabasesDoNotAccumulateRecoveryCopies() passed after 0.110 seconds.
+✔ Test run with 5 tests in 0 suites passed after 0.110 seconds.

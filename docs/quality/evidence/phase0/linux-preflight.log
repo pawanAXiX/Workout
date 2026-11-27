@@ -1,0 +1,8 @@
+usage: run_simulator.py [-h] [--run] [--full] [--cases CASES]
+                        [--runtime RUNTIME]
+                        [--small-device-type SMALL_DEVICE_TYPE]
+                        [--large-device-type LARGE_DEVICE_TYPE]
+                        [--ipad-device-type IPAD_DEVICE_TYPE] [--list-devices]
+                        [--output OUTPUT]
+run_simulator.py: error: Execution blocked: this is not macOS. The generated plan is not simulator evidence.
+Prepared 5 cases across 1 profiles (5 launches). Not executed.

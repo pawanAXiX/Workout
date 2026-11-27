@@ -1,0 +1,46 @@
+warning: /home/user/.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.cache/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'gym app': failed loading cached manifest for 'gym app': unable to open database file
+warning: 'gym app': failed storing manifest for 'gym app' in cache: unable to open database file
+[0/1] Planning build
+Building for debugging...
+[0/3] Write sources
+[1/3] Write swift-version-60F31B7ED7E6912A.txt
+[3/13] Compiling WorkoutCoreTests QualityLabTests.swift
+[4/13] Emitting module WorkoutCoreTests
+[5/13] Compiling WorkoutCoreTests QualityFixtureTests.swift
+[6/13] Compiling WorkoutCoreTests RelationalStorageTests.swift
+[7/14] /tmp/myworkout-production-baseline/x86_64-unknown-linux-gnu/debug/MyWorkoutPackageDiscoveredTests.derived/all-discovered-tests.swift
+[8/15] Write sources
+[9/15] Wrapping AST for WorkoutCoreTests for debugging
+[11/18] Compiling MyWorkoutPackageDiscoveredTests WorkoutCoreTests.swift
+[12/18] Emitting module MyWorkoutPackageDiscoveredTests
+[13/18] Compiling MyWorkoutPackageDiscoveredTests all-discovered-tests.swift
+[15/18] Emitting module MyWorkoutPackageTests
+[16/18] Write Objects.LinkFileList
+[17/18] Linking MyWorkoutPackageTests.xctest
+Build complete! (5.12s)
+warning: '--build-system native' has been deprecated and will be removed in a future release; please report an issue at https://github.com/swiftlang/swift-package-manager/issues if you are unable to adopt the default build system.
+◇ Test run started.
+↳ Testing Library Version: 6.4.2 (288a2328ff84644)
+↳ Target Platform: x86_64-unknown-linux-gnu
+◇ Test labCannedCoachReplyOffersAnActionWithoutMutatingData() started.
+◇ Test everyTestSampleCanReplaceThePreviousRelatedGraph() started.
+◇ Test labCannedFoodReplyMatchesCurrentNutrientSchemaIncludingUnknowns() started.
+✔ Test labCannedCoachReplyOffersAnActionWithoutMutatingData() passed after 0.001 seconds.
+✔ Test labCannedFoodReplyMatchesCurrentNutrientSchemaIncludingUnknowns() passed after 0.001 seconds.
+✘ Test everyTestSampleCanReplaceThePreviousRelatedGraph() recorded an issue at RelationalStorageTests.swift:535:9: Expectation failed: restored.nutritionEntries?.count == snapshot.log.nutritionEntries?.count
+↳ restored.nutritionEntries?.count == snapshot.log.nutritionEntries?.count → false
+↳   restored.nutritionEntries?.count → 0
+↳     some → 0
+↳   snapshot.log.nutritionEntries?.count → nil
+✘ Test everyTestSampleCanReplaceThePreviousRelatedGraph() recorded an issue at RelationalStorageTests.swift:535:9: Expectation failed: restored.nutritionEntries?.count == snapshot.log.nutritionEntries?.count
+↳ restored.nutritionEntries?.count == snapshot.log.nutritionEntries?.count → false
+↳   restored.nutritionEntries?.count → 0
+↳     some → 0
+↳   snapshot.log.nutritionEntries?.count → nil
+✘ Test everyTestSampleCanReplaceThePreviousRelatedGraph() failed after 3.551 seconds with 2 issues.
+✘ Test run with 3 tests in 0 suites failed after 3.552 seconds with 2 issues.
+Note: Some test targets reported failures:
+  - MyWorkoutPackageTests (Swift Testing)

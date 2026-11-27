@@ -1,0 +1,33 @@
+{
+  "recordedAtUTC": "2026-11-27T09:10:21.700041+00:00",
+  "host": "Linux",
+  "sourceVersion": "3.4.1",
+  "sourceBuild": "52",
+  "bundleID": "com.myworkout.traininglog",
+  "iOSMinimum": "17.0",
+  "deviceFamilies": [
+    1,
+    2
+  ],
+  "portraitOrientations": [
+    "UIInterfaceOrientationPortrait"
+  ],
+  "archiveMembers": [
+    "Payload/",
+    "Payload/MyWorkout.app/",
+    "Payload/MyWorkout.app/MyWorkout",
+    "Payload/MyWorkout.app/AppIcon.png",
+    "Payload/MyWorkout.app/Info.plist"
+  ],
+  "ipaSHA256": "c59c2efac65896be3f3b4b7f95c83a5783c4bea1789af07cdc78f7b7dae50114",
+  "executableSHA256": "a46cb3d71aeb57f0263befe60b95bfbb3e976a5cb40be6d11d25b31f358dec1b",
+  "privacyManifestPackaged": false,
+  "assetCatalogPackaged": false,
+  "widgetPackaged": false,
+  "watchPackaged": false,
+  "baselineSwiftTests": 174,
+  "baselineTestEvidence": "linux-tests.log",
+  "baselineReleaseEvidence": "linux-release.log",
+  "simulatorRun": "not run \u2014 no Mac available",
+  "git": "skipped at owner request"
+}

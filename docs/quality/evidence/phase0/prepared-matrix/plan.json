@@ -1,0 +1,893 @@
+{
+  "mode": "full",
+  "profiles": [
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "small",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "small",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "small",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "small",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "small",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "small",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "small",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "small",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "large",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "large",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "large",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "large",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "large",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "large",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "large",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "large",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "large",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "large",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "large",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "large",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "large",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "large",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "large",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "large",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "ipad",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "ipad",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "ipad",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "ipad",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "ipad",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "ipad",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "ipad",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "ipad",
+      "appearance": "light",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "ipad",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "ipad",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "ipad",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "ipad",
+      "appearance": "dark",
+      "text": "default",
+      "contrast": "increased",
+      "transparency": "reduced"
+    },
+    {
+      "device": "ipad",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "normal"
+    },
+    {
+      "device": "ipad",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "standard",
+      "transparency": "reduced"
+    },
+    {
+      "device": "ipad",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "normal"
+    },
+    {
+      "device": "ipad",
+      "appearance": "dark",
+      "text": "accessibility5",
+      "contrast": "increased",
+      "transparency": "reduced"
+    }
+  ],
+  "cases": [
+    {
+      "id": "screen-equipmentProfiles",
+      "screen": "equipmentProfiles",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-sessionEquipment",
+      "screen": "sessionEquipment",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-superset",
+      "screen": "superset",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-providerManagement",
+      "screen": "providerManagement",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-profile",
+      "screen": "profile",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-connections",
+      "screen": "connections",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-dataFiles",
+      "screen": "dataFiles",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-programManager",
+      "screen": "programManager",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-nutritionDefaults",
+      "screen": "nutritionDefaults",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-foodPhoto",
+      "screen": "foodPhoto",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-nutrients",
+      "screen": "nutrients",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-editWorkoutLog",
+      "screen": "editWorkoutLog",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-editMeasurement",
+      "screen": "editMeasurement",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-savedData",
+      "screen": "savedData",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-exerciseLibrary",
+      "screen": "exerciseLibrary",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-plateCalculator",
+      "screen": "plateCalculator",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-trainingPreferences",
+      "screen": "trainingPreferences",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-today",
+      "screen": "today",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-cycle",
+      "screen": "cycle",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-history",
+      "screen": "history",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-insights",
+      "screen": "insights",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-insight",
+      "screen": "insight",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-workout",
+      "screen": "workout",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-projection",
+      "screen": "projection",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-guide",
+      "screen": "guide",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-measurements",
+      "screen": "measurements",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-nutrition",
+      "screen": "nutrition",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-programEditor",
+      "screen": "programEditor",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-newProgram",
+      "screen": "newProgram",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-addExercise",
+      "screen": "addExercise",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-swapExercise",
+      "screen": "swapExercise",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-fileFormats",
+      "screen": "fileFormats",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-settings",
+      "screen": "settings",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-googleBackup",
+      "screen": "googleBackup",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-recommendedReps",
+      "screen": "recommendedReps",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-workoutVideos",
+      "screen": "workoutVideos",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-calorieTarget",
+      "screen": "calorieTarget",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-changeWorkout",
+      "screen": "changeWorkout",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-returnToTraining",
+      "screen": "returnToTraining",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-googleRestore",
+      "screen": "googleRestore",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-iCloudBackup",
+      "screen": "iCloudBackup",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-iCloudRestore",
+      "screen": "iCloudRestore",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-coachSettings",
+      "screen": "coachSettings",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-referenceNote",
+      "screen": "referenceNote",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-coach",
+      "screen": "coach",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-coachHistory",
+      "screen": "coachHistory",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-coachVideos",
+      "screen": "coachVideos",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-coachProposal",
+      "screen": "coachProposal",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-addNutrition",
+      "screen": "addNutrition",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-editNutrition",
+      "screen": "editNutrition",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-bodyTrends",
+      "screen": "bodyTrends",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-workoutDefaults",
+      "screen": "workoutDefaults",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-workoutDetail",
+      "screen": "workoutDetail",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-historyDetail",
+      "screen": "historyDetail",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-finishWorkout",
+      "screen": "finishWorkout",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-glossary",
+      "screen": "glossary",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-glossaryDetail",
+      "screen": "glossaryDetail",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-exerciseVideo",
+      "screen": "exerciseVideo",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-exerciseDetails",
+      "screen": "exerciseDetails",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-exerciseMuscles",
+      "screen": "exerciseMuscles",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-coachProvider",
+      "screen": "coachProvider",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-coachModelPicker",
+      "screen": "coachModelPicker",
+      "fixture": "typical"
+    },
+    {
+      "id": "fresh-today",
+      "screen": "today",
+      "fixture": "fresh"
+    },
+    {
+      "id": "fresh-cycle",
+      "screen": "cycle",
+      "fixture": "fresh"
+    },
+    {
+      "id": "fresh-history",
+      "screen": "history",
+      "fixture": "fresh"
+    },
+    {
+      "id": "fresh-insights",
+      "screen": "insights",
+      "fixture": "fresh"
+    },
+    {
+      "id": "fresh-coach",
+      "screen": "coach",
+      "fixture": "fresh"
+    },
+    {
+      "id": "active-workout-today",
+      "screen": "today",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "active-workout-cycle",
+      "screen": "cycle",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "active-workout-history",
+      "screen": "history",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "active-workout-insights",
+      "screen": "insights",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "active-workout-coach",
+      "screen": "coach",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "three-years-today",
+      "screen": "today",
+      "fixture": "three-years"
+    },
+    {
+      "id": "three-years-cycle",
+      "screen": "cycle",
+      "fixture": "three-years"
+    },
+    {
+      "id": "three-years-history",
+      "screen": "history",
+      "fixture": "three-years"
+    },
+    {
+      "id": "three-years-insights",
+      "screen": "insights",
+      "fixture": "three-years"
+    },
+    {
+      "id": "three-years-coach",
+      "screen": "coach",
+      "fixture": "three-years"
+    },
+    {
+      "id": "long-names-today",
+      "screen": "today",
+      "fixture": "long-names"
+    },
+    {
+      "id": "long-names-cycle",
+      "screen": "cycle",
+      "fixture": "long-names"
+    },
+    {
+      "id": "long-names-history",
+      "screen": "history",
+      "fixture": "long-names"
+    },
+    {
+      "id": "long-names-insights",
+      "screen": "insights",
+      "fixture": "long-names"
+    },
+    {
+      "id": "long-names-coach",
+      "screen": "coach",
+      "fixture": "long-names"
+    },
+    {
+      "id": "failing-network-today",
+      "screen": "today",
+      "fixture": "failing-network"
+    },
+    {
+      "id": "failing-network-cycle",
+      "screen": "cycle",
+      "fixture": "failing-network"
+    },
+    {
+      "id": "failing-network-history",
+      "screen": "history",
+      "fixture": "failing-network"
+    },
+    {
+      "id": "failing-network-insights",
+      "screen": "insights",
+      "fixture": "failing-network"
+    },
+    {
+      "id": "failing-network-coach",
+      "screen": "coach",
+      "fixture": "failing-network"
+    },
+    {
+      "id": "flow-logger",
+      "screen": "logger",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "flow-restTimer",
+      "screen": "restTimer",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "flow-workoutSummary",
+      "screen": "workoutSummary",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-coachConsent",
+      "screen": "coachConsent",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-coachActionReview",
+      "screen": "coachActionReview",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-providerNew",
+      "screen": "providerNew",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-equipmentEditor",
+      "screen": "equipmentEditor",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-nutrientEditor",
+      "screen": "nutrientEditor",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-libraryEditor",
+      "screen": "libraryEditor",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-historicalExercise",
+      "screen": "historicalExercise",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-historicalSet",
+      "screen": "historicalSet",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-historicalSetAdd",
+      "screen": "historicalSetAdd",
+      "fixture": "typical"
+    },
+    {
+      "id": "flow-historicalExerciseAdd",
+      "screen": "historicalExerciseAdd",
+      "fixture": "typical"
+    },
+    {
+      "id": "insight-muscleWorkload",
+      "screen": "insight.muscleWorkload",
+      "fixture": "typical"
+    },
+    {
+      "id": "insight-workoutVolume",
+      "screen": "insight.workoutVolume",
+      "fixture": "typical"
+    },
+    {
+      "id": "insight-weeklyVolume",
+      "screen": "insight.weeklyVolume",
+      "fixture": "typical"
+    },
+    {
+      "id": "insight-liftProgress",
+      "screen": "insight.liftProgress",
+      "fixture": "typical"
+    },
+    {
+      "id": "insight-trainingConsistency",
+      "screen": "insight.trainingConsistency",
+      "fixture": "typical"
+    },
+    {
+      "id": "insight-muscleCoverage",
+      "screen": "insight.muscleCoverage",
+      "fixture": "typical"
+    },
+    {
+      "id": "insight-personalRecords",
+      "screen": "insight.personalRecords",
+      "fixture": "typical"
+    },
+    {
+      "id": "insight-nutritionTrend",
+      "screen": "insight.nutritionTrend",
+      "fixture": "typical"
+    }
+  ],
+  "plannedLaunches": 5184,
+  "executed": false,
+  "screenshotsReviewed": false,
+  "requires": [
+    "macOS",
+    "compatible Xcode/iOS Simulator SDK",
+    "preinstalled XcodeGen",
+    "explicit supported runtime/device type IDs"
+  ],
+  "privacy": "Separate QA bundle, synthetic data, in-memory SQLite, HTTP stubs; no Git or personal simulator erasure."
+}

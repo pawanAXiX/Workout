@@ -1,0 +1,388 @@
+warning: /home/user/.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.cache/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'gym app': failed loading cached manifest for 'gym app': unable to open database file
+warning: 'gym app': failed storing manifest for 'gym app' in cache: unable to open database file
+[0/1] Planning build
+Building for debugging...
+[0/5] Write sources
+[3/5] Write swift-version-60F31B7ED7E6912A.txt
+[5/7] Emitting module WorkoutCore
+[6/7] Compiling WorkoutCore QualityFixtures.swift
+[8/13] Compiling MyWorkout QualityLaunch.swift
+[9/13] Compiling MyWorkout MyWorkoutApp.swift
+[10/13] Emitting module MyWorkout
+[12/14] Compiling WorkoutCoreTests QualityFixtureTests.swift
+[13/14] Emitting module WorkoutCoreTests
+[14/21] /tmp/myworkout-production-baseline/x86_64-unknown-linux-gnu/debug/MyWorkoutPackageDiscoveredTests.derived/all-discovered-tests.swift
+[15/22] Write sources
+[16/22] Wrapping AST for WorkoutCore for debugging
+[18/25] Emitting module MyWorkoutPackageDiscoveredTests
+[19/25] Compiling MyWorkoutPackageDiscoveredTests WorkoutCoreTests.swift
+[20/25] Compiling MyWorkoutPackageDiscoveredTests all-discovered-tests.swift
+[21/23] Write Objects.LinkFileList
+[22/23] Linking MyWorkoutPackageTests.xctest
+Build complete! (4.15s)
+Test Suite 'All tests' started at 2026-11-27 15:10:11.682
+Test Suite 'debug.xctest' started at 2026-11-27 15:10:11.683
+Test Suite 'debug.xctest' passed at 2026-11-27 15:10:11.683
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.0 (0.0) seconds
+Test Suite 'All tests' passed at 2026-11-27 15:10:11.683
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.0 (0.0) seconds
+◇ Test run started.
+↳ Testing Library Version: 6.4.2 (288a2328ff84644)
+↳ Target Platform: x86_64-unknown-linux-gnu
+◇ Test broadWebLookupOffersVideosAndDiscussionsToAI() started.
+◇ Test recoveryAndMissedDays() started.
+◇ Test exactMeasurementDeletionUsesReturnedIDAmongSameDayReadings() started.
+◇ Test coachCanRenameProviderWithoutChangingItsCredentialConfiguration() started.
+◇ Test workoutVideoSearchSourceProvidesCandidatesToAI() started.
+◇ Test equipmentAndWorkloadReadersRespectSharing() started.
+◇ Test coachAddsLibraryExerciseByCanonicalIDAndReadsPlannedDefaults() started.
+◇ Test builtInPlanMatchesEveryPrescriptionInTheUsersUpdatedPDF() started.
+◇ Test coachCanSwitchRemoveAndManageProgramsWithTheSameProtection() started.
+◇ Test webSearchSurvivesFailedVideoIndexAndUsesWorkingGuide() started.
+◇ Test coachPhotoSavePreservesUnknownsAndCustomNutrients() started.
+◇ Test workoutVideoDirectSourceAsksAIAndChecksEmbedWithoutKey() started.
+◇ Test coachConnectionCheckOnlySendsTheDiagnosticPrompt() started.
+◇ Test profileNavigationUsesClearScopeDestinations() started.
+◇ Test recommendedRepsRejectInvalidValuesAndManualRIRTools() started.
+◇ Test explicitGuideCommandsResolveKnownSelectionsWithoutAModelReply() started.
+◇ Test noteActionsCannotTargetANewActiveSessionAndRetainAtomicValidation() started.
+◇ Test newCoachRepliesKeepOnlyVerifiedGuideResults() started.
+◇ Test schemaV2NutritionMigratesOnChatOnlySave() started.
+◇ Test publicIndexFindsAnUnlistedExerciseAndRejectsUnrelatedResults() started.
+◇ Test measurementFormParsesAndSavesTogether() started.
+◇ Test coachSavedDataToolsExposeExactIDsAndExecuteAllHistoricalMutations() started.
+◇ Test coachSequenceRejectsInvalidOrPreviouslyRunActions() started.
+◇ Test batchFallsBackAfterQuotaWithoutRepeatingExhaustedSearch() started.
+◇ Test readingNextSetKeepsRecommendedTargetsBehindProgramSharing() started.
+◇ Test savedWorkoutReadsCanTargetOlderLogsAndPageExactSetIDs() started.
+◇ Test equipmentReadsUseTheSameCompatibilityRankingAndPaginationAsManualSwaps() started.
+◇ Test coachReplyControlsHideProtocolAndKeepValidActions() started.
+◇ Test coachDirectCommandsSaveExplicitNutritionAndBodyValues() started.
+◇ Test collapsingChatActionsPreservesPendingChangesAndReceipts() started.
+◇ Test pdfFourWeekProjection() started.
+◇ Test everyRegisteredToolHasAUniqueStrictSchemaAndRejectsSecretArguments() started.
+◇ Test profileMeasurementsReuseHistoryAndRespectBodySharing() started.
+◇ Test relationalStoreReopensGraphAndPreservesSnapshots() started.
+◇ Test projectionSettingsBackupRoundTrip() started.
+◇ Test coachSequenceStartsWorkoutLogsSetsAndThenOffersNavigation() started.
+◇ Test coachCanUseLoggerDefaultsButCanStillRecordExplicitBodyweight() started.
+◇ Test coachSettingsRequireExplicitValuesAndShareReferenceValidation() started.
+◇ Test coachStartOffersReturnPromptBeforeChangingTheCycle() started.
+◇ Test coachCanScheduleByStepNumberAndOpenTomorrowsProjection() started.
+◇ Test coachScheduleReadsTheSameProjectionAndCanPreviewWithoutSaving() started.
+◇ Test directWorkoutCommandLogsExactSetsAndPreservesNavigationIntent() started.
+◇ Test foodPhotoUsesSavedCatalogAndRejectsUnknownFieldsOrInvalidAmounts() started.
+◇ Test guideRetryRestoresOnlyUnmatchedAndUnfinishedExercisesAfterRestart() started.
+◇ Test rollingWorkloadUsesCalendarDaysAndExcludesFutureDeletedWarmupAndDraftSets() started.
+◇ Test coachRejectsInvalidOrStarterOnlyProgram() started.
+◇ Test legacySQLiteMigratesUnchangedRowsAlongsideTheExerciseGraph() started.
+◇ Test addingCustomExerciseToProgramRequiresMusclesAndLeavesRestStepsAlone() started.
+◇ Test coachInsightReadsKeepWorkoutProgramAndNutritionSharingSeparate() started.
+◇ Test coachVideoPanelExtractsStructuredAndLegacyLinks() started.
+◇ Test coachProgramEditsKeepWorkoutSnapshotsAndCyclePosition() started.
+◇ Test openRouterGuideLookupUsesOnlySearchAnnotations() started.
+◇ Test stateDiscoveryCanReachOlderMessageMetadataWithoutExposingBodies() started.
+◇ Test workoutVideoLinksStayWithExactExerciseAndRoundTrip() started.
+◇ Test swapAndProgramReorder() started.
+◇ Test completeProgramSavePreservesAnInProgressWorkout() started.
+◇ Test adviceConversionSelectsAnEarlierReplyInItsOwnConversation() started.
+◇ Test cloudCatalogRenameWinsOverStalePlacementsAndRemainsAddressable() started.
+◇ Test addingAnExistingPlannedExerciseCopiesItsPrescriptionWithANewIdentity() started.
+◇ Test freshDeviceAdoptsCloudProgress() started.
+◇ Test recommendedRepsAreIndependentAcrossProgramsAndWorkoutPlacements() started.
+◇ Test coachShareAcceptsExportFormatAndProgramButNoRecipientArguments() started.
+◇ Test programWorkspacesPersistAsRelatedWorkoutsAcrossReopen() started.
+◇ Test newManualCapabilitiesHaveStrictRegisteredExecutableContracts() started.
+◇ Test coachActionsUseWorkoutMeasurementAndNutritionRules() started.
+◇ Test coachInsightsUseTheSameVolumeAndStrengthCalculationsAsCharts() started.
+◇ Test openAIGuideLookupUsesCitationsFromCompletedWebSearch() started.
+◇ Test reviewedDraftEditsAreSavedAsASeparateProgram() started.
+◇ Test exerciseCatalogMigrationUnifiesDefinitionsWithoutChangingSetKeys() started.
+◇ Test coachKeepsAllLiftTargetsWhenTheModelSplitsTheSearch() started.
+◇ Test appStateDiscoveryUsesWhitelistedMetadataAndSharingRules() started.
+◇ Test legacyUpgradeKeepsLogsAndDraft() started.
+◇ Test realEntriesReplaceFallbackAndDeletingFallbackDoesNotRecreateIt() started.
+◇ Test optionalCoreAndRecoveryCheckIn() started.
+◇ Test consecutiveRestStepsAndRemovedDraftStep() started.
+◇ Test directLookupTriesAnotherCandidateWhenFirstIsUnavailable() started.
+◇ Test relationalStoreRejectsOrphansAndDuplicateSlugsAtomically() started.
+◇ Test staleEquipmentActionsRejectExternalChangesAndAdvanceTheirOwnBaseline() started.
+◇ Test coachLateReplyBelongsToOriginalConversation() started.
+◇ Test swappingAPlacementDoesNotRenameTheSharedExercise() started.
+◇ Test coachCanPairUnpairReadAndPersistSupersetsThroughNormalActionDispatch() started.
+◇ Test nutritionDefaultsBackfillOnlyCompletedEmptyDaysAndAreIdempotent() started.
+◇ Test coachKeepsIndividualApprovalsInOrderWithoutRetargetingOtherEdits() started.
+◇ Test coachNutritionPatchPreservesUntouchedFields() started.
+◇ Test workoutLoggingStartsBlankAndUsesTheLastWorkingSetExactly() started.
+◇ Test aSharedGuideRemainsAssignableToEveryExerciseItMatches() started.
+◇ Test coachModelChangesSelectAnExistingProviderWithoutChangingEndpoint() started.
+◇ Test nutrientCRUDConvertsUnitsAndRemovesRelatedAmounts() started.
+◇ Test historicalCorrectionsRecalculateVolumeRecordsProgressionAndWorkload() started.
+◇ Test programDeletionProtectsActiveAndLockedAndRetainsHistory() started.
+◇ Test testRestoreV30Backup() started.
+◇ Test automaticRIRIsSharedByLoggerCoachAndSavedSets() started.
+◇ Test backupValidationRejectsCollidingRecordsAndInvalidSnapshotFields() started.
+◇ Test equipmentLocationsValidateAndRoundTripWithoutChangingPrograms() started.
+◇ Test sharedExerciseRenameUpdatesPlansAndPreservesHistoryAndGuides() started.
+◇ Test duplicateCustomExerciseAndAmbiguousCatalogAreRejected() started.
+◇ Test plateCalculatorUsesExactMinimalCombinationsAndNeverRoundsUp() started.
+◇ Test coachToolExchangeKeepsPreparedActionsIfProviderFollowUpFails() started.
+◇ Test defaultChangesSettleOldDaysAndApplyNewValuesOnlyGoingForward() started.
+◇ Test selectedEquipmentContextHonorsProgramPrivacyAndAllEquipmentChoice() started.
+◇ Test bodyMetricsAndBackupRoundTrip() started.
+◇ Test videoRetryKeepsExactCheckpointScopeConfidenceAndConversation() started.
+◇ Test youtubeSearchUsesEmbeddableVideoResultsAndHandlesQuota() started.
+◇ Test coachRoutesKeepWorkoutFormsOverTheLoggerAndSwitchTabsFromMainNavigation() started.
+◇ Test standaloneProgramIntentKeepsOtherChatRequestsOnTheirNormalPath() started.
+◇ Test groupedEquipmentChangesAreAtomicAndCannotLeavePartialProfiles() started.
+◇ Test supersetUnequalSetCountsAndRemovingPairRemainUsable() started.
+◇ Test builtInGuideLibraryCoversThePlanAndChecksLinksWithoutAnAPIKey() started.
+◇ Test sessionRemovalNeverMutatesThePlanAndAllowsAnEmptySession() started.
+◇ Test libraryCRUDPreservesHistoricalIdentityAndSupportsReadding() started.
+◇ Test coachNavigationFailuresAreSeparateFromCompletedActions() started.
+◇ Test coachCanSaveAndClearWorkoutDefaultsAndUseRecoveryDefaults() started.
+◇ Test coachProgramSuggestionRejectsStaleProgramsAndCannotCopyFromOtherChats() started.
+◇ Test coachNavigationRoutesNutritionLocallyAndAcceptsFormPayloads() started.
+◇ Test coachingPreferencesRespectPrivacyAndDoNotRewritePrograms() started.
+◇ Test coachWorkoutReadUsesSelectedSessionsAndSharingPreferences() started.
+◇ Test visibleNavigationLabelsAndNewDestinationsResolveWithoutAProvider() started.
+◇ Test coachPhotoAndSavedDataRoutesAndNutrientToolsHaveExecutableContracts() started.
+◇ Test coachTrackingReadsReturnEntryIDsAndHonorSharing() started.
+◇ Test historicalSetAndExerciseAddRemoveRejectOrphansAndDuplicateIDs() started.
+◇ Test coachCanCreateAnActiveExerciseAndEditItsMuscles() started.
+◇ Test plateCalculatorRejectsInvalidInputsAndHandlesFractionalPlates() started.
+◇ Test geminiFlashLiteDraftProducesAReviewableProgramWithoutEditingTheLog() started.
+◇ Test workoutRecapUsesHistoricalBaselinesAndExcludesWarmupsAndDeloads() started.
+◇ Test workloadToolExactlyMatchesTheUIAcrossProgramsAndLocalDays() started.
+◇ Test correctingRecordedMovementAndWarmupsRecalculatesMusclesAndRecords() started.
+◇ Test customNutrientRelationsSurviveReopenAndRejectOrphans() started.
+◇ Test qualityFixtureStatesCoverFreshActiveLargeAndFailedNetwork() started.
+◇ Test invalidSupersetRequestsAndStaleDraftsCannotRegroupLoggedExercises() started.
+◇ Test coachWarmupDraftUsesLoggerTargetsAndLeavesWorkoutUnchanged() started.
+◇ Test summarySharingSelectsExactWorkoutsAndReusesTheManualText() started.
+◇ Test programSwitchingRetainsEachSessionSetsNotesOverridesAndRest() started.
+◇ Test coachProgramExportCanSelectDifferentSavedProgram() started.
+◇ Test localCoachToolCatalogValidatesCallsAndFiltersMissingGuides() started.
+◇ Test nutritionDefaultToolsRespectPrivacyAndDoNotMarkFallbacksAsActualIntake() started.
+◇ Test coachVideoBulkUpdateResolvesDistinctExercisesAndPreservesOtherGuides() started.
+◇ Test nutritionRollingAveragesKeepTheFallbackProvenance() started.
+◇ Test historicalCorrectionsAndNutrientCRUDPersistWithoutOrphanRows() started.
+◇ Test activeSnapshotCannotUndoASharedRenameOnTheNextSave() started.
+◇ Test catalogUpdatesHydrateEveryPlanWithoutRewritingHistory() started.
+◇ Test coachToolExchangeCorrelatesReadsAndRetainsPreparedScreenAction() started.
+◇ Test coachExampleCanBeReviewedAndApplied() started.
+◇ Test newCoachToolSchemasAndReadPermissionsAreEnforced() started.
+◇ Test foodPhotoImageBodiesUseEachProviderFormat() started.
+◇ Test v3UpgradePreservesExistingDraftHistoryAndCustomizations() started.
+◇ Test coachProgramEditsStayBoundToThePreparedProgramAcrossChanges() started.
+◇ Test exactMeasurementEditingPreservesIdentityAndOtherSameDayReadings() started.
+◇ Test directFoodAndMeasurementsCanOpenNutritionAfterSaving() started.
+◇ Test qualityFixturesAreValidDeterministicAndUseOnlySyntheticData() started.
+◇ Test coachCanReadCachedModelsWithoutReturningCredentialsOrEndpoint() started.
+◇ Test coachProgramSuggestionCanBeAppliedAndUndoneAsOneStateChange() started.
+◇ Test coachSwapPrefillsAndSavesCustomReplacementUsingManualRules() started.
+◇ Test supersetResumeAndCoachChooseTheUnfinishedHalfOfARound() started.
+◇ Test fullRestoreReplacesRelationshipsAndClearsLocalChatRows() started.
+◇ Test supersetsAlternateAndRestAtTheEndOfTheRound() started.
+◇ Test staleHistoricalActionsAndNutrientUnitChangesRequireFreshReview() started.
+◇ Test coachSavesEntireProgramAsOneActionWithoutSwitching() started.
+◇ Test workoutVideoCoachActionParsesExerciseName() started.
+◇ Test snapshotsProgressionAndWarmups() started.
+◇ Test realV30BackupPersistsIntoTheRelationalSchema() started.
+◇ Test historicalDeletionRemovesAllAppDerivedResultsAndWinsCloudMerge() started.
+◇ Test coachNotesAndRestPreferencesShareTheNormalRecordingPath() started.
+◇ Test coachHistoryKeepsEveryWorkoutMatchingTheRequestedDate() started.
+◇ Test coachChatManagementKeepsOtherChatsAndTheirGuideSelections() started.
+◇ Test structuredDraftDoesNotSurfaceAnIncompleteSaveAction() started.
+◇ Test coachEquipmentCRUDUsesSharedValidationAndPreservesProgramsAndHistory() started.
+◇ Test equipmentSuggestionsRespectLocationIdentityAndUnknownMovements() started.
+◇ Test v3SeedMatchesChangedPrescriptions() started.
+◇ Test keyFreeGuideSearchBroadensOnlyWhenRequested() started.
+◇ Test schemaV1MigrationRetainsItsActiveWorkoutAndCreatesDraftRelations() started.
+◇ Test coachPlannedDetailUsesTheRequestedProjectionDayAndStableStepID() started.
+◇ Test trainingToolsSurviveRelationalStorageAndLegacyBackups() started.
+◇ Test programDayOverridesRemainIndependentAcrossSwitchesAndEdits() started.
+◇ Test deletingAnInactiveProgramDiscardsOnlyItsParkedSession() started.
+◇ Test youtubeSearchWorksWithOnlyTheSearchKey() started.
+◇ Test coachEquipmentRejectsInvalidConflictingAndMissingTargets() started.
+✔ Test coachConnectionCheckOnlySendsTheDiagnosticPrompt() passed after 0.031 seconds.
+✔ Test builtInPlanMatchesEveryPrescriptionInTheUsersUpdatedPDF() passed after 0.032 seconds.
+✔ Test coachCanRenameProviderWithoutChangingItsCredentialConfiguration() passed after 0.034 seconds.
+✔ Test exactMeasurementDeletionUsesReturnedIDAmongSameDayReadings() passed after 0.035 seconds.
+✔ Test workoutVideoSearchSourceProvidesCandidatesToAI() passed after 0.046 seconds.
+✔ Test profileNavigationUsesClearScopeDestinations() passed after 0.045 seconds.
+✔ Test equipmentAndWorkloadReadersRespectSharing() passed after 0.056 seconds.
+✔ Test recoveryAndMissedDays() passed after 0.057 seconds.
+✔ Test workoutVideoDirectSourceAsksAIAndChecksEmbedWithoutKey() passed after 0.060 seconds.
+✔ Test noteActionsCannotTargetANewActiveSessionAndRetainAtomicValidation() passed after 0.066 seconds.
+✔ Test coachCanSwitchRemoveAndManageProgramsWithTheSameProtection() passed after 0.087 seconds.
+✔ Test newCoachRepliesKeepOnlyVerifiedGuideResults() passed after 0.092 seconds.
+✔ Test batchFallsBackAfterQuotaWithoutRepeatingExhaustedSearch() passed after 0.159 seconds.
+✔ Test coachReplyControlsHideProtocolAndKeepValidActions() passed after 0.160 seconds.
+✔ Test coachPhotoSavePreservesUnknownsAndCustomNutrients() passed after 0.160 seconds.
+✔ Test coachSequenceRejectsInvalidOrPreviouslyRunActions() passed after 0.160 seconds.
+✔ Test collapsingChatActionsPreservesPendingChangesAndReceipts() passed after 0.160 seconds.
+✔ Test readingNextSetKeepsRecommendedTargetsBehindProgramSharing() passed after 0.160 seconds.
+✔ Test measurementFormParsesAndSavesTogether() passed after 0.160 seconds.
+✔ Test recommendedRepsRejectInvalidValuesAndManualRIRTools() passed after 0.161 seconds.
+✔ Test coachSequenceStartsWorkoutLogsSetsAndThenOffersNavigation() passed after 0.160 seconds.
+✔ Test coachDirectCommandsSaveExplicitNutritionAndBodyValues() passed after 0.160 seconds.
+✔ Test pdfFourWeekProjection() passed after 0.160 seconds.
+✔ Test coachStartOffersReturnPromptBeforeChangingTheCycle() passed after 0.160 seconds.
+✔ Test coachSettingsRequireExplicitValuesAndShareReferenceValidation() passed after 0.160 seconds.
+✔ Test coachCanScheduleByStepNumberAndOpenTomorrowsProjection() passed after 0.160 seconds.
+✔ Test coachCanUseLoggerDefaultsButCanStillRecordExplicitBodyweight() passed after 0.160 seconds.
+✔ Test publicIndexFindsAnUnlistedExerciseAndRejectsUnrelatedResults() passed after 0.161 seconds.
+✔ Test guideRetryRestoresOnlyUnmatchedAndUnfinishedExercisesAfterRestart() passed after 0.160 seconds.
+✔ Test rollingWorkloadUsesCalendarDaysAndExcludesFutureDeletedWarmupAndDraftSets() passed after 0.160 seconds.
+✔ Test coachScheduleReadsTheSameProjectionAndCanPreviewWithoutSaving() passed after 0.161 seconds.
+✔ Test addingCustomExerciseToProgramRequiresMusclesAndLeavesRestStepsAlone() passed after 0.160 seconds.
+✔ Test directWorkoutCommandLogsExactSetsAndPreservesNavigationIntent() passed after 0.161 seconds.
+✔ Test coachInsightReadsKeepWorkoutProgramAndNutritionSharingSeparate() passed after 0.161 seconds.
+✔ Test projectionSettingsBackupRoundTrip() passed after 0.161 seconds.
+✔ Test openRouterGuideLookupUsesOnlySearchAnnotations() passed after 0.161 seconds.
+✔ Test foodPhotoUsesSavedCatalogAndRejectsUnknownFieldsOrInvalidAmounts() passed after 0.161 seconds.
+✔ Test coachRejectsInvalidOrStarterOnlyProgram() passed after 0.161 seconds.
+✔ Test swapAndProgramReorder() passed after 0.161 seconds.
+✔ Test coachVideoPanelExtractsStructuredAndLegacyLinks() passed after 0.161 seconds.
+✔ Test adviceConversionSelectsAnEarlierReplyInItsOwnConversation() passed after 0.161 seconds.
+✔ Test completeProgramSavePreservesAnInProgressWorkout() passed after 0.161 seconds.
+✔ Test addingAnExistingPlannedExerciseCopiesItsPrescriptionWithANewIdentity() passed after 0.160 seconds.
+✔ Test freshDeviceAdoptsCloudProgress() passed after 0.160 seconds.
+✔ Test profileMeasurementsReuseHistoryAndRespectBodySharing() passed after 0.162 seconds.
+✔ Test coachShareAcceptsExportFormatAndProgramButNoRecipientArguments() passed after 0.160 seconds.
+✔ Test coachProgramEditsKeepWorkoutSnapshotsAndCyclePosition() passed after 0.161 seconds.
+✔ Test coachActionsUseWorkoutMeasurementAndNutritionRules() passed after 0.159 seconds.
+✔ Test newManualCapabilitiesHaveStrictRegisteredExecutableContracts() passed after 0.160 seconds.
+✔ Test coachInsightsUseTheSameVolumeAndStrengthCalculationsAsCharts() passed after 0.159 seconds.
+✔ Test openAIGuideLookupUsesCitationsFromCompletedWebSearch() passed after 0.159 seconds.
+✔ Test reviewedDraftEditsAreSavedAsASeparateProgram() passed after 0.159 seconds.
+✔ Test everyRegisteredToolHasAUniqueStrictSchemaAndRejectsSecretArguments() passed after 0.162 seconds.
+✔ Test explicitGuideCommandsResolveKnownSelectionsWithoutAModelReply() passed after 0.163 seconds.
+✔ Test coachKeepsAllLiftTargetsWhenTheModelSplitsTheSearch() passed after 0.159 seconds.
+✔ Test realEntriesReplaceFallbackAndDeletingFallbackDoesNotRecreateIt() passed after 0.159 seconds.
+✔ Test legacyUpgradeKeepsLogsAndDraft() passed after 0.159 seconds.
+✔ Test recommendedRepsAreIndependentAcrossProgramsAndWorkoutPlacements() passed after 0.160 seconds.
+✔ Test optionalCoreAndRecoveryCheckIn() passed after 0.159 seconds.
+✔ Test consecutiveRestStepsAndRemovedDraftStep() passed after 0.159 seconds.
+✔ Test directLookupTriesAnotherCandidateWhenFirstIsUnavailable() passed after 0.159 seconds.
+✔ Test coachLateReplyBelongsToOriginalConversation() passed after 0.159 seconds.
+✔ Test staleEquipmentActionsRejectExternalChangesAndAdvanceTheirOwnBaseline() passed after 0.159 seconds.
+✔ Test coachKeepsIndividualApprovalsInOrderWithoutRetargetingOtherEdits() passed after 0.159 seconds.
+✔ Test workoutVideoLinksStayWithExactExerciseAndRoundTrip() passed after 0.162 seconds.
+✔ Test nutritionDefaultsBackfillOnlyCompletedEmptyDaysAndAreIdempotent() passed after 0.159 seconds.
+✔ Test coachNutritionPatchPreservesUntouchedFields() passed after 0.159 seconds.
+✔ Test workoutLoggingStartsBlankAndUsesTheLastWorkingSetExactly() passed after 0.159 seconds.
+✔ Test aSharedGuideRemainsAssignableToEveryExerciseItMatches() passed after 0.159 seconds.
+✔ Test coachModelChangesSelectAnExistingProviderWithoutChangingEndpoint() passed after 0.159 seconds.
+✔ Test nutrientCRUDConvertsUnitsAndRemovesRelatedAmounts() passed after 0.159 seconds.
+✔ Test programDeletionProtectsActiveAndLockedAndRetainsHistory() passed after 0.159 seconds.
+✔ Test stateDiscoveryCanReachOlderMessageMetadataWithoutExposingBodies() passed after 0.162 seconds.
+✔ Test appStateDiscoveryUsesWhitelistedMetadataAndSharingRules() passed after 0.160 seconds.
+✔ Test testRestoreV30Backup() passed after 0.159 seconds.
+✔ Test automaticRIRIsSharedByLoggerCoachAndSavedSets() passed after 0.159 seconds.
+✔ Test historicalCorrectionsRecalculateVolumeRecordsProgressionAndWorkload() passed after 0.159 seconds.
+✔ Test coachCanPairUnpairReadAndPersistSupersetsThroughNormalActionDispatch() passed after 0.160 seconds.
+✔ Test defaultChangesSettleOldDaysAndApplyNewValuesOnlyGoingForward() passed after 0.159 seconds.
+✔ Test bodyMetricsAndBackupRoundTrip() passed after 0.159 seconds.
+✔ Test videoRetryKeepsExactCheckpointScopeConfidenceAndConversation() passed after 0.159 seconds.
+✔ Test youtubeSearchUsesEmbeddableVideoResultsAndHandlesQuota() passed after 0.159 seconds.
+✔ Test coachRoutesKeepWorkoutFormsOverTheLoggerAndSwitchTabsFromMainNavigation() passed after 0.159 seconds.
+✔ Test selectedEquipmentContextHonorsProgramPrivacyAndAllEquipmentChoice() passed after 0.160 seconds.
+✔ Test exerciseCatalogMigrationUnifiesDefinitionsWithoutChangingSetKeys() passed after 0.160 seconds.
+✔ Test supersetUnequalSetCountsAndRemovingPairRemainUsable() passed after 0.160 seconds.
+✔ Test standaloneProgramIntentKeepsOtherChatRequestsOnTheirNormalPath() passed after 0.160 seconds.
+✔ Test groupedEquipmentChangesAreAtomicAndCannotLeavePartialProfiles() passed after 0.160 seconds.
+✔ Test duplicateCustomExerciseAndAmbiguousCatalogAreRejected() passed after 0.160 seconds.
+✔ Test coachNavigationFailuresAreSeparateFromCompletedActions() passed after 0.160 seconds.
+✔ Test coachCanSaveAndClearWorkoutDefaultsAndUseRecoveryDefaults() passed after 0.160 seconds.
+✔ Test equipmentReadsUseTheSameCompatibilityRankingAndPaginationAsManualSwaps() passed after 0.164 seconds.
+✔ Test coachProgramSuggestionRejectsStaleProgramsAndCannotCopyFromOtherChats() passed after 0.160 seconds.
+✔ Test sessionRemovalNeverMutatesThePlanAndAllowsAnEmptySession() passed after 0.160 seconds.
+✔ Test coachNavigationRoutesNutritionLocallyAndAcceptsFormPayloads() passed after 0.160 seconds.
+✔ Test builtInGuideLibraryCoversThePlanAndChecksLinksWithoutAnAPIKey() passed after 0.160 seconds.
+✔ Test coachPhotoAndSavedDataRoutesAndNutrientToolsHaveExecutableContracts() passed after 0.160 seconds.
+✔ Test visibleNavigationLabelsAndNewDestinationsResolveWithoutAProvider() passed after 0.160 seconds.
+✔ Test coachTrackingReadsReturnEntryIDsAndHonorSharing() passed after 0.160 seconds.
+✔ Test plateCalculatorRejectsInvalidInputsAndHandlesFractionalPlates() passed after 0.160 seconds.
+✔ Test sharedExerciseRenameUpdatesPlansAndPreservesHistoryAndGuides() passed after 0.160 seconds.
+✔ Test coachingPreferencesRespectPrivacyAndDoNotRewritePrograms() passed after 0.160 seconds.
+✔ Test plateCalculatorUsesExactMinimalCombinationsAndNeverRoundsUp() passed after 0.160 seconds.
+✔ Test workloadToolExactlyMatchesTheUIAcrossProgramsAndLocalDays() passed after 0.160 seconds.
+✔ Test geminiFlashLiteDraftProducesAReviewableProgramWithoutEditingTheLog() passed after 0.160 seconds.
+✔ Test savedWorkoutReadsCanTargetOlderLogsAndPageExactSetIDs() passed after 0.164 seconds.
+✔ Test workoutRecapUsesHistoricalBaselinesAndExcludesWarmupsAndDeloads() passed after 0.160 seconds.
+✔ Test invalidSupersetRequestsAndStaleDraftsCannotRegroupLoggedExercises() passed after 0.160 seconds.
+✔ Test summarySharingSelectsExactWorkoutsAndReusesTheManualText() passed after 0.160 seconds.
+✔ Test coachWarmupDraftUsesLoggerTargetsAndLeavesWorkoutUnchanged() passed after 0.160 seconds.
+✔ Test coachProgramExportCanSelectDifferentSavedProgram() passed after 0.160 seconds.
+✔ Test coachSavedDataToolsExposeExactIDsAndExecuteAllHistoricalMutations() passed after 0.165 seconds.
+✔ Test swappingAPlacementDoesNotRenameTheSharedExercise() passed after 0.161 seconds.
+✔ Test coachWorkoutReadUsesSelectedSessionsAndSharingPreferences() passed after 0.160 seconds.
+✔ Test nutritionRollingAveragesKeepTheFallbackProvenance() passed after 0.160 seconds.
+✔ Test historicalSetAndExerciseAddRemoveRejectOrphansAndDuplicateIDs() passed after 0.160 seconds.
+✔ Test coachCanCreateAnActiveExerciseAndEditItsMuscles() passed after 0.160 seconds.
+✔ Test coachExampleCanBeReviewedAndApplied() passed after 0.160 seconds.
+✔ Test newCoachToolSchemasAndReadPermissionsAreEnforced() passed after 0.160 seconds.
+✔ Test foodPhotoImageBodiesUseEachProviderFormat() passed after 0.160 seconds.
+✔ Test coachProgramEditsStayBoundToThePreparedProgramAcrossChanges() passed after 0.160 seconds.
+✔ Test directFoodAndMeasurementsCanOpenNutritionAfterSaving() passed after 0.160 seconds.
+✔ Test exactMeasurementEditingPreservesIdentityAndOtherSameDayReadings() passed after 0.160 seconds.
+✔ Test nutritionDefaultToolsRespectPrivacyAndDoNotMarkFallbacksAsActualIntake() passed after 0.161 seconds.
+✔ Test coachCanReadCachedModelsWithoutReturningCredentialsOrEndpoint() passed after 0.160 seconds.
+✔ Test activeSnapshotCannotUndoASharedRenameOnTheNextSave() passed after 0.161 seconds.
+✔ Test localCoachToolCatalogValidatesCallsAndFiltersMissingGuides() passed after 0.161 seconds.
+✔ Test supersetResumeAndCoachChooseTheUnfinishedHalfOfARound() passed after 0.160 seconds.
+✔ Test coachSwapPrefillsAndSavesCustomReplacementUsingManualRules() passed after 0.160 seconds.
+✔ Test supersetsAlternateAndRestAtTheEndOfTheRound() passed after 0.160 seconds.
+✔ Test coachProgramSuggestionCanBeAppliedAndUndoneAsOneStateChange() passed after 0.161 seconds.
+✔ Test workoutVideoCoachActionParsesExerciseName() passed after 0.160 seconds.
+✔ Test coachVideoBulkUpdateResolvesDistinctExercisesAndPreservesOtherGuides() passed after 0.161 seconds.
+✔ Test coachSavesEntireProgramAsOneActionWithoutSwitching() passed after 0.161 seconds.
+✔ Test v3UpgradePreservesExistingDraftHistoryAndCustomizations() passed after 0.161 seconds.
+✔ Test coachHistoryKeepsEveryWorkoutMatchingTheRequestedDate() passed after 0.161 seconds.
+✔ Test coachChatManagementKeepsOtherChatsAndTheirGuideSelections() passed after 0.161 seconds.
+✔ Test structuredDraftDoesNotSurfaceAnIncompleteSaveAction() passed after 0.161 seconds.
+✔ Test equipmentSuggestionsRespectLocationIdentityAndUnknownMovements() passed after 0.161 seconds.
+✔ Test programSwitchingRetainsEachSessionSetsNotesOverridesAndRest() passed after 0.161 seconds.
+✔ Test v3SeedMatchesChangedPrescriptions() passed after 0.161 seconds.
+✔ Test coachEquipmentCRUDUsesSharedValidationAndPreservesProgramsAndHistory() passed after 0.161 seconds.
+✔ Test keyFreeGuideSearchBroadensOnlyWhenRequested() passed after 0.161 seconds.
+✔ Test historicalDeletionRemovesAllAppDerivedResultsAndWinsCloudMerge() passed after 0.161 seconds.
+✔ Test coachPlannedDetailUsesTheRequestedProjectionDayAndStableStepID() passed after 0.161 seconds.
+✔ Test youtubeSearchWorksWithOnlyTheSearchKey() passed after 0.161 seconds.
+✔ Test deletingAnInactiveProgramDiscardsOnlyItsParkedSession() passed after 0.161 seconds.
+✔ Test equipmentLocationsValidateAndRoundTripWithoutChangingPrograms() passed after 0.159 seconds.
+✔ Test coachEquipmentRejectsInvalidConflictingAndMissingTargets() passed after 0.161 seconds.
+✔ Test webSearchSurvivesFailedVideoIndexAndUsesWorkingGuide() passed after 0.166 seconds.
+✔ Test broadWebLookupOffersVideosAndDiscussionsToAI() passed after 0.166 seconds.
+✔ Test programDayOverridesRemainIndependentAcrossSwitchesAndEdits() passed after 0.161 seconds.
+✔ Test backupValidationRejectsCollidingRecordsAndInvalidSnapshotFields() passed after 0.159 seconds.
+✔ Test coachNotesAndRestPreferencesShareTheNormalRecordingPath() passed after 0.162 seconds.
+✔ Test snapshotsProgressionAndWarmups() passed after 0.163 seconds.
+✔ Test staleHistoricalActionsAndNutrientUnitChangesRequireFreshReview() passed after 0.172 seconds.
+✔ Test correctingRecordedMovementAndWarmupsRecalculatesMusclesAndRecords() passed after 0.178 seconds.
+✔ Test coachAddsLibraryExerciseByCanonicalIDAndReadsPlannedDefaults() passed after 0.190 seconds.
+✔ Test libraryCRUDPreservesHistoricalIdentityAndSupportsReadding() passed warning: '--build-system native' has been deprecated and will be removed in a future release; please report an issue at https://github.com/swiftlang/swift-package-manager/issues if you are unable to adopt the default build system.
+after 0.197 seconds.
+✔ Test schemaV2NutritionMigratesOnChatOnlySave() passed after 0.211 seconds.
+✔ Test cloudCatalogRenameWinsOverStalePlacementsAndRemainsAddressable() passed after 0.264 seconds.
+✔ Test relationalStoreReopensGraphAndPreservesSnapshots() passed after 0.301 seconds.
+✔ Test legacySQLiteMigratesUnchangedRowsAlongsideTheExerciseGraph() passed after 0.418 seconds.
+✔ Test programWorkspacesPersistAsRelatedWorkoutsAcrossReopen() passed after 0.536 seconds.
+✔ Test relationalStoreRejectsOrphansAndDuplicateSlugsAtomically() passed after 0.674 seconds.
+✔ Test coachToolExchangeKeepsPreparedActionsIfProviderFollowUpFails() passed after 0.674 seconds.
+✔ Test qualityFixtureStatesCoverFreshActiveLargeAndFailedNetwork() passed after 0.699 seconds.
+✔ Test customNutrientRelationsSurviveReopenAndRejectOrphans() passed after 0.853 seconds.
+✔ Test historicalCorrectionsAndNutrientCRUDPersistWithoutOrphanRows() passed after 1.011 seconds.
+✔ Test catalogUpdatesHydrateEveryPlanWithoutRewritingHistory() passed after 1.047 seconds.
+✔ Test coachToolExchangeCorrelatesReadsAndRetainsPreparedScreenAction() passed after 1.048 seconds.
+✔ Test fullRestoreReplacesRelationshipsAndClearsLocalChatRows() passed after 1.114 seconds.
+✔ Test qualityFixturesAreValidDeterministicAndUseOnlySyntheticData() passed after 1.164 seconds.
+✔ Test realV30BackupPersistsIntoTheRelationalSchema() passed after 1.168 seconds.
+✔ Test schemaV1MigrationRetainsItsActiveWorkoutAndCreatesDraftRelations() passed after 1.271 seconds.
+✔ Test trainingToolsSurviveRelationalStorageAndLegacyBackups() passed after 1.305 seconds.
+✔ Test run with 176 tests in 0 suites passed after 1.311 seconds.

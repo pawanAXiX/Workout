@@ -1,0 +1,90 @@
+warning: /home/user/.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /home/user/.cache/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'gym app': failed loading cached manifest for 'gym app': unable to open database file
+warning: 'gym app': failed storing manifest for 'gym app' in cache: unable to open database file
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version-60F31B7ED7E6912A.txt
+[3/11] Emitting module WorkoutCoreTests
+[4/11] Compiling WorkoutCoreTests MigrationSafetyTests.swift
+/home/user/Documents/ChatGPT/Gym App/Tests/WorkoutCoreTests/MigrationSafetyTests.swift:25:9: warning: result of call to 'migrationSQL' is unused [#NoUsage]
+ 23 | 
+ 24 | private func seedMigrationDatabase(_ path: String, version: Int) throws {
+ 25 |     try migrationSQL(path, "CREATE TABLE records (key TEXT PRIMARY KEY,updated REAL NOT NULL,deleted INTEGER NOT NULL,payload BLOB NOT NULL)")
+    |         `- warning: result of call to 'migrationSQL' is unused [#NoUsage]
+ 26 |     try migrationSQL(path, "INSERT INTO records VALUES ('legacy',0,0,CAST('{\"sentinel\":42}' AS BLOB))")
+ 27 |     try migrationSQL(path, "PRAGMA user_version=\(version)")
+
+/home/user/Documents/ChatGPT/Gym App/Tests/WorkoutCoreTests/MigrationSafetyTests.swift:26:9: warning: result of call to 'migrationSQL' is unused [#NoUsage]
+ 24 | private func seedMigrationDatabase(_ path: String, version: Int) throws {
+ 25 |     try migrationSQL(path, "CREATE TABLE records (key TEXT PRIMARY KEY,updated REAL NOT NULL,deleted INTEGER NOT NULL,payload BLOB NOT NULL)")
+ 26 |     try migrationSQL(path, "INSERT INTO records VALUES ('legacy',0,0,CAST('{\"sentinel\":42}' AS BLOB))")
+    |         `- warning: result of call to 'migrationSQL' is unused [#NoUsage]
+ 27 |     try migrationSQL(path, "PRAGMA user_version=\(version)")
+ 28 | }
+
+/home/user/Documents/ChatGPT/Gym App/Tests/WorkoutCoreTests/MigrationSafetyTests.swift:27:9: warning: result of call to 'migrationSQL' is unused [#NoUsage]
+ 25 |     try migrationSQL(path, "CREATE TABLE records (key TEXT PRIMARY KEY,updated REAL NOT NULL,deleted INTEGER NOT NULL,payload BLOB NOT NULL)")
+ 26 |     try migrationSQL(path, "INSERT INTO records VALUES ('legacy',0,0,CAST('{\"sentinel\":42}' AS BLOB))")
+ 27 |     try migrationSQL(path, "PRAGMA user_version=\(version)")
+    |         `- warning: result of call to 'migrationSQL' is unused [#NoUsage]
+ 28 | }
+ 29 | 
+
+/home/user/Documents/ChatGPT/Gym App/Tests/WorkoutCoreTests/MigrationSafetyTests.swift:75:9: warning: result of call to 'migrationSQL' is unused [#NoUsage]
+ 73 |     try seedMigrationDatabase(path, version: 1)
+ 74 |     // Existing incompatible table makes a later CREATE INDEX fail after earlier DDL.
+ 75 |     try migrationSQL(path, "CREATE TABLE nutrition_entries (id TEXT PRIMARY KEY)")
+    |         `- warning: result of call to 'migrationSQL' is unused [#NoUsage]
+ 76 |     #expect(throws: (any Error).self) { try SQLiteWorkoutDatabase(path: path) }
+ 77 |     #expect(try migrationSQL(path, "SELECT count(*) FROM sqlite_master WHERE type='table'") == "2")
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+[5/12] /tmp/myworkout-production-baseline/x86_64-unknown-linux-gnu/debug/MyWorkoutPackageDiscoveredTests.derived/all-discovered-tests.swift
+[6/13] Write sources
+[7/13] Wrapping AST for WorkoutCoreTests for debugging
+[9/16] Compiling MyWorkoutPackageDiscoveredTests WorkoutCoreTests.swift
+[10/16] Emitting module MyWorkoutPackageDiscoveredTests
+[11/16] Compiling MyWorkoutPackageDiscoveredTests all-discovered-tests.swift
+[13/16] Emitting module MyWorkoutPackageTests
+[14/16] Write Objects.LinkFileList
+[15/16] Linking MyWorkoutPackageTests.xctest
+Build complete! (3.43s)
+warning: '--build-system native' has been deprecated and will be removed in a future release; please report an issue at https://github.com/swiftlang/swift-package-manager/issues if you are unable to adopt the default build system.
+◇ Test run started.
+↳ Testing Library Version: 6.4.2 (288a2328ff84644)
+↳ Target Platform: x86_64-unknown-linux-gnu
+◇ Test freshAndCurrentDatabasesDoNotAccumulateRecoveryCopies() started.
+◇ Test migrationsPreserveOriginalSchemaAndRowsInRecoveryCopy() started.
+◇ Test backupFailureLeavesLegacySchemaAndDataUntouched() started.
+◇ Test newerAndCorruptDatabasesAreNotMutated() started.
+◇ Test failedSchemaSetupRollsBackAllNewTablesAndKeepsRecoveryCopy() started.
+✘ Test backupFailureLeavesLegacySchemaAndDataUntouched() recorded an issue at MigrationSafetyTests.swift:64:5: Expectation failed: an error was expected but none was thrown and "WorkoutStorage.SQLiteWorkoutDatabase" was returned
+↳ (any Error).self → <not evaluated>
+↳   (any Error) → <not evaluated>
+↳   self → <not evaluated>
+✘ Test backupFailureLeavesLegacySchemaAndDataUntouched() recorded an issue at MigrationSafetyTests.swift:66:5: Expectation failed: try migrationSQL(path, "SELECT count(*) FROM sqlite_master WHERE type='table'") == "1"
+↳ try migrationSQL(path, "SELECT count(*) FROM sqlite_master WHERE type='table'") == "1" → <not evaluated>
+✘ Test backupFailureLeavesLegacySchemaAndDataUntouched() failed after 0.027 seconds with 2 issues.
+✔ Test freshAndCurrentDatabasesDoNotAccumulateRecoveryCopies() passed after 0.057 seconds.
+✘ Test migrationsPreserveOriginalSchemaAndRowsInRecoveryCopy() recorded an issue at MigrationSafetyTests.swift:45:9: Expectation failed: copies.count == 1
+↳ copies.count == 1 → false
+↳   copies.count → 0
+✘ Test migrationsPreserveOriginalSchemaAndRowsInRecoveryCopy() recorded an issue at MigrationSafetyTests.swift:46:24: Expectation failed: copies.first
+↳ copies.first → nil
+↳   copies → []
+↳   first → nil
+✘ Test migrationsPreserveOriginalSchemaAndRowsInRecoveryCopy() failed after 0.094 seconds with 2 issues.
+✘ Test newerAndCorruptDatabasesAreNotMutated() recorded an issue at MigrationSafetyTests.swift:97:5: Expectation failed: try Data(contentsOf: URL(fileURLWithPath: path)) == original
+↳ try Data(contentsOf: URL(fileURLWithPath: path)) == original → <not evaluated>
+✘ Test newerAndCorruptDatabasesAreNotMutated() failed after 0.108 seconds with 1 issue.
+✘ Test failedSchemaSetupRollsBackAllNewTablesAndKeepsRecoveryCopy() recorded an issue at MigrationSafetyTests.swift:77:5: Expectation failed: try migrationSQL(path, "SELECT count(*) FROM sqlite_master WHERE type='table'") == "2"
+↳ try migrationSQL(path, "SELECT count(*) FROM sqlite_master WHERE type='table'") == "2" → <not evaluated>
+✘ Test failedSchemaSetupRollsBackAllNewTablesAndKeepsRecoveryCopy() recorded an issue at MigrationSafetyTests.swift:79:5: Expectation failed: try recoveryCopies(path).count == 1
+↳ try recoveryCopies(path).count == 1 → <not evaluated>
+✘ Test failedSchemaSetupRollsBackAllNewTablesAndKeepsRecoveryCopy() failed after 0.150 seconds with 2 issues.
+✘ Test run with 5 tests in 0 suites failed after 0.151 seconds with 7 issues.
+Note: Some test targets reported failures:
+  - MyWorkoutPackageTests (Swift Testing)

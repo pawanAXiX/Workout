@@ -1,0 +1,49 @@
+{
+  "mode": "smoke",
+  "profiles": [
+    {
+      "device": "small",
+      "appearance": "light",
+      "text": "default",
+      "contrast": "standard",
+      "transparency": "normal"
+    }
+  ],
+  "cases": [
+    {
+      "id": "screen-today",
+      "screen": "today",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-history",
+      "screen": "history",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-insights",
+      "screen": "insights",
+      "fixture": "typical"
+    },
+    {
+      "id": "screen-workout",
+      "screen": "workout",
+      "fixture": "active-workout"
+    },
+    {
+      "id": "screen-coach",
+      "screen": "coach",
+      "fixture": "typical"
+    }
+  ],
+  "plannedLaunches": 5,
+  "executed": false,
+  "screenshotsReviewed": false,
+  "requires": [
+    "macOS",
+    "compatible Xcode/iOS Simulator SDK",
+    "preinstalled XcodeGen",
+    "explicit supported runtime/device type IDs"
+  ],
+  "privacy": "Separate QA bundle, synthetic data, in-memory SQLite, HTTP stubs; no Git or personal simulator erasure."
+}
