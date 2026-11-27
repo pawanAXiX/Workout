@@ -27,12 +27,15 @@ extension TrainingLog {
         override(on: date, calendar: calendar)?.stepIndex ?? scheduledStep(on: date, calendar: calendar)
     }
 
+    package func canChangeWorkout(on date: Date, today: Date = .now, calendar: Calendar = .current) -> Bool {
+        active == nil && calendar.startOfDay(for: date) >= calendar.startOfDay(for: today)
+            && !isClosed(on: date, calendar: calendar) && !hasCompletedWorkout(on: date, calendar: calendar)
+    }
+
     @discardableResult
     package mutating func setOverride(on date: Date, step: Int?, today: Date = .now,
                                      calendar: Calendar = .current) -> Bool {
-        guard active == nil, calendar.startOfDay(for: date) >= calendar.startOfDay(for: today),
-              !isClosed(on: date, calendar: calendar), !hasCompletedWorkout(on: date, calendar: calendar),
-              step.map({ program.steps.indices.contains($0) }) ?? true else { return false }
+        guard canChangeWorkout(on: date, today: today, calendar: calendar), step.map({ program.steps.indices.contains($0) }) ?? true else { return false }
         let key = DayKey.string(from: date, calendar: calendar)
         var entries = overrides().filter { $0.dayKey != key }
         if let step {

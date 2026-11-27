@@ -61,9 +61,10 @@ package enum InsightsCalculator {
         volumePerWeek(sessions, calendar: calendar)
     }
 
-    package static func exerciseProgress(_ sessions: [WorkoutEntry], exerciseName: String) -> [ProgressPoint] {
+    package static func exerciseProgress(_ sessions: [WorkoutEntry], exerciseName: String, exerciseID: UUID? = nil) -> [ProgressPoint] {
         let entries = sessions.filter { !$0.record.isDeleted && !$0.session.isRest && !$0.isDeload && $0.completed != nil }
         var keys: Set<String> = [Exercise.key(exerciseName)]
+        let identity = exerciseID ?? entries.flatMap { $0.session.exercises }.first { $0.matchesIdentity(exerciseName) }?.exerciseID
         var expanded = true
         while expanded {
             let count = keys.count
@@ -73,7 +74,10 @@ package enum InsightsCalculator {
             expanded = keys.count != count
         }
         return entries.sorted { $0.started < $1.started }.compactMap { entry in
-            let lifts = entry.session.exercises.filter { !$0.keys.isDisjoint(with: keys) }
+            let lifts = entry.session.exercises.filter { lift in
+                if let identity { return lift.exerciseID == identity }
+                return !lift.keys.isDisjoint(with: keys)
+            }
             let sets = lifts.flatMap { entry.workingSets(for: $0) }.filter { $0.estimatedMax != nil }
             guard let best = sets.compactMap(\.estimatedMax).max(),
                   let top = sets.max(by: {
@@ -84,11 +88,19 @@ package enum InsightsCalculator {
         }
     }
 
-    package static func liftNames(_ sessions: [WorkoutEntry]) -> [String] {
-        var seen: Set<String> = []
+    package static func liftNames(_ sessions: [WorkoutEntry], definitions: [ExerciseDefinition] = []) -> [String] {
+        var seen: Set<UUID> = []
+        let names = Dictionary(uniqueKeysWithValues: definitions.map { ($0.id, $0.name) })
         return sessions.filter { !$0.record.isDeleted }.sorted { $0.started > $1.started }.flatMap { entry in
-            entry.session.exercises.filter { !entry.workingSets(for: $0).isEmpty }.map(\.name)
-        }.filter { seen.insert(Exercise.key($0)).inserted }
+            entry.session.exercises.filter { !entry.workingSets(for: $0).isEmpty }
+        }.filter { seen.insert($0.exerciseID).inserted }.map { names[$0.exerciseID] ?? $0.name }
+    }
+
+    package static func projectedWeeklySessions(_ log: TrainingLog, from date: Date, calendar: Calendar = .current) -> Int {
+        log.project(from: date, days: 7, calendar: calendar).filter { day in
+            if case let .step(index) = day.kind { return !log.program.steps[index].isRest }
+            return false
+        }.count
     }
 
     package static func bodyTrend(_ measurements: [BodyMetric], kind: BodyMetricKind) -> [BodyMetric] {

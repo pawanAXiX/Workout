@@ -65,7 +65,7 @@ extension WorkoutStore {
                   let lift = active.session.exercises.first(where: { $0.id == command.liftID }),
                   command.expectedSet.map({ active.workingSets(for: lift).count + 1 == $0 }) ?? true,
                   let reps = command.reps else { return }
-            let set = WorkingSet(reps: reps, weight: command.weight, rir: command.rir, id: command.id)
+            let set = WorkingSet(reps: reps, weight: command.weight, id: command.id)
             update { $0.record(set, for: lift.id, at: .now) }
         }
         if open, log.active != nil { openLogger = true }
@@ -94,7 +94,7 @@ extension WorkoutStore {
         let step = log.scheduledStep(on: now)
         let session = log.active?.session ?? log.program.steps[step]
         let lift = log.active.flatMap { entry in
-            entry.session.exercises.first { entry.workingSets(for: $0).count < $0.sets }
+            entry.recommendedNextExercise
         }
         let done = lift.flatMap { log.active?.workingSets(for: $0).count }
         let target = lift.flatMap { exercise in

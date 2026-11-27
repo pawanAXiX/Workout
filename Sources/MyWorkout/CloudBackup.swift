@@ -36,14 +36,18 @@ enum CloudBackup {
                 fetched = nil
             }
             let record = fetched ?? CKRecord(recordType: "WorkoutBackup", recordID: recordID)
-            let merged = try fetched.map { record in
+            var merged = try fetched.map { record in
                 var remote = try decode(record)
                 remote.metrics = []
                 return local.mergingCloud(remote)
             } ?? local
 
+            try merged.reconcileExerciseCatalog()
+            guard merged.isValid else { throw CocoaError(.fileReadCorruptFile) }
             var snapshot = merged
             snapshot.discard()
+            snapshot.suspendedWorkouts = nil
+            for id in snapshot.states.keys { snapshot.states[id]?.suspendedRestDeadline = nil }
             snapshot.metrics = []
             snapshot.notificationEnabled = false
             snapshot.healthEnabled = false
@@ -73,58 +77,94 @@ enum CloudBackup {
         guard let asset = record["backup"] as? CKAsset, let fileURL = asset.fileURL else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        let log = try JSONDecoder().decode(TrainingLog.self, from: Data(contentsOf: fileURL))
+        var log = try JSONDecoder().decode(TrainingLog.self, from: Data(contentsOf: fileURL))
+        try log.reconcileExerciseCatalog()
         guard log.isValid else { throw CocoaError(.fileReadCorruptFile) }
         return log
     }
 }
 
 extension WorkoutStore {
-    func setCloudEnabled(_ enabled: Bool) async {
-        if enabled {
-            do {
-                guard try await CloudBackup.accountAvailable() else {
-                    error = "Sign in to iCloud in iOS Settings and use a build with the CloudKit capability."
-                    return
-                }
-                cloudEnabled = true
-                await syncNow()
-            } catch { self.error = error.localizedDescription }
-        } else {
+    @discardableResult
+    func setCloudEnabled(_ enabled: Bool) async -> Bool {
+        guard !cloudBusy else { error = "Wait for the current iCloud operation to finish."; return false }
+        if !enabled {
             cloudEnabled = false
             cancelCloudSchedule()
+            return true
+        }
+        cloudBusy = true
+        do {
+            let available = try await CloudBackup.accountAvailable()
+            cloudBusy = false
+            guard available else {
+                error = "Sign in to iCloud in iOS Settings and use a build with the CloudKit capability."
+                return false
+            }
+            cloudEnabled = true
+            // iCloud sync stays enabled even if the first sync has to be retried.
+            _ = await syncNow()
+            return true
+        } catch {
+            cloudBusy = false
+            self.error = error.localizedDescription
+            return false
         }
     }
 
-    func syncNow() async {
-        guard cloudEnabled, !cloudBusy else { return }
+    @discardableResult
+    func syncNow() async -> Bool {
+        guard cloudEnabled, !cloudBusy, CloudBackup.containerID != nil else { return false }
         cloudBusy = true
         defer { cloudBusy = false }
         do {
             let revision = log.record
             let uploaded = try await CloudBackup.sync(log)
-            guard cloudEnabled else { return }
+            guard cloudEnabled else { return false }
             let changedDuringSync = revision != log.record
-            let merged = log.mergingCloud(uploaded)
-            applyCloud(merged)
+            guard applyCloud(log.mergingCloud(uploaded)) else { return false }
             cloudStatus = "Last synced \(Date.now.formatted(date: .abbreviated, time: .shortened))"
             if changedDuringSync { scheduleCloudSync() }
+            return true
         } catch {
             cloudStatus = "Sync paused. Your local log is available."
             self.error = "iCloud sync failed. \(error.localizedDescription)"
+            return false
         }
     }
 
-    func deleteCloudBackup(clearDevice: Bool) async {
-        guard !cloudBusy else { return }
+    func prepareICloudRestore() async throws -> TrainingLog {
+        guard CloudBackup.containerID != nil else {
+            throw FileFormatError.message("iCloud restore requires the natively signed build.")
+        }
+        guard !cloudBusy else { throw FileFormatError.message("Wait for the current iCloud operation to finish.") }
+        cloudBusy = true
+        defer { cloudBusy = false }
+        guard var backup = try await CloudBackup.fetch() else {
+            throw FileFormatError.message("There’s no My Workout backup in this iCloud account.")
+        }
+        backup.metrics = log.metrics
+        backup.notificationEnabled = log.notificationEnabled
+        backup.healthEnabled = log.healthEnabled
+        backup.healthSynced = log.healthSynced
+        return backup
+    }
+
+    @discardableResult
+    func deleteCloudBackup(clearDevice: Bool) async -> Bool {
+        guard !cloudBusy, CloudBackup.containerID != nil else { return false }
         cloudBusy = true
         defer { cloudBusy = false }
         do {
             try await CloudBackup.delete()
-            await setCloudEnabled(false)
+            cloudEnabled = false
+            cancelCloudSchedule()
             cloudStatus = "Cloud backup removed."
-            if clearDevice { restore(TrainingLog(program: Program.builtIn.copy(named: Program.builtIn.name))) }
-        } catch { self.error = error.localizedDescription }
+            if clearDevice {
+                return restore(TrainingLog(program: Program.builtIn.copy(named: Program.builtIn.name)))
+            }
+            return true
+        } catch { self.error = error.localizedDescription; return false }
     }
 }
 #endif

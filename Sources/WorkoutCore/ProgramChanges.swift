@@ -170,7 +170,10 @@ package enum ProgramChanges {
             throw FileFormatError.message("Check the exercise name, sets (1–10), reps (1–50), rest (15–600 seconds), category, and muscles.")
         }
         let muscles = try groupNames.map { name in
-            guard let muscle = Muscle.allCases.first(where: { normalized($0.rawValue) == normalized(name) }) else {
+            let key = normalized(name)
+            // Older Coach prompts used this name for the existing Back group.
+            if key == "lower back" { return Muscle.back }
+            guard let muscle = Muscle.allCases.first(where: { normalized($0.rawValue) == key }) else {
                 throw FileFormatError.message("Unknown muscle group: \(name).")
             }
             return muscle

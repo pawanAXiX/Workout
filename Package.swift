@@ -7,6 +7,11 @@ let sdkFlags = Context.environment["MYWORKOUT_IOS_SDK_VERSION"].map {
     ["-Xlinker", "-platform_version", "-Xlinker", "ios", "-Xlinker", "17.0", "-Xlinker", $0]
 } ?? []
 
+// Explicit opt-in for the separately identified iPhone test app. Even with the
+// environment set, Release never receives the test compilation condition.
+let testSettings: [SwiftSetting] = Context.environment["MYWORKOUT_TEST_BUILD"] == "1"
+    ? [.define("WORKOUT_TEST", .when(configuration: .debug))] : []
+
 let package = Package(
     name: "MyWorkout",
     platforms: [.iOS(.v17), .watchOS(.v10)],
@@ -15,14 +20,17 @@ let package = Package(
         .library(name: "MyWorkoutWidgets", targets: ["MyWorkoutWidgets"])
     ],
     targets: [
-        .target(name: "WorkoutCore"),
-        .target(name: "WorkoutSystem"),
-        .target(name: "MyWorkout", dependencies: ["WorkoutCore", "WorkoutSystem"],
+        .systemLibrary(name: "CSQLite"),
+        .target(name: "WorkoutStorage", dependencies: ["CSQLite"]),
+        .target(name: "WorkoutCore", swiftSettings: testSettings),
+        .target(name: "WorkoutSystem", swiftSettings: testSettings),
+        .target(name: "MyWorkout", dependencies: ["WorkoutCore", "WorkoutSystem", "WorkoutStorage"],
+                swiftSettings: testSettings,
                 linkerSettings: [
                     .linkedLibrary("sqlite3", .when(platforms: [.iOS])),
                     .unsafeFlags(["-Xlinker", "-adhoc_codesign"] + sdkFlags, .when(platforms: [.iOS]))
                 ]),
         .target(name: "MyWorkoutWidgets", dependencies: ["WorkoutSystem"]),
-        .testTarget(name: "WorkoutCoreTests", dependencies: ["WorkoutCore"])
+        .testTarget(name: "WorkoutCoreTests", dependencies: ["WorkoutCore", "WorkoutStorage", "CSQLite"])
     ]
 )

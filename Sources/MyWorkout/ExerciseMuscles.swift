@@ -13,7 +13,7 @@ struct ExerciseMuscles: View {
             if let caption = ExerciseCatalog.muscleCaption(for: exercise) {
                 Text(caption)
                     .font(.footnote).foregroundStyle(Palette.muted)
-                    .lineLimit(1)
+                    .fixedSize(horizontal:false,vertical:true)
                     .accessibilityLabel(ExerciseCatalog.muscleAccessibility(for: exercise))
             } else if store != nil {
                 Button("Set muscles") { edit = true }
@@ -27,12 +27,19 @@ struct ExerciseMuscles: View {
     }
 }
 
-private struct MusclePicker: View {
+struct MusclePicker: View {
     @Environment(\.dismiss) private var dismiss
     let exercise: Exercise
     let store: WorkoutStore
     let sessionID: UUID?
-    @State private var chosen: Set<Muscle> = []
+    @State private var chosen: Set<Muscle>
+
+    init(exercise: Exercise, store: WorkoutStore, sessionID: UUID?, initialMuscles: [Muscle]? = nil) {
+        self.exercise = exercise
+        self.store = store
+        self.sessionID = sessionID
+        _chosen = State(initialValue: Set(initialMuscles ?? ExerciseCatalog.muscles(for: exercise)))
+    }
 
     var body: some View {
         NavigationStack {
@@ -57,7 +64,6 @@ private struct MusclePicker: View {
                 }
             }
         }
-        .onAppear { chosen = Set(ExerciseCatalog.muscles(for: exercise)) }
     }
 }
 #endif

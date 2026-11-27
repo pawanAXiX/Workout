@@ -32,19 +32,23 @@ extension TrainingLog {
     package func progression(for exercise: Exercise, deload: Bool) -> Progression {
         let entries = visibleHistory.reversed().filter { !$0.isDeload && !$0.session.isRest }
         var keys = exercise.keys
+        var identities: Set<UUID> = [exercise.exerciseID]
         var changed = true
         let known = programs.flatMap(\.steps).flatMap(\.exercises) + entries.flatMap { $0.session.exercises }
         while changed {
             let count = keys.count
-            for lift in known where !keys.isDisjoint(with: lift.keys) { keys.formUnion(lift.keys) }
+            for lift in known where identities.contains(lift.exerciseID) || !keys.isDisjoint(with: lift.keys) {
+                keys.formUnion(lift.keys)
+                identities.insert(lift.exerciseID)
+            }
             changed = keys.count != count
         }
 
         for entry in entries {
-            let matches = entry.session.exercises.filter { !keys.isDisjoint(with: $0.keys) && !entry.workingSets(for: $0).isEmpty }
+            let matches = entry.session.exercises.filter { (identities.contains($0.exerciseID) || !keys.isDisjoint(with: $0.keys)) && !entry.workingSets(for: $0).isEmpty }
             guard let lift = matches.first(where: { Exercise.key($0.name) == Exercise.key(exercise.name) }) ?? matches.first else { continue }
             let previous = entry.workingSets(for: lift)
-            let sameLift = Exercise.key(lift.name) == Exercise.key(exercise.name)
+            let sameLift = lift.exerciseID == exercise.exerciseID
             let passed = sameLift && previous.count >= lift.sets &&
                 previous.allSatisfy { $0.reps >= max(lift.high, exercise.high) && $0.goodForm }
             let uniform = previous.first?.weight.map { weight in previous.allSatisfy { $0.weight == weight } } ?? false
@@ -95,7 +99,7 @@ extension TrainingLog {
             : program.steps.map { $0.exercises.map { ($0, $0.sets) } }
         return Muscle.allCases.map { muscle in
             let counts = lifts.map { group in
-                group.filter { $0.0.muscles.contains(muscle) }.reduce(0) { $0 + $1.1 }
+                group.filter { ExerciseCatalog.muscles(for: $0.0).contains(muscle) }.reduce(0) { $0 + $1.1 }
             }
             return MuscleTraining(muscle: muscle, sessions: counts.filter { $0 > 0 }.count, sets: counts.reduce(0, +))
         }
@@ -106,15 +110,22 @@ extension TrainingLog {
         let workouts = visibleHistory.filter { !$0.session.isRest && !$0.isDeload }.sorted { $0.started < $1.started }
         for entry in workouts {
             for lift in entry.session.exercises {
-                let key = Exercise.key(lift.name)
+                let key = lift.exerciseID.uuidString
                 for set in entry.workingSets(for: lift) {
                     guard let max = set.estimatedMax, max > (best[key]?.estimatedMax ?? 0) else { continue }
-                    best[key] = PersonalRecord(exercise: lift.name, set: set, date: entry.started,
+                    best[key] = PersonalRecord(exercise: definition(matching: lift.exerciseID.uuidString)?.name ?? lift.name, set: set, date: entry.started,
                                                estimatedMax: max, isLatestBest: entry.id == workouts.last?.id)
                 }
             }
         }
         return best.values.sorted { $0.date > $1.date }
+    }
+
+    package func latestMeasurement(_ kind:BodyMetricKind) -> BodyMetric? {
+        metrics.filter { !$0.record.isDeleted && $0.kind == kind }.max {
+            if $0.date == $1.date { return $0.record.updatedAt < $1.record.updatedAt }
+            return $0.date < $1.date
+        }
     }
 
     package mutating func logMetric(_ value: Double, kind: BodyMetricKind, on date: Date = .now) {

@@ -17,6 +17,11 @@ package enum DayKey {
 }
 
 package struct ProjectionSettings: Codable, Sendable {
+    package var equipmentProfiles: [EquipmentProfile]?
+    package var selectedEquipmentProfileID: UUID?
+    package var nutritionDefaults: NutritionDefaults?
+    package var platePreferences: PlatePreferences?
+    package var trainingPreferences: TrainingPreferences?
     package var projectionStartDayKey: String?
     package var projectionStartMode: String?
 
@@ -36,6 +41,16 @@ extension TrainingLog {
         var source = preferences.fromFirst ? TrainingLog(program: program) : self
         source.dayPlanOverrides = dayPlanOverrides
         return source.project(from: preferences.startDate(today: today, calendar: calendar), calendar: calendar)
+    }
+
+    package func projectionPreview(start: Date? = nil, fromFirst: Bool? = nil, today: Date = .now,
+                                   calendar: Calendar = .current) -> [DayProjection] {
+        guard start != nil || fromFirst != nil else { return projection(today: today, calendar: calendar) }
+        let preferences = settings ?? ProjectionSettings()
+        var copy = self
+        copy.setProjection(date: start ?? preferences.startDate(today: today, calendar: calendar),
+                           fromFirst: fromFirst ?? preferences.fromFirst, today: today, calendar: calendar)
+        return copy.projection(today: today, calendar: calendar)
     }
 
     package mutating func setProjection(date: Date?, fromFirst: Bool, today: Date = .now,

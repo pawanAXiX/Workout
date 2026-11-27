@@ -4,3 +4,6 @@
 xtool/
 dist/
 *.xcodeproj/
+
+__pycache__/
+*.pyc

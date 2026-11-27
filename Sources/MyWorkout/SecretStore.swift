@@ -13,7 +13,7 @@ protocol SecretStore {
 @MainActor
 final class KeychainSecretStore: SecretStore {
     private func query(_ key: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.myworkout.secrets",
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: WorkoutPreferences.secretService,
          kSecAttrAccount as String: key]
     }
     func set(_ value: String, for key: String) throws {
@@ -53,7 +53,7 @@ final class FileSecretStore: SecretStore {
     private func path(_ key: String) throws -> URL {
         let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                appropriateFor: nil, create: true)
-        var folder = root.appendingPathComponent("Protected Credentials", isDirectory: true)
+        var folder = root.appendingPathComponent(WorkoutPreferences.credentialFolder, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                 attributes: [.protectionKey: FileProtectionType.complete])
         var values = URLResourceValues()
@@ -82,7 +82,7 @@ final class ProtectedSecrets: SecretStore {
     static let shared = ProtectedSecrets()
     private let keychain = KeychainSecretStore()
     private let files = FileSecretStore()
-    private var fileMode = UserDefaults.standard.bool(forKey: "workout-credentials-file-mode")
+    private var fileMode = WorkoutPreferences.shared.bool(forKey: "workout-credentials-file-mode")
     var storageText: String { fileMode ? "Keys are stored in app-protected storage." : "Keys are stored in the iOS Keychain." }
 
     private func removalFlag(_ key: String) -> String {
@@ -93,17 +93,17 @@ final class ProtectedSecrets: SecretStore {
         if !fileMode {
             do {
                 try keychain.set(value, for: key)
-                UserDefaults.standard.removeObject(forKey: removalFlag(key))
+                WorkoutPreferences.shared.removeObject(forKey: removalFlag(key))
                 return
             } catch { useFiles() }
         }
         try files.set(value, for: key)
-        UserDefaults.standard.removeObject(forKey: removalFlag(key))
+        WorkoutPreferences.shared.removeObject(forKey: removalFlag(key))
     }
 
     func get(_ key: String) throws -> String? {
         // A removed key must stay removed even if a previously unavailable Keychain returns.
-        if UserDefaults.standard.bool(forKey: removalFlag(key)) {
+        if WorkoutPreferences.shared.bool(forKey: removalFlag(key)) {
             try? keychain.remove(key)
             try? files.remove(key)
             return nil
@@ -118,14 +118,14 @@ final class ProtectedSecrets: SecretStore {
     }
 
     func remove(_ key: String) throws {
-        UserDefaults.standard.set(true, forKey: removalFlag(key))
+        WorkoutPreferences.shared.set(true, forKey: removalFlag(key))
         try files.remove(key)
         do { try keychain.remove(key) } catch { if !fileMode { throw error } }
     }
 
     private func useFiles() {
         fileMode = true
-        UserDefaults.standard.set(true, forKey: "workout-credentials-file-mode")
+        WorkoutPreferences.shared.set(true, forKey: "workout-credentials-file-mode")
     }
 }
 #endif

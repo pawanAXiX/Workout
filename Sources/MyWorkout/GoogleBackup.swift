@@ -15,22 +15,22 @@ final class GoogleBackupController {
     var email: String?
     var restoreCandidate: TrainingLog?
     var restoreDate: String?
-    var automatic = UserDefaults.standard.bool(forKey: "google-automatic-backup") {
-        didSet { UserDefaults.standard.set(automatic, forKey: "google-automatic-backup") }
+    var automatic = WorkoutPreferences.shared.bool(forKey: "google-automatic-backup") {
+        didSet { WorkoutPreferences.shared.set(automatic, forKey: "google-automatic-backup") }
     }
     var lastBackup: Date? {
-        get { UserDefaults.standard.object(forKey: "google-last-backup") as? Date }
-        set { UserDefaults.standard.set(newValue, forKey: "google-last-backup") }
+        get { WorkoutPreferences.shared.object(forKey: "google-last-backup") as? Date }
+        set { WorkoutPreferences.shared.set(newValue, forKey: "google-last-backup") }
     }
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var backupTask: Task<Void, Never>?
     private var lastAttempt: Date? {
-        get { UserDefaults.standard.object(forKey: "google-last-attempt") as? Date }
-        set { UserDefaults.standard.set(newValue, forKey: "google-last-attempt") }
+        get { WorkoutPreferences.shared.object(forKey: "google-last-attempt") as? Date }
+        set { WorkoutPreferences.shared.set(newValue, forKey: "google-last-attempt") }
     }
     private var savedDigest: String? {
-        get { UserDefaults.standard.string(forKey: "google-backup-digest") }
-        set { UserDefaults.standard.set(newValue, forKey: "google-backup-digest") }
+        get { WorkoutPreferences.shared.string(forKey: "google-backup-digest") }
+        set { WorkoutPreferences.shared.set(newValue, forKey: "google-backup-digest") }
     }
     @ObservationIgnored private let http: any HTTPClient = URLSessionHTTPClient()
     @ObservationIgnored private let secrets = ProtectedSecrets.shared
@@ -121,8 +121,9 @@ final class GoogleBackupController {
         if let refresh { await auth.revoke(refresh) }
     }
 
-    func backUp(_ log: TrainingLog) async {
-        guard !busy, signedIn else { return }
+    @discardableResult
+    func backUp(_ log: TrainingLog) async -> Bool {
+        guard !busy, signedIn else { return false }
         busy = true
         lastAttempt = .now
         defer { busy = false }
@@ -146,8 +147,16 @@ final class GoogleBackupController {
             lastBackup = .now
             savedDigest = digest(data)
             status = "Backup saved."
+            return true
         } catch is CancellationError { status = "Backup cancelled." }
         catch { status = "Last backup failed. " + readable(error) }
+        return false
+    }
+
+    func setAutomatic(_ enabled: Bool, log: TrainingLog) {
+        automatic = enabled
+        if enabled { schedule(log) }
+        else { backupTask?.cancel() }
     }
 
     func schedule(_ log: TrainingLog, inBackground: Bool = false) {
@@ -180,7 +189,8 @@ final class GoogleBackupController {
             guard let file = try await findFile() else { status = "No backup found in this Google account."; return }
             let data = try await request("https://www.googleapis.com/drive/v3/files/\(file.id)?alt=media")
             let restored = try await Task.detached {
-                let log = try JSONDecoder().decode(TrainingLog.self, from: data)
+                var log = try JSONDecoder().decode(TrainingLog.self, from: data)
+                try log.reconcileExerciseCatalog()
                 guard log.isValid else { throw FileFormatError.message("The backup is invalid.") }
                 return log
             }.value

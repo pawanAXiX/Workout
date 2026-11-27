@@ -6,6 +6,7 @@ struct DayWorkoutPicker: View {
     @Environment(\.dismiss) private var dismiss
     let store: WorkoutStore
     let date: Date
+    var suggestedStep: UUID?
 
     private func selectedStep(_ log: TrainingLog) -> Int {
         if let changed = log.override(on: date) { return changed.stepIndex }
@@ -37,22 +38,28 @@ struct DayWorkoutPicker: View {
                                 Text("Step \(index + 1) · \(session.name)").font(.headline)
                                 Spacer(minLength: 4)
                                 if selected == index { Text("Selected").font(.caption) }
+                                else if suggestedStep == session.id { Text("Suggested").font(.caption.weight(.semibold)).foregroundStyle(Palette.accent) }
                             }
                             Text("\(session.focus) · \(session.setCount) sets")
                                 .font(.subheadline).foregroundStyle(Palette.muted)
                         }
                         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Palette.surface, in: .rect(cornerRadius: 16))
+                        .overlay {
+                            if suggestedStep == session.id {
+                                RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.accent, lineWidth: 2)
+                            }
+                        }
                     }
                     .buttonStyle(.plain)
-                    .disabled(log.active != nil || log.isClosed(on: date) || log.hasCompletedWorkout(on: date))
+                    .disabled(!log.canChangeWorkout(on: date))
                 }
             }
             if log.override(on: date) != nil {
                 Button("Back to program order") {
                     if store.update({ $0.setOverride(on: date, step: nil) }) { dismiss() }
                 }
-                .disabled(log.active != nil)
+                .disabled(!log.canChangeWorkout(on: date))
             }
         }
     }

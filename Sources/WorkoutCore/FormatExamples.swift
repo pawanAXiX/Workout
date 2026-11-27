@@ -12,6 +12,16 @@ package struct FormatDoc: Identifiable, Sendable {
 package enum ExportFormat: String, CaseIterable, Sendable {
     case program = "Program JSON", backup = "Full backup", history = "History JSON", csv = "History CSV"
 
+    package init(coachFormat: CoachFileFormat) throws {
+        switch coachFormat {
+        case .programJSON: self = .program
+        case .backupJSON: self = .backup
+        case .historyJSON: self = .history
+        case .historyCSV: self = .csv
+        case .historyPDF, .nutritionCSV: throw FileFormatError.message("Choose Program JSON, Full backup, History JSON, or History CSV.")
+        }
+    }
+
     package var restores: String {
         switch self {
         case .program: "Import in Settings → Programs to add a new program."
@@ -124,7 +134,8 @@ package enum FormatExamples {
             record(setPath + ".record")
             add(setPath + ".reps", "integer", true, "Logged reps. CSV imports allow zero through 200; live logging requires positive reps.")
             add(setPath + ".weight", "number", false, "Kilograms, omitted for bodyweight.")
-            add(setPath + ".rir", "integer", false, "Reps in reserve, 0–3. Three represents 3+.")
+            add(setPath + ".recommendedReps", "integer", false, "Target at logging time for estimated RIR. Older manually rated records omit it.")
+            add(setPath + ".rir", "integer", false, "RIR value, 0–3. Three represents 3+. New logged sets use a rep-target estimate.")
             add(setPath + ".isWarmup", "boolean", true, "Warm-ups do not count toward working volume or records.")
             add(setPath + ".goodForm", "boolean", true, "Only good-form weighted working sets qualify for personal records.")
         }
@@ -160,7 +171,7 @@ package enum FormatExamples {
             add("restDeadline", "number", false, "Rest timer deadline in the app's JSON date encoding.")
             add("metrics", "array", true, "Body measurements."); record("metrics[].record")
             add("metrics[].date", "number", true, "Measurement date in the app's JSON date encoding.")
-            add("metrics[].kind", "string", true, "Weight, Waist, or Body fat, including capitalization.")
+            add("metrics[].kind", "string", true, "Weight, Height, Waist, or Body fat, including capitalization.")
             add("metrics[].value", "number", true, "Weight in kg (1–1000), waist in cm (1–600), body fat percentage (0.1–100).")
             for key in ["notificationEnabled", "healthEnabled"] { add(key, "boolean", true, "Stored preference; iOS authorization is still required.") }
             add("healthSynced", "UUID array", true, "Workout IDs already written to Apple Health.")
@@ -173,7 +184,10 @@ package enum FormatExamples {
             add("dayPlanOverrides[].createdAt", "number", true, "Time the override was created.")
             add("dayPlanOverrides[].stepID", "UUID string", false, "Stable step identity used when the program is reordered.")
             add("dailyCalorieTarget", "integer", false, "Daily goal in kcal, 1–10000.")
+            add("workoutVideos", "object", false, "Saved YouTube video references keyed by normalized exercise name. Search credentials are excluded.")
+            add("workoutVideos.<exercise>.videoID", "string", true, "YouTube video identifier.")
             add("nutritionEntries", "array", false, "Individual calorie or macro entries.")
+            add("nutritionEntries[].reportedKcal", "number", false, "Optional reported calories in a macro entry. When present, these calories are used instead of calculating energy from the macros.")
             for (key, type, required, notes) in [
                 ("id", "UUID string", true, "Stable entry ID."), ("dayKey", "string", true, "Local day yyyy-MM-dd."),
                 ("createdAt", "number", true, "Entry creation time in seconds since 1 January 2001."),

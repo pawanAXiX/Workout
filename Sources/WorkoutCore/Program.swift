@@ -12,7 +12,7 @@ package struct Record: Codable, Hashable, Sendable {
 package enum Muscle: String, Codable, CaseIterable, Identifiable, Sendable {
     case chest = "Chest", back = "Back", shoulders = "Shoulders"
     case biceps = "Biceps", triceps = "Triceps", quads = "Quads"
-    case hamstrings = "Hamstrings", glutes = "Glutes", calves = "Calves"
+    case hamstrings = "Hamstrings", glutes = "Glutes", calves = "Calves", core = "Core"
     package var id: Self { self }
 }
 
@@ -23,6 +23,7 @@ package enum ExerciseCategory: String, Codable, CaseIterable, Sendable {
 
 package struct Exercise: Codable, Identifiable, Sendable {
     package var record = Record()
+    package var definitionID: UUID?
     package var name: String
     package var sets: Int
     package var low: Int
@@ -34,8 +35,18 @@ package struct Exercise: Codable, Identifiable, Sendable {
     package var aliases: Set<String> = []
     package var isOptional: Bool?
     package var isExtra: Bool?
+    package var recommendedReps: Int?
+    package var note: String?
+    package var automaticRest: Bool?
+    package var supersetID: UUID?
+    package var setDefaults: WorkoutSetDefaults?
 
     package var id: String { record.id.uuidString }
+    package var hasValidPrescription: Bool {
+        (1...30).contains(sets) && (1...999).contains(low) && (low...999).contains(high)
+            && (note?.count ?? 0) <= 2000 && (15...900).contains(restSeconds) && (recommendedReps.map { (1...999).contains($0) } ?? true) && setDefaults?.isValid != false
+    }
+
     package var target: String { "\(sets) × \(low)–\(high)\(perLeg ? " each leg" : "")" }
     package var keys: Set<String> { aliases.union([Self.key(name)]) }
 
@@ -58,7 +69,14 @@ package struct Exercise: Codable, Identifiable, Sendable {
     package func replacingLift(with option: Exercise) -> Exercise {
         var result = self
         result.aliases = keys.union(option.keys)
+        result.note = option.note
+        result.automaticRest = option.automaticRest
         result.name = option.name
+        result.definitionID = option.exerciseID
+        if Exercise.key(name) != Exercise.key(option.name) {
+            result.setDefaults = option.setDefaults
+            result.recommendedReps = option.recommendedReps
+        }
         let usedDefaultRest = restSeconds == category.restSeconds
         result.category = option.category
         result.muscles = option.muscles.isEmpty ? muscles : option.muscles
@@ -83,6 +101,8 @@ package struct TrainingSession: Codable, Identifiable, Sendable {
     package var note: String?
     package var isRest: Bool
     package var variant: Variant
+    package var setDefaults: WorkoutSetDefaults?
+    package var recoveryDefaults: WorkoutRecoveryDefaults?
 
     package var id: UUID { record.id }
     package var setCount: Int { exercises.filter { $0.isOptional != true }.reduce(0) { $0 + $1.sets } }
@@ -106,6 +126,7 @@ package struct Program: Codable, Identifiable, Sendable {
     package var skipRestAfterClosedDay = true
     package var deloadEveryWeeks = 7
     package var isBuiltIn = false
+    package var isLocked: Bool?
     package var planRevision: Int?
     package var steps: [TrainingSession]
 
@@ -135,12 +156,11 @@ package struct Program: Codable, Identifiable, Sendable {
             && (6...8).contains(deloadEveryWeeks)
             && steps.allSatisfy {
                 !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && $0.setDefaults?.isValid != false && $0.recoveryDefaults?.isValid != false
                     && ($0.isRest ? $0.exercises.isEmpty : (1...40).contains($0.exercises.count))
             }
             && lifts.allSatisfy {
-                !Exercise.key($0.name).isEmpty && (1...30).contains($0.sets)
-                && (1...999).contains($0.low) && ($0.low...999).contains($0.high)
-                && (15...900).contains($0.restSeconds)
+                !Exercise.key($0.name).isEmpty && $0.hasValidPrescription
             }
     }
 
@@ -149,6 +169,7 @@ package struct Program: Codable, Identifiable, Sendable {
         copy.record = Record()
         copy.name = name
         copy.isBuiltIn = false
+        copy.isLocked = false
         for index in copy.steps.indices {
             copy.steps[index].record = Record()
             copy.steps[index].templateRecord = Record()

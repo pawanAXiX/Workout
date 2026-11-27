@@ -1,0 +1,328 @@
+[
+  {
+    "step": 1,
+    "exercises": [
+      {
+        "name": "Flat Barbell Bench Press",
+        "sets": 4,
+        "low": 6,
+        "high": 8,
+        "perLeg": false
+      },
+      {
+        "name": "Incline Dumbbell Press",
+        "sets": 3,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      },
+      {
+        "name": "Cable Low-to-High Fly",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Dumbbell Lateral Raises",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Rope Triceps Pushdown",
+        "sets": 3,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Overhead Cable Triceps Extension",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      }
+    ]
+  },
+  {
+    "step": 2,
+    "exercises": [
+      {
+        "name": "Lat Pulldown",
+        "sets": 4,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      },
+      {
+        "name": "T-Bar Row",
+        "sets": 3,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      },
+      {
+        "name": "Seated Cable Row",
+        "sets": 2,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Straight-Arm Cable Pulldown",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Barbell Curl",
+        "sets": 2,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      }
+    ]
+  },
+  {
+    "step": 3,
+    "exercises": [
+      {
+        "name": "Barbell Squat",
+        "sets": 4,
+        "low": 6,
+        "high": 8,
+        "perLeg": false
+      },
+      {
+        "name": "Leg Press",
+        "sets": 3,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Leg Extension",
+        "sets": 3,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Lying Leg Curl",
+        "sets": 3,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Standing Calf Raises",
+        "sets": 3,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Seated Calf Raises",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      }
+    ]
+  },
+  {
+    "step": 4,
+    "exercises": [
+      {
+        "name": "Barbell Curl",
+        "sets": 3,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      },
+      {
+        "name": "Preacher Curl Machine",
+        "sets": 2,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Incline Dumbbell Curl",
+        "sets": 2,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Hammer Curl",
+        "sets": 2,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Close-Grip Bench Press",
+        "sets": 2,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      },
+      {
+        "name": "Rope Triceps Pushdown",
+        "sets": 2,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Overhead Cable Triceps Extension",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      }
+    ]
+  },
+  {
+    "step": 5,
+    "exercises": []
+  },
+  {
+    "step": 6,
+    "exercises": [
+      {
+        "name": "Seated Dumbbell Shoulder Press",
+        "sets": 4,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      },
+      {
+        "name": "Incline Dumbbell Press",
+        "sets": 3,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Dumbbell Lateral Raises",
+        "sets": 3,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Cable Lateral Raises",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Cable Chest Fly",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      }
+    ]
+  },
+  {
+    "step": 7,
+    "exercises": [
+      {
+        "name": "Neutral-Grip Lat Pulldown",
+        "sets": 3,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "T-Bar Row",
+        "sets": 3,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Seated Cable Row",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Reverse Pec Deck",
+        "sets": 3,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Face Pulls",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Dumbbell Shrugs",
+        "sets": 3,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      }
+    ]
+  },
+  {
+    "step": 8,
+    "exercises": [
+      {
+        "name": "Romanian Deadlift",
+        "sets": 3,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      },
+      {
+        "name": "Seated Leg Curl",
+        "sets": 3,
+        "low": 10,
+        "high": 12,
+        "perLeg": false
+      },
+      {
+        "name": "Hip Thrust",
+        "sets": 3,
+        "low": 8,
+        "high": 10,
+        "perLeg": false
+      },
+      {
+        "name": "Bulgarian Split Squat",
+        "sets": 3,
+        "low": 8,
+        "high": 10,
+        "perLeg": true
+      },
+      {
+        "name": "Leg Extension",
+        "sets": 2,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      },
+      {
+        "name": "Standing Calf Raises",
+        "sets": 3,
+        "low": 12,
+        "high": 15,
+        "perLeg": false
+      }
+    ]
+  }
+]

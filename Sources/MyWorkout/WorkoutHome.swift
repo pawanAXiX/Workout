@@ -4,21 +4,21 @@ import SwiftUI
 
 struct WorkoutHome: View {
     private enum Tab: String, CaseIterable {
-        case today = "Today", cycle = "Cycle", history = "History", insights = "Insights", coach = "Coach"
+        case today = "Today", cycle = "Program", history = "History", insights = "Progress", coach = "Coach"
 
         var icon: String {
             switch self {
-            case .today: "dumbbell"
-            case .cycle: "arrow.triangle.2.circlepath"
+            case .today: "dumbbell.fill"
+            case .cycle: "calendar"
             case .history: "clock.arrow.circlepath"
             case .insights: "chart.bar.xaxis"
-            case .coach: "bubble.left.and.bubble.right"
+            case .coach: "bubble.left.and.bubble.right.fill"
             }
         }
     }
 
     private enum Detail: Identifiable {
-        case session(TrainingSession), entry(WorkoutEntry), guide, settings, projection, measurements
+        case session(TrainingSession), entry(WorkoutEntry), guide, settings, profile, equipment, programs, plates, projection, measurements, coach(CoachNavigationRequest)
 
         var id: String {
             switch self {
@@ -26,39 +26,34 @@ struct WorkoutHome: View {
             case let .entry(entry): entry.id.uuidString
             case .guide: "guide"
             case .settings: "settings"
+            case .profile: "profile"
+            case .equipment: "equipment"
+            case .programs: "programs"
+            case .plates: "plates"
             case .projection: "projection"
             case .measurements: "measurements"
+            case let .coach(request): request.id.uuidString
             }
         }
     }
 
     let store: WorkoutStore
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var tab = Tab.today
     @State private var detail: Detail?
     @State private var showWorkout = false
+    @State private var workoutPresented = false
+    @State private var detailPresented = false
+    @State private var changeWorkoutPresented = false
+    @State private var pendingTabRoute: CoachNavigationRequest?
+    @State private var historyRoute: CoachAction?
+    @State private var presentedCoachNavigation: CoachNavigationRequest?
+    @State private var workoutRoute: CoachNavigationRequest?
     @State private var confirmGap = false
-    @State private var savedMeasurement = 0
     @State private var changeWorkout = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let now = context.date
-            Group {
-                if tab == .coach { CoachView(store: store) }
-                else { Page {
-                switch tab {
-                case .today: today(now)
-                case .cycle: cycle(now)
-                case .history: history
-                case .insights: WorkoutInsights(store: store)
-                case .coach: EmptyView()
-                }
-                } }
-            }
-            .id(tab)
-            .onChange(of: Calendar.current.startOfDay(for: now)) { _, _ in store.refresh() }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { tabBar }
+        tabContent
         .onOpenURL { url in
             guard url.scheme == "myworkout" else { return }
             switch url.host {
@@ -72,82 +67,240 @@ struct WorkoutHome: View {
             default: break
             }
         }
-        .onChange(of: store.openLogger) { _, open in
-            if open && store.log.active != nil {
-                tab = .today
-                showWorkout = true
-                store.openLogger = false
+        .onChange(of: tab, initial: true) { _, current in
+            store.coachTabVisible = current == .coach
+            #if WORKOUT_TEST
+            TestLabState.shared.screen = switch current {
+            case .today: .today
+            case .cycle: .cycle
+            case .history: .history
+            case .insights: .insights
+            case .coach: .coach
+            }
+            #endif
+            if let request = pendingTabRoute, !matches(request, tab: current) {
+                pendingTabRoute = nil
+                store.reportCoachNavigation(request, failure: "Tab navigation was interrupted.")
+                presentCoachNavigation()
             }
         }
+        .onChange(of: store.coachNavigation?.id, initial: true) { _, _ in presentCoachNavigation() }
+        .onChange(of: store.coachOverlayPresented) { _, presented in
+            if !presented {
+                presentCoachNavigation()
+                presentRequestedLogger()
+            }
+        }
+        .onChange(of: store.openLogger) { _, _ in presentRequestedLogger() }
         .confirmationDialog("Return to training", isPresented: $confirmGap, titleVisibility: .visible) {
             Button("Resume where I left off") { resolveGap(restart: false) }
             Button("Restart at step 1") { resolveGap(restart: true) }
         } message: {
             Text("It’s been at least two weeks since your last workout in this program.")
         }
-        .sheet(isPresented: $changeWorkout) { DayWorkoutPicker(store: store, date: .now) }
-        .fullScreenCover(isPresented: $showWorkout) {
-            WorkoutLogger(store: store)
+        .sheet(isPresented: $changeWorkout, onDismiss: {
+            changeWorkoutPresented = false
+            presentCoachNavigation()
+            presentRequestedLogger()
+        }) {
+            DayWorkoutPicker(store: store, date: .now).presentationDragIndicator(.visible).onAppear { changeWorkoutPresented = true }
         }
-        .sheet(item: $detail) { item in
-            switch item {
-            case let .session(session):
-                Page {
-                    SheetHeader(title: session.name)
-                    Text(session.focus).foregroundStyle(Palette.muted)
-                    prescription(session)
-                }
-            case let .entry(entry):
-                EntryDetail(entry: entry, store: store)
-            case .settings: SettingsView(store: store)
-            case .projection: ProjectionView(store: store)
-            case .measurements: MeasureSheet(store: store) { savedMeasurement += 1 }
-            case .guide:
-                Page {
-                    SheetHeader(title: "Training guide")
-                    Text("Not sure what a word means? See the Glossary at the bottom.")
-                        .font(.subheadline).foregroundStyle(Palette.muted)
-                    ForEach(TrainingPlan.guide.indices, id: \.self) { index in
-                        let (title, text) = TrainingPlan.guide[index]
-                        VStack(alignment: .leading, spacing: 7) {
-                            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-                            Text(text).font(.subheadline).foregroundStyle(Palette.muted)
+        .fullScreenCover(isPresented: $showWorkout, onDismiss: {
+            workoutRoute = nil
+            workoutPresented = false
+            presentCoachNavigation()
+        }) { workoutCover }
+        .sheet(item: $detail, onDismiss: {
+            presentedCoachNavigation = nil
+            detailPresented = false
+            presentCoachNavigation()
+            presentRequestedLogger()
+        }, content: { item in
+            detailSheet(item).presentationDragIndicator(.visible)
+        })
+    }
+
+    private var tabContent: some View {
+        TabView(selection: $tab) {
+            ForEach(Tab.allCases, id: \.self) { section in
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Group {
+                        if section == .coach {
+                            CoachView(store: store)
+                        } else {
+                            Page {
+                                switch section {
+                                case .today: today(context.date)
+                                case .cycle: cycle(context.date)
+                                case .history: history
+                                case .insights: WorkoutInsights(store: store)
+                                case .coach: EmptyView()
+                                }
+                            }
                         }
                     }
-                    GlossaryView()
+                    .onAppear { acknowledgeTab(section) }
+                    .onChange(of: Calendar.current.startOfDay(for: context.date)) { _, _ in store.refresh() }
                 }
+                .tag(section)
+                .tabItem { Label(section.rawValue, systemImage: section.icon) }
             }
+        }
+        .background(Palette.paper)
+    }
+
+    private var workoutCover: some View {
+        WorkoutLogger(store: store, initialIntent: workoutRoute?.action)
+            .onAppear {
+                workoutPresented = true
+                #if WORKOUT_TEST
+                TestLabState.shared.screen = .workout
+                #endif
+                if let request = workoutRoute { store.reportCoachNavigation(request) }
+            }
+    }
+
+    private func detailSheet(_ item: Detail) -> some View {
+        detailContent(item)
+            .onAppear {
+                detailPresented = true
+                #if WORKOUT_TEST
+                TestLabState.shared.screen = switch item {
+                case .session: .workoutDetail
+                case .entry: .historyDetail
+                case .guide: .guide
+                case .settings: .settings
+                case .profile: .profile
+                case .equipment: .equipmentProfiles
+                case .programs: .programManager
+                case .plates: .plateCalculator
+                case .projection: .projection
+                case .measurements: .measurements
+                case let .coach(request): request.screen
+                }
+                #endif
+                if let request = presentedCoachNavigation { store.reportCoachNavigation(request) }
+            }
+    }
+
+    @ViewBuilder
+    private func detailContent(_ item: Detail) -> some View {
+        switch item {
+        case let .session(session):
+            Page {
+                SheetHeader(title: session.name)
+                Text(session.focus).foregroundStyle(Palette.muted)
+                prescription(session)
+            }
+        case let .entry(entry):
+            EntryDetail(entry: entry, store: store)
+        case .settings: NavigationStack { SettingsView(store:store) }
+        case .profile: NavigationStack { ProfileView(store:store) }
+        case .equipment: NavigationStack { EquipmentProfilesView(store:store) }
+        case .programs: NavigationStack { ProgramManagementView(store:store) }
+        case .plates: PlateCalculatorView(store:store)
+        case .projection: ProjectionView(store: store)
+        case .measurements: MeasureSheet(store: store)
+        case .guide:
+            Page {
+                SheetHeader(title: "Training guide")
+                Text("Not sure what a word means? See the Glossary at the bottom.")
+                    .font(.subheadline).foregroundStyle(Palette.muted)
+                ForEach(TrainingPlan.guide.indices, id: \.self) { index in
+                    let (title, text) = TrainingPlan.guide[index]
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+                        Text(text).font(.subheadline).foregroundStyle(Palette.muted)
+                    }
+                }
+                GlossaryView()
+            }
+        case let .coach(request):
+            CoachScreenView(store: store, request: request)
         }
     }
 
-    private var tabBar: some View {
-        GlassDock {
-            HStack(spacing: 5) {
-                ForEach(Tab.allCases, id: \.self) { item in
-                    Button {
-                        tab = item
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: item.icon)
-                                .font(.system(size: 17, weight: tab == item ? .bold : .medium))
-                                .accessibilityHidden(true)
-                            Text(item.rawValue).font(.caption2.weight(.semibold))
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 49)
-                        .padding(.horizontal, 3)
-                        .background(tab == item ? Palette.lilac.opacity(0.85) : Color.clear, in: .capsule)
-                        .foregroundStyle(tab == item ? Palette.ink : Palette.muted)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(tab == item ? .isSelected : [])
-                }
-            }
-            .padding(5)
+    private func presentCoachNavigation() {
+        if store.coachNavigation != nil, !store.coachOverlayPresented, detail != nil {
+            detail = nil
+            return
         }
-        .frame(maxWidth: 480)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
+        guard detail == nil, !detailPresented, !showWorkout, !workoutPresented,
+              !changeWorkout, !changeWorkoutPresented, !store.coachOverlayPresented, pendingTabRoute == nil,
+              let request = store.coachNavigation else { return }
+        store.coachNavigationQueue.removeFirst()
+        do {
+            try store.validateCoachNavigation(request)
+            #if WORKOUT_TEST
+            TestLabState.shared.screen = request.screen
+            #endif
+            switch request.screen {
+            case .today: showCoachTab(.today, for: request)
+            case .cycle: showCoachTab(.cycle, for: request)
+            case .history:
+                if request.action.entryID != nil {
+                    try presentHistoryEntry(request)
+                    return
+                }
+                let action = request.action
+                if action.program != nil { _ = try store.screenProgram(action) }
+                historyRoute = action.day != nil || action.step != nil || action.program != nil || action.name != nil ? action : nil
+                showCoachTab(.history, for: request)
+            case .insights: showCoachTab(.insights, for: request)
+            case .coach: showCoachTab(.coach, for: request)
+            case .workout:
+                workoutRoute = request
+                showWorkout = true
+                return
+            case .guide:
+                presentedCoachNavigation = request
+                detail = .guide
+                return
+            case .historyDetail:
+                try presentHistoryEntry(request)
+                return
+            case .workoutDetail:
+                let step = try request.action.plannedWorkout(in: store.log)
+                presentedCoachNavigation = request
+                detail = .session(step)
+                return
+            default:
+                presentedCoachNavigation = request
+                detail = .coach(request)
+                return
+            }
+        } catch {
+            store.reportCoachNavigation(request, failure: error.localizedDescription)
+        }
+    }
+
+    private func showCoachTab(_ target: Tab, for request: CoachNavigationRequest) {
+        if tab == target {
+            store.reportCoachNavigation(request)
+        } else {
+            pendingTabRoute = request
+            tab = target
+        }
+    }
+
+    private func matches(_ request: CoachNavigationRequest, tab: Tab) -> Bool {
+        switch (request.screen, tab) {
+        case (.today, .today), (.cycle, .cycle), (.history, .history), (.insights, .insights), (.coach, .coach): true
+        default: false
+        }
+    }
+
+    private func acknowledgeTab(_ shown: Tab) {
+        guard let request = pendingTabRoute, matches(request, tab: shown) else { return }
+        pendingTabRoute = nil
+        store.reportCoachNavigation(request)
+        presentCoachNavigation()
+    }
+
+    private func presentHistoryEntry(_ request: CoachNavigationRequest) throws {
+        let entry = try request.action.historyDetail(in: store.log)
+        presentedCoachNavigation = request
+        detail = .entry(entry)
     }
 
     private func today(_ date: Date) -> some View {
@@ -174,20 +327,16 @@ struct WorkoutHome: View {
                     Text(date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.muted)
-                    Text("My Workout").font(Palette.title(.largeTitle)).accessibilityAddTraits(.isHeader)
+                    Text("Today").font(Palette.title(.largeTitle)).accessibilityAddTraits(.isHeader)
                 }
                 Spacer(minLength: 0)
-                Button {
-                    detail = .settings
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 46, height: 46)
-                        .workoutGlassControl()
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Settings")
+                Button { detail = .profile } label: {
+                    Image(systemName:"person.crop.circle").font(.title3).frame(width:46,height:46).workoutGlassControl()
+                }.buttonStyle(.plain).accessibilityLabel("Profile")
+
             }
+
+            EquipmentProfileChip(store: store) { detail = .equipment }
 
             VStack(alignment: .leading, spacing: 15) {
                 HStack(alignment: .center, spacing: 10) {
@@ -204,9 +353,14 @@ struct WorkoutHome: View {
                             .foregroundStyle(Palette.heroText.opacity(0.89))
                     }
                     Spacer(minLength: 5)
-                    CycleRing(step: min(step, program.steps.count - 1) + 1, count: program.steps.count)
+                    if !textSize.isAccessibilitySize {
+                        CycleRing(step:min(step,program.steps.count - 1) + 1,count:program.steps.count)
+                    }
                 }
 
+                if textSize.isAccessibilitySize {
+                    Text("Cycle step \(min(step,program.steps.count - 1) + 1) of \(program.steps.count)").font(.subheadline)
+                }
                 if log.active != nil {
                     Button("Resume workout", systemImage: "play.fill") { showWorkout = true }
                         .buttonStyle(HeroActionStyle())
@@ -229,8 +383,10 @@ struct WorkoutHome: View {
             .padding(19)
             .foregroundStyle(Palette.heroText)
             .background { WaterBackdrop() }
-            .clipShape(.rect(cornerRadius: 29))
-            .overlay { RoundedRectangle(cornerRadius: 29).strokeBorder(Palette.glow.opacity(0.25), lineWidth: 1).allowsHitTesting(false) }
+            .clipShape(.rect(cornerRadius: 24))
+            .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(Palette.glow.opacity(0.25), lineWidth: 1).allowsHitTesting(false) }
+
+            WeeklyTrainingStrip(log: log, date: date)
 
             if !log.hasCompletedWorkout(on: date) && !closed {
                 Button("Change workout", systemImage: "arrow.left.arrow.right") { changeWorkout = true }
@@ -240,14 +396,6 @@ struct WorkoutHome: View {
                         .font(.caption).foregroundStyle(Palette.muted)
                 }
             }
-            HStack(spacing: 10) {
-                shortcut(savedMeasurement > 0 ? "Measurements saved" : "Body metrics",
-                         icon: savedMeasurement > 0 ? "checkmark.circle" : "scalemass") { detail = .measurements }
-                shortcut("4-week view", icon: "calendar") { detail = .projection }
-            }
-            .sensoryFeedback(.success, trigger: savedMeasurement)
-
-            CaloriesCard(store: store)
 
             if log.isDeloadDue(on: date) || log.isDeloading(on: date) {
                 VStack(alignment: .leading, spacing: 9) {
@@ -297,31 +445,34 @@ struct WorkoutHome: View {
                     }
                 }
             }
+            RollingWorkloadCard(log: log, date: date, compact: true)
+            DisclosureGroup("Nutrition & measurements") {
+                VStack(alignment: .leading, spacing: 16) {
+                    CaloriesCard(store: store)
+                    Button("Log measurements", systemImage: "scalemass") { detail = .measurements }
+                        .buttonStyle(OutlineAction())
+                }.padding(.top, 12)
+            }.font(.headline)
+            CoachAssist(store: store, title: "Plan today with Coach", prompt: "Review my next scheduled workout and recent training. Suggest a practical focus and explain any adjustment before changing my plan.")
+        }
+    }
+
+    private func presentRequestedLogger() {
+        if store.openLogger, !store.coachOverlayPresented, detail != nil { detail = nil; return }
+        guard store.openLogger, detail == nil, !detailPresented, presentedCoachNavigation == nil, !changeWorkout, !changeWorkoutPresented, !workoutPresented, !store.coachOverlayPresented else { return }
+        store.openLogger = false
+        guard !showWorkout else { return }
+        if store.log.active != nil {
+            tab = .today
+            showWorkout = true
         }
     }
 
     private func resolveGap(restart: Bool) {
-        if store.update({ log in
-            log.resolveGap(restart: restart)
-            log.advance(on: .now)
-        }) {
+        do {
+            try store.saveTrainingGapChoice(restart: restart, start: true, programID: store.log.program.id)
             showWorkout = store.log.active != nil
-        }
-    }
-
-    private func shortcut(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 7) {
-                Image(systemName: icon).foregroundStyle(Palette.accent)
-                Text(title).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-            }
-            .font(.footnote.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .padding(.horizontal, 11)
-            .background(Palette.surface, in: .rect(cornerRadius: 16))
-        }
-        .buttonStyle(.plain)
+        } catch { store.error = error.localizedDescription }
     }
 
     private func prescription(_ session: TrainingSession) -> some View {
@@ -347,7 +498,8 @@ struct WorkoutHome: View {
         let step = store.log.active.flatMap { active in steps.firstIndex { $0.id == active.session.id } } ?? store.log.scheduledStep(on: date)
         return Group {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Training cycle").font(Palette.title(.largeTitle)).accessibilityAddTraits(.isHeader)
+                Text("Your program").font(Palette.title(.largeTitle)).accessibilityAddTraits(.isHeader)
+            CoachAssist(store:store,title:"Review my program",prompt:"Review the balance, exercise order and progression of my saved rotating program against my training preferences. Explain the most useful improvements. Keep changes as proposals for me to review.")
                 Text("\(store.log.program.name) · Cycle \(store.log.state.cycleCount + 1)").foregroundStyle(Palette.muted)
             }
             VStack(spacing: 0) {
@@ -384,21 +536,33 @@ struct WorkoutHome: View {
             .padding(.horizontal, 14)
             .background(Palette.surface, in: .rect(cornerRadius: 16))
             Button("Next four weeks", systemImage: "calendar") { detail = .projection }
+                .buttonStyle(OutlineAction())
+            Button("Manage programs", systemImage: "slider.horizontal.3") { detail = .programs }
                 .buttonStyle(PrimaryButton())
-            Button("Manage programs", systemImage: "slider.horizontal.3") { detail = .settings }
-                .buttonStyle(.bordered)
+            Button("Equipment profiles", systemImage: "dumbbell") { detail = .equipment }
+                .buttonStyle(OutlineAction())
+            Button("Plate calculator",systemImage:"scalemass") { detail = .plates }.buttonStyle(OutlineAction())
             Button("Read training guide", systemImage: "book.closed") { detail = .guide }
-                .buttonStyle(PrimaryButton())
+                .buttonStyle(OutlineAction())
         }
     }
 
     private var history: some View {
-        let entries = store.log.visibleHistory.reversed()
+        let entries = historyRoute.map { (try? $0.matchingHistory(in: store.log)) ?? [] }
+            ?? Array(store.log.visibleHistory.reversed())
         let workouts = entries.filter { !$0.session.isRest }
         let sets = workouts.reduce(0) { $0 + $1.setCount }
 
         return Group {
             Text("Workout history").font(Palette.title(.largeTitle)).accessibilityAddTraits(.isHeader)
+            if let historyRoute {
+                HStack {
+                    Text(historyRoute.day ?? historyRoute.step ?? historyRoute.name ?? historyRoute.program ?? "Filtered history")
+                        .font(.subheadline).foregroundStyle(Palette.muted)
+                    Spacer()
+                    Button("Show all") { self.historyRoute = nil }
+                }
+            }
             HStack(spacing: 12) {
                 metric(workouts.count, "Workouts", color: Palette.lilac)
                 metric(sets, "Working sets", color: Palette.peach)
@@ -407,7 +571,8 @@ struct WorkoutHome: View {
             if entries.isEmpty {
                 Text("Your log is empty")
                     .font(Palette.title(.title2))
-                Text("Finish your first workout to see the reps and weights you logged here.")
+                Text(historyRoute == nil ? "Finish your first workout to see the reps and weights you logged here."
+                     : "No logged workouts match this selection.")
                     .foregroundStyle(Palette.muted)
                 Button("Back to today") { tab = .today }.buttonStyle(PrimaryButton())
             } else {
@@ -461,12 +626,23 @@ struct WorkoutHome: View {
 private struct EntryDetail: View {
     let entry: WorkoutEntry
     let store: WorkoutStore
+    @State private var editing = false
 
     var body: some View {
+        let entry = store.log.visibleHistory.first { $0.id == self.entry.id } ?? self.entry
+        if !store.log.visibleHistory.contains(where: { $0.id == entry.id }) {
+            Page { SheetHeader(title: "Workout Deleted"); Text("This log has been removed from history and app calculations.") }
+        } else {
         Page {
             SheetHeader(title: entry.session.name)
             Text(entry.started.formatted(date: .complete, time: .omitted))
                 .foregroundStyle(Palette.muted)
+            if !entry.session.isRest { WorkoutRecapView(entry:entry,log:store.log) }
+            if let note = entry.note, !note.isEmpty { Label(note,systemImage:"note.text").font(.subheadline) }
+            Button("Edit or Delete Workout Log", systemImage: "pencil") { editing = true }
+                .buttonStyle(.bordered)
+            HistoryNotesButton(store:store,entry:entry)
+            CoachAssist(store:store,title:"Review this workout",prompt:"Review my saved workout with ID \(entry.id.uuidString). Explain performance, recovery check-in and useful next steps. Use getWorkoutRecap and the logged exercise data.")
             if entry.energy != nil || entry.soreness != nil {
                 HStack(spacing: 16) {
                     if let energy = entry.energy { Label("Energy \(energy)/5", systemImage: "bolt") }
@@ -485,6 +661,8 @@ private struct EntryDetail: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(exercise.name).font(.headline)
                         ExerciseMuscles(exercise: exercise, store: store, sessionID: entry.id)
+                        WorkoutVideoButton(store: store, exercise: exercise.name)
+                        if let note = exercise.note, !note.isEmpty { Label(note,systemImage:"note.text").font(.subheadline) }
                         if exercise.isExtra == true { Text("Extra").font(.caption.weight(.bold)).foregroundStyle(Palette.accent) }
                         ForEach(sets.indices, id: \.self) { index in
                             HStack {
@@ -502,13 +680,15 @@ private struct EntryDetail: View {
                 }
             }
         }
+        .sheet(isPresented: $editing) { NavigationStack { HistoricalWorkoutEditor(store: store, entry: entry) } }
+        }
     }
 }
 
 func setSummary(_ set: WorkingSet, perLeg: Bool = false) -> String {
     let reps = "\(set.reps) reps\(perLeg ? " each leg" : "")"
     let load = set.weight.map { "\($0.formatted(.number.precision(.fractionLength(0...2)))) kg × " } ?? ""
-    let effort = set.rir.map { " · \($0 == 3 ? "3+" : String($0)) RIR" } ?? ""
+    let effort = set.rir.map { " · \($0 == 3 ? "3+" : String($0)) \(set.recommendedReps == nil ? "RIR" : "estimated RIR")" } ?? ""
     return load + reps + effort
 }
 #endif

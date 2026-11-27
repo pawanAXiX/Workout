@@ -37,6 +37,7 @@ package struct AIProvider: Identifiable, Codable, Sendable {
     package var isActive: Bool
     package var cachedModels: [AIModel]?
     package var modelsFetchedAt: Date?
+    package var modelsFetchedAll: Bool?
 
     package init(name: String = "", kind: AIProviderKind = .openai) {
         id = UUID()
@@ -45,6 +46,17 @@ package struct AIProvider: Identifiable, Codable, Sendable {
         baseURL = kind.defaultURL
         model = ""
         isActive = false
+    }
+
+    package mutating func cacheModels(_ models: [AIModel], showAll: Bool, at date: Date = .now) {
+        cachedModels = models
+        modelsFetchedAt = date
+        modelsFetchedAll = showAll
+    }
+
+    package func hasFreshModels(showAll: Bool, now: Date = .now) -> Bool {
+        cachedModels != nil && (modelsFetchedAll ?? false) == showAll
+            && (modelsFetchedAt.map { now.timeIntervalSince($0) <= 86_400 } ?? false)
     }
 
     package var isValid: Bool {
@@ -87,6 +99,17 @@ extension TrainingLog {
         }
         if let index = providers.firstIndex(where: { $0.id == provider.id }) { providers[index] = provider }
         else { providers.append(provider) }
+        aiProviders = providers
+        return true
+    }
+
+    @discardableResult
+    package mutating func saveFetchedModels(_ models: [AIModel], for requested: AIProvider,
+                                           showAll: Bool, at date: Date = .now) -> Bool {
+        guard var providers = aiProviders,
+              let index = providers.firstIndex(where: { $0.id == requested.id }),
+              providers[index].kind == requested.kind, providers[index].baseURL == requested.baseURL else { return false }
+        providers[index].cacheModels(models, showAll: showAll, at: date)
         aiProviders = providers
         return true
     }

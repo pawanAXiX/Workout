@@ -34,6 +34,14 @@ package enum CoachContextBuilder {
             "units": .object(["weight": .string("kg"), "waist": .string("cm"), "energy": .string("kcal")])
         ]
         if privacy.program || programOnly {
+            if let profile = log.settings?.trainingPreferences {
+                data["trainingPreferences"] = .object(["goal":.string(profile.goal.rawValue),"experience":.string(profile.experience.rawValue),
+                    "equipment":.array(profile.equipment.map { .string($0.rawValue) }),"sessionMinutes":.number(Double(profile.durationMinutes))])
+            }
+            if let location = log.selectedEquipmentProfile {
+                data["equipmentLocation"] = .object(["name": .string(location.name),
+                    "equipment": .array(location.equipment.map { .string($0.rawValue) })])
+            }
             data["program"] = .object([
                 "name": .string(log.program.name), "deloadIntervalWeeks": .number(Double(log.program.deloadEveryWeeks)),
                 "closureDays": .array(log.program.closedDays.sorted().map { .number(Double($0)) }),
@@ -52,14 +60,19 @@ package enum CoachContextBuilder {
         if privacy.workouts && !programOnly {
             data["recentSessions"] = .array(log.visibleHistory.filter { !$0.session.isRest }.suffix(8).map { entry in
                 .object([
+                    "note": entry.note.map { .string(String($0.prefix(400))) } ?? .null,
                     "date": .string(DayKey.string(from: entry.started)), "step": .string(entry.session.name),
                     "deload": .bool(entry.isDeload),
                     "energy": entry.energy.map { .number(Double($0)) } ?? .null,
                     "soreness": entry.soreness.map { .number(Double($0)) } ?? .null,
                     "exercises": .array(entry.session.exercises.map { exercise in
-                        .object(["name": .string(exercise.name), "extra": .bool(exercise.isExtra == true),
+                        .object(["note": exercise.note.map { .string(String($0.prefix(400))) } ?? .null, "automaticRest":.bool(exercise.automaticRest != false),
+                 "name": .string(exercise.name), "exerciseID": .string(exercise.exerciseID.uuidString),
+                                 "placementID": .string(exercise.id), "supersetID": exercise.supersetID.map { .string($0.uuidString) } ?? .null, "slug": .string(exercise.slug), "extra": .bool(exercise.isExtra == true),
                                  "sets": .array(entry.visibleSets(for: exercise).map { set in
                                      .object(["reps": .number(Double(set.reps)), "kg": set.weight.map(ContextValue.number) ?? .null,
+                                              "rirIsEstimated": .bool(set.recommendedReps != nil),
+                                              "recommendedReps": set.recommendedReps.map { .number(Double($0)) } ?? .null,
                                               "rir": set.rir.map { .number(Double($0)) } ?? .null,
                                               "warmup": .bool(set.isWarmup), "goodForm": .bool(set.goodForm)])
                                  })])
@@ -82,18 +95,24 @@ package enum CoachContextBuilder {
             })
         }
         if privacy.body && !programOnly {
+            data["profileMeasurements"] = .object(Dictionary(uniqueKeysWithValues:BodyMetricKind.allCases.compactMap { kind in
+                guard let value = log.latestMeasurement(kind) else { return nil }
+                return (kind.rawValue,ContextValue.object(["value":.number(value.value),"unit":.string(kind.unit),"day":.string(DayKey.string(from:value.date))]))
+            }))
             let readings = log.metrics.filter { !$0.record.isDeleted }.sorted { $0.date < $1.date }.suffix(30)
             let grouped = Dictionary(grouping: readings) { DayKey.string(from: $0.date) }
             data["bodyMetrics"] = .array(grouped.keys.sorted().map { day in
                 let entries = grouped[day, default: []]
                 func value(_ kind: BodyMetricKind) -> ContextValue { entries.last { $0.kind == kind }.map { .number($0.value) } ?? .null }
-                return .object(["date": .string(day), "weightKg": value(.weight), "waistCm": value(.waist), "bodyFatPct": value(.bodyFat)])
+                return .object(["date": .string(day), "weightKg": value(.weight), "heightCm":value(.height), "waistCm": value(.waist), "bodyFatPct": value(.bodyFat)])
             })
         }
         if privacy.nutrition && !programOnly {
+            data["nutrientCatalog"] = .array(log.nutrients.map { .object(["id": .string($0.id), "name": .string($0.name), "unit": .string($0.unit)]) })
+            data["nutritionDefaultPolicy"] = .string("Values marked as default-filled are configured fallback totals, not observed intake. Do not infer actual dietary adherence from them.")
             let days = (0..<14).compactMap { Calendar.current.date(byAdding: .day, value: $0 - 13, to: today) }
             data["nutrition"] = .array(InsightsCalculator.nutritionDaily(log.nutritionEntries ?? [], days: days).map {
-                .object(["date": .string($0.dayKey), "kcal": .number($0.kcal),
+                .object(["date": .string($0.dayKey), "kcal": .number($0.kcal), "includesDefaultFilledValues":.bool($0.includesDefaults),
                          "proteinG": $0.hasMacros ? .number($0.protein) : .null,
                          "carbsG": $0.hasMacros ? .number($0.carbs) : .null,
                          "fatG": $0.hasMacros ? .number($0.fat) : .null])
@@ -117,7 +136,8 @@ package enum CoachContextBuilder {
     }
 
     private static func lift(_ exercise: Exercise) -> ContextValue {
-        .object(["name": .string(exercise.name), "sets": .number(Double(exercise.sets)),
+        .object(["note":exercise.note.map { .string(String($0.prefix(400))) } ?? .null,"automaticRest":.bool(exercise.automaticRest != false),"name": .string(exercise.name), "exerciseID": .string(exercise.exerciseID.uuidString),
+                                 "placementID": .string(exercise.id), "supersetID": exercise.supersetID.map { .string($0.uuidString) } ?? .null, "slug": .string(exercise.slug), "sets": .number(Double(exercise.sets)),
                  "repsMin": .number(Double(exercise.low)), "repsMax": .number(Double(exercise.high)),
                  "restSeconds": .number(Double(exercise.restSeconds)), "category": .string(exercise.category.rawValue.lowercased()),
                  "perLeg": .bool(exercise.perLeg),

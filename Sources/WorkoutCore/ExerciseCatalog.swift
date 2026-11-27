@@ -59,11 +59,11 @@ package enum ExerciseCatalog {
         .init("Hip Adduction Machine", 3, 8, 12, compound: false, perLeg: false, muscles: [.quads]),
         .init("Standing Calf Raise", 3, 8, 12, compound: false, perLeg: false, muscles: [.calves]),
         .init("Seated Calf Raise", 3, 8, 12, compound: false, perLeg: false, muscles: [.calves]),
-        .init("Cable Crunch", 3, 8, 12, compound: false, perLeg: false, muscles: [.back]),
-        .init("Hanging Knee Raise", 3, 8, 12, compound: false, perLeg: false, muscles: [.back]),
-        .init("Hanging Leg Raise", 3, 8, 12, compound: false, perLeg: false, muscles: [.back]),
-        .init("Ab Wheel Rollout", 3, 8, 12, compound: false, perLeg: false, muscles: [.back]),
-        .init("Plank", 3, 8, 12, compound: false, perLeg: false, muscles: [.back])
+        .init("Cable Crunch", 3, 8, 12, compound: false, perLeg: false, muscles: [.core]),
+        .init("Hanging Knee Raise", 3, 8, 12, compound: false, perLeg: false, muscles: [.core]),
+        .init("Hanging Leg Raise", 3, 8, 12, compound: false, perLeg: false, muscles: [.core]),
+        .init("Ab Wheel Rollout", 3, 8, 12, compound: false, perLeg: false, muscles: [.core]),
+        .init("Plank", 3, 8, 12, compound: false, perLeg: false, muscles: [.core])
     ]
 
     package static func find(name: String) -> Exercise? {
@@ -96,18 +96,33 @@ package enum ExerciseCatalog {
 
 extension TrainingLog {
     package var availableExercises: [Exercise] {
-        var seen: Set<String> = []
-        return (program.steps.flatMap(\.exercises) + visibleHistory.reversed().flatMap { $0.session.exercises }
-                + ExerciseCatalog.exercises + TrainingPlan.alternatives)
-            .filter { seen.insert(Exercise.key($0.name)).inserted }
+        var seen: Set<UUID> = []
+        let hidden = Set((exerciseDefinitions ?? []).filter { $0.record.isDeleted }.map(\.id))
+        let definitions = (exerciseDefinitions ?? []).map { value in
+            var lift = Exercise(value.name, 3, 8, 12, compound: value.category == .compound, muscles: value.muscles)
+            lift.definitionID = value.id
+            return lift
+        }
+        return (programs.filter { !$0.record.isDeleted }.flatMap(\.steps).flatMap(\.exercises)
+                + unfinishedWorkouts.flatMap { $0.session.exercises } + visibleHistory.reversed().flatMap { $0.session.exercises }
+                + ExerciseCatalog.exercises + TrainingPlan.alternatives + definitions)
+            .map { source in
+                var lift = source
+                if let canonical = definition(matching: source.definitionID?.uuidString ?? source.name) {
+                    lift.definitionID = canonical.id
+                    lift.name = canonical.name
+                    lift.category = canonical.category
+                    lift.muscles = canonical.muscles
+                }
+                return lift
+            }.filter { !hidden.contains($0.exerciseID) && seen.insert($0.exerciseID).inserted }
     }
 
     package func canAddExtra(_ exercise: Exercise) -> Bool {
         guard let active, active.session.exercises.count < 40 else { return false }
         return !Exercise.key(exercise.name).isEmpty && !exercise.muscles.isEmpty
-            && (1...30).contains(exercise.sets) && (1...999).contains(exercise.low)
-            && (exercise.low...999).contains(exercise.high) && (15...900).contains(exercise.restSeconds)
-            && !active.session.exercises.contains { Exercise.key($0.name) == Exercise.key(exercise.name) }
+            && exercise.hasValidPrescription
+            && !active.session.exercises.contains { $0.exerciseID == exercise.exerciseID }
     }
 
     @discardableResult
@@ -115,6 +130,7 @@ extension TrainingLog {
         guard canAddExtra(exercise), var entry = active else { return nil }
         var extra = exercise
         extra.record = Record()
+        extra.supersetID = nil
         extra.isOptional = true
         extra.isExtra = true
         entry.session.exercises.append(extra)
@@ -135,6 +151,15 @@ extension TrainingLog {
 
     package mutating func setMuscles(_ muscles: [Muscle], exerciseID: String, sessionID: UUID? = nil) {
         guard !muscles.isEmpty else { return }
+        if let sessionID {
+            for index in history.indices where history[index].id == sessionID {
+                if let lift = history[index].session.exercises.firstIndex(where: { $0.id == exerciseID }) {
+                    history[index].session.exercises[lift].muscles = muscles
+                    history[index].record.touch()
+                }
+            }
+            return
+        }
         if var entry = active, let lift = entry.session.exercises.firstIndex(where: { $0.id == exerciseID }) {
             entry.session.exercises[lift].muscles = muscles
             entry.record.touch()
@@ -150,11 +175,6 @@ extension TrainingLog {
             }
         }
         if changed { saveProgram(updated) }
-        for index in history.indices where history[index].id == sessionID {
-            if let lift = history[index].session.exercises.firstIndex(where: { $0.id == exerciseID }) {
-                history[index].session.exercises[lift].muscles = muscles
-                history[index].record.touch()
-            }
-        }
+
     }
 }

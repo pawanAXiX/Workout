@@ -19,18 +19,29 @@ private enum TrainingChartCache {
 
 struct TrainingCharts: View {
     let log: TrainingLog
-    @State private var weekly = false
+    let section: CoachInsight?
+    @State private var weekly: Bool
     @State private var topWeight = false
     @State private var lift = ""
     @State private var data = ChartSeries()
     @State private var loading = false
     @State private var selectedDate: Date?
 
+    init(log: TrainingLog, section: CoachInsight? = nil, lift: String = "",
+         strengthMetric: CoachStrengthMetric = .estimatedMax, selectedDate: Date? = nil) {
+        self.log = log
+        self.section = section
+        _weekly = State(initialValue: section == .weeklyVolume)
+        _topWeight = State(initialValue: strengthMetric == .topWeight)
+        _lift = State(initialValue: lift)
+        _selectedDate = State(initialValue: selectedDate)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            volume
-            liftProgress
-            consistency
+            if section == nil || section == .workoutVolume || section == .weeklyVolume { volume }
+            if section == nil || section == .liftProgress { liftProgress }
+            if section == nil || section == .trainingConsistency { consistency }
         }
         .task(id: "\(log.record.updatedAt.timeIntervalSinceReferenceDate)-\(lift)") {
             let key = "\(log.record.updatedAt.timeIntervalSinceReferenceDate)-\(lift)"
@@ -41,15 +52,13 @@ struct TrainingCharts: View {
             }
             let selectedLift = lift
             let result = await Task.detached(priority: .userInitiated) {
-                let names = InsightsCalculator.liftNames(log.visibleHistory)
-                let target = log.project(from: .now, days: 7).filter {
-                    if case let .step(index) = $0.kind { return !log.program.steps[index].isRest }
-                    return false
-                }.count
+                let names = InsightsCalculator.liftNames(log.visibleHistory, definitions: log.exerciseDefinitions ?? [])
+                let target = InsightsCalculator.projectedWeeklySessions(log, from: .now)
                 return ChartSeries(workouts: Array(InsightsCalculator.volumePerWorkout(log.visibleHistory).suffix(20)),
                                    weeks: Array(InsightsCalculator.volumePerWeek(log.visibleHistory).suffix(12)),
                                    liftNames: names,
-                                   progress: InsightsCalculator.exerciseProgress(log.visibleHistory, exerciseName: selectedLift.isEmpty ? names.first ?? "" : selectedLift),
+                                   progress: InsightsCalculator.exerciseProgress(log.visibleHistory, exerciseName: selectedLift.isEmpty ? names.first ?? "" : selectedLift,
+                                       exerciseID: log.definition(matching: selectedLift.isEmpty ? names.first ?? "" : selectedLift)?.id),
                                    target: target > 0 ? target : nil)
             }.value
             delay.cancel()
@@ -73,7 +82,7 @@ struct TrainingCharts: View {
             Picker("Volume period", selection: $weekly) {
                 Text("Per workout").tag(false)
                 Text("Per week").tag(true)
-            }.pickerStyle(.segmented)
+            }.workoutAdaptivePicker()
             if data.workouts.isEmpty {
                 Text("Log a weighted workout to see training volume.").font(.subheadline).foregroundStyle(Palette.muted)
             } else {
@@ -129,7 +138,7 @@ struct TrainingCharts: View {
                 Picker("Strength metric", selection: $topWeight) {
                     Text("Estimated 1RM").tag(false)
                     Text("Top weight").tag(true)
-                }.pickerStyle(.segmented)
+                }.workoutAdaptivePicker()
             }
             if data.progress.count < 2 {
                 Text("Log this lift in at least 2 workouts to see a trend.")

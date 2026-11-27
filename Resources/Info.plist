@@ -5,7 +5,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>My Workout</string>
 	<key>CFBundleShortVersionString</key>
-	<string>3.1.0</string>
+	<string>3.4.1</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -18,7 +18,9 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>52</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a food photo to estimate its calories and nutrients with your chosen AI provider.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

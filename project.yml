@@ -9,9 +9,10 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    SWIFT_INCLUDE_PATHS: "$(inherited) $(SRCROOT)/Sources/CSQLite"
     OTHER_SWIFT_FLAGS: "$(inherited) -package-name MyWorkout"
-    MARKETING_VERSION: "3.1.0"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "3.4.1"
+    CURRENT_PROJECT_VERSION: "52"
     CODE_SIGN_STYLE: Automatic
     GENERATE_INFOPLIST_FILE: YES
 targets:
@@ -22,6 +23,15 @@ targets:
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.myworkout.traininglog.core
       SKIP_INSTALL: YES
+  WorkoutStorage:
+    type: framework.static
+    platform: iOS
+    sources: [Sources/WorkoutStorage]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.myworkout.traininglog.storage
+      SKIP_INSTALL: YES
+    dependencies:
+      - sdk: libsqlite3.tbd
   WorkoutSystem:
     type: framework
     platform: iOS
@@ -39,6 +49,8 @@ targets:
       - Native/PrivacyInfo.xcprivacy
     dependencies:
       - target: WorkoutCore
+        embed: false
+      - target: WorkoutStorage
         embed: false
       - target: WorkoutSystem
         embed: true

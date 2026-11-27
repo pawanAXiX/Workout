@@ -5,6 +5,9 @@ import SwiftUI
 struct CycleRing: View {
     let step: Int
     let count: Int
+    @ScaledMetric(relativeTo:.title2) private var diameter = 72.0
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(spacing: 2) {
@@ -12,8 +15,11 @@ struct CycleRing: View {
             Text("of \(count)").font(.caption2.weight(.semibold))
         }
         .foregroundStyle(Palette.heroText)
-        .frame(width: 72, height: 72)
-        .background(.ultraThinMaterial, in: .circle)
+        .frame(width:diameter,height:diameter)
+        .background {
+            if reduceTransparency || contrast == .increased { Circle().fill(Palette.abyss) }
+            else { Circle().fill(.ultraThinMaterial) }
+        }
         .overlay {
             Circle().strokeBorder(Palette.glow.opacity(0.26), lineWidth: 3)
             Circle().trim(from: 0, to: CGFloat(step) / CGFloat(max(1, count)))
@@ -28,29 +34,40 @@ struct CycleRing: View {
 
 struct ProjectionView: View {
     let store: WorkoutStore
+    @State private var previewDate: Date?
+    @State private var previewFromFirst: Bool?
     @Environment(\.dismiss) private var dismiss
     @State private var pastDateAttempted = false
     @State private var selectedDay: Date?
 
+    init(store: WorkoutStore, routeDate: Date? = nil, fromFirst: Bool? = nil) {
+        self.store = store
+        _previewDate = State(initialValue: routeDate)
+        _previewFromFirst = State(initialValue: fromFirst)
+    }
+
     var body: some View {
         let log = store.log
         let preferences = log.settings ?? ProjectionSettings()
-        let days = log.projection(today: .now)
+        let start = previewDate ?? preferences.startDate(today: .now)
+        let days = log.projectionPreview(start: previewDate, fromFirst: previewFromFirst)
         NavigationStack {
             List {
                 Section {
                     Text("The projection assumes you complete each session on the listed day. Miss a workout and it stays up next.")
                         .font(.subheadline).foregroundStyle(Palette.muted)
                     DatePicker("Starting date", selection: Binding(
-                        get: { preferences.startDate(today: .now) },
+                        get: { max(Calendar.current.startOfDay(for: start), Calendar.current.startOfDay(for: .now)) },
                         set: { date in
                             pastDateAttempted = Calendar.current.startOfDay(for: date) < Calendar.current.startOfDay(for: .now)
+                            previewDate = nil
                             store.update { $0.setProjection(date: date, fromFirst: preferences.fromFirst) }
                         }
                     ), in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
                     Toggle("Project from step 1", isOn: Binding(
-                        get: { preferences.fromFirst },
+                        get: { previewFromFirst ?? preferences.fromFirst },
                         set: { first in
+                            previewFromFirst = nil
                             store.update { log in
                                 let savedDate = preferences.projectionStartDayKey.flatMap { DayKey.date(from: $0) }
                                 log.setProjection(date: savedDate, fromFirst: first)
@@ -59,6 +76,8 @@ struct ProjectionView: View {
                     ))
                     if pastDateAttempted { Text("Start date can't be in the past.").font(.caption).foregroundStyle(Palette.muted) }
                     Button("Reset to today") {
+                        previewDate = nil
+                        previewFromFirst = nil
                         store.update { $0.setProjection(date: nil, fromFirst: false) }
                         pastDateAttempted = false
                     }
@@ -96,6 +115,7 @@ struct ProjectionView: View {
                     }
                 }
             }
+            .workoutFormSurface()
             .navigationTitle("Next four weeks")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -106,8 +126,7 @@ struct ProjectionView: View {
     }
 
     private func changeable(_ day: DayProjection) -> Bool {
-        day.kind != .closed && day.date >= Calendar.current.startOfDay(for: .now)
-            && !store.log.hasCompletedWorkout(on: day.date)
+        day.kind != .closed && store.log.canChangeWorkout(on: day.date)
     }
 
     private func label(_ kind: ProjectedDay) -> String {

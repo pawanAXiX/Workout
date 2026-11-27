@@ -4,11 +4,22 @@ import AppIntents
 import Foundation
 
 package enum WidgetBridge {
+    #if WORKOUT_TEST
+    package static let group = "group.com.myworkout.traininglog.test"
+    package static let commandReady = Notification.Name("myWorkoutTestCommandReady")
+    #else
     package static let group = "group.com.myworkout.traininglog"
     package static let commandReady = Notification.Name("myWorkoutWidgetCommandReady")
+    #endif
 
     private static var dataDirectory: URL? {
+        #if WORKOUT_TEST
+        // App Intents can run without the app UI. Even if invoked accidentally,
+        // a test intent must never read or enqueue in the real app's group.
+        nil
+        #else
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+        #endif
     }
 
     package static func timeline() -> [WorkoutDaySnapshot] {
@@ -55,6 +66,9 @@ package struct WorkoutIntentsPackage: AppIntentsPackage {}
 package struct StartWorkoutIntent: AppIntent {
     package static let title: LocalizedStringResource = "Start next workout"
     package static let openAppWhenRun = true
+    #if WORKOUT_TEST
+    package static let isDiscoverable = false
+    #endif
     package init() {}
 
     package func perform() async throws -> some IntentResult {
@@ -66,6 +80,9 @@ package struct StartWorkoutIntent: AppIntent {
 package struct QuickSetIntent: AppIntent {
     package static let title: LocalizedStringResource = "Log suggested set"
     package static let openAppWhenRun = true
+    #if WORKOUT_TEST
+    package static let isDiscoverable = false
+    #endif
     @Parameter(title: "Workout") package var workout: String
     @Parameter(title: "Exercise") package var exercise: String
     @Parameter(title: "Set") package var setNumber: Int
@@ -80,7 +97,7 @@ package struct QuickSetIntent: AppIntent {
     package func perform() async throws -> some IntentResult {
         if let snapshot = WidgetBridge.snapshot(), snapshot.sessionID?.uuidString == workout,
            snapshot.liftID == exercise, snapshot.setNumber == setNumber, snapshot.reps != nil {
-            WidgetBridge.enqueue(.init(action: .quickSet, snapshot: snapshot, weight: snapshot.weight, rir: 2))
+            WidgetBridge.enqueue(.init(action: .quickSet, snapshot: snapshot, weight: snapshot.weight))
         }
         return .result()
     }

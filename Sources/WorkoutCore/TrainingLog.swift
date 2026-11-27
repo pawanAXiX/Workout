@@ -5,6 +5,7 @@ package struct WorkingSet: Codable, Identifiable, Sendable {
     package let reps: Int
     package let weight: Double?
     package let rir: Int?
+    package var recommendedReps: Int?
     package let isWarmup: Bool
     package let goodForm: Bool
     package var id: UUID { record.id }
@@ -22,6 +23,7 @@ package struct WorkingSet: Codable, Identifiable, Sendable {
     package var isValid: Bool {
         (0...999).contains(reps) && (weight.map { $0.isFinite && (0...10_000).contains($0) } ?? true)
             && (rir.map { (0...3).contains($0) } ?? true)
+            && (recommendedReps.map { (1...999).contains($0) } ?? true)
     }
 
     package var estimatedMax: Double? {
@@ -35,13 +37,14 @@ package struct WorkoutEntry: Identifiable, Codable, Sendable {
     package let programID: UUID
     package let step: Int
     package let cycle: Int
-    package let started: Date
+    package var started: Date
     package var completed: Date?
     package var session: TrainingSession
-    package let isDeload: Bool
+    package var isDeload: Bool
     package var sets: [String: [WorkingSet]] = [:]
     package var energy: Int?
     package var soreness: Int?
+    package var note: String?
 
     package var id: UUID { record.id }
     package var setCount: Int { sets.values.reduce(0) { $0 + $1.filter { !$0.isWarmup && !$0.record.isDeleted }.count } }
@@ -75,6 +78,8 @@ package struct WorkoutEntry: Identifiable, Codable, Sendable {
 
 package struct ProgramState: Codable, Sendable {
     package var record = Record()
+    package var savedDayOverrides: [DayPlanOverride]?
+    package var suspendedRestDeadline: Date?
     package var pointer = 0
     package var cycleCount = 0
     package var restartedCycles = 0
@@ -93,12 +98,12 @@ package struct ProgramState: Codable, Sendable {
 }
 
 package enum BodyMetricKind: String, Codable, CaseIterable, Sendable {
-    case weight = "Weight", waist = "Waist", bodyFat = "Body fat"
+    case weight = "Weight", height = "Height", waist = "Waist", bodyFat = "Body fat"
 
     package var unit: String {
         switch self {
         case .weight: "kg"
-        case .waist: "cm"
+        case .height, .waist: "cm"
         case .bodyFat: "%"
         }
     }
@@ -126,6 +131,7 @@ package enum BodyMetricKind: String, Codable, CaseIterable, Sendable {
     package var range: ClosedRange<Double> {
         switch self {
         case .weight: 1...1000
+        case .height: 30...300
         case .waist: 1...600
         case .bodyFat: 0.1...100
         }
@@ -158,7 +164,10 @@ package struct DayProjection: Identifiable, Sendable {
 }
 
 package struct TrainingLog: Codable, Sendable {
+    package var exerciseDefinitions: [ExerciseDefinition]?
+    package var workoutVideos: [String: WorkoutVideo]?
     package var dayPlanOverrides: [DayPlanOverride]?
+    package var nutrientDefinitions: [NutrientDefinition]?
     package var nutritionEntries: [NutritionEntry]?
     package var dailyCalorieTarget: Int?
     package var aiProviders: [AIProvider]?
@@ -172,6 +181,7 @@ package struct TrainingLog: Codable, Sendable {
     package var selectedProgramID: UUID
     package var history: [WorkoutEntry] = []
     package var active: WorkoutEntry?
+    package var suspendedWorkouts: [WorkoutEntry]?
     package var restDeadline: Date?
     package var metrics: [BodyMetric] = []
     package var notificationEnabled = false
@@ -202,6 +212,11 @@ package struct TrainingLog: Codable, Sendable {
     }
 
     package mutating func reconcile(on date: Date, calendar: Calendar = .current) {
+        applyNutritionDefaults(on:date,calendar:calendar)
+        reconcileCycle(on:date,calendar:calendar)
+    }
+
+    private mutating func reconcileCycle(on date:Date,calendar:Calendar) {
         guard active == nil else { return }
         reconcileRestOverrides(on: date, calendar: calendar)
         reconcileNaturalRest(on: date, calendar: calendar)
@@ -294,11 +309,11 @@ package struct TrainingLog: Codable, Sendable {
         guard var entry = active, !entry.sets.values.joined().contains(where: { $0.id == set.id }),
               let exercise = entry.session.exercises.first(where: { $0.id == exerciseID }), set.isValid, set.reps > 0,
               set.isWarmup || entry.workingSets(for: exercise).count < exercise.sets else { return }
-        entry.sets[exerciseID, default: []].append(set)
+        entry.sets[exerciseID, default: []].append(set.estimatingRIR(for: exercise))
         entry.record.touch(date)
         active = entry
         let canLogMore = entry.session.exercises.contains { entry.workingSets(for: $0).count < $0.sets }
-        restDeadline = canLogMore ? date.addingTimeInterval(Double(set.isWarmup ? 60 : exercise.restSeconds)) : nil
+        restDeadline = canLogMore && exercise.automaticRest != false && (set.isWarmup || !entry.isSupersetRoundIncomplete(after: exercise)) ? date.addingTimeInterval(Double(set.isWarmup ? 60 : exercise.restSeconds)) : nil
     }
 
     package mutating func undoSet(for exerciseID: String) {
@@ -379,10 +394,30 @@ package struct TrainingLog: Codable, Sendable {
         restDeadline = nil
     }
 
-    package mutating func switchProgram(to id: UUID) {
-        guard active == nil, programs.contains(where: { $0.id == id && !$0.record.isDeleted }) else { return }
-        if selectedProgramID != id { dayPlanOverrides = nil }
+    package mutating func switchProgram(to id: UUID, now: Date = .now) {
+        guard id != selectedProgramID, programs.contains(where: { $0.id == id && !$0.record.isDeleted }) else { return }
+        var oldState = state
+        oldState.savedDayOverrides = dayPlanOverrides
+        oldState.suspendedRestDeadline = restDeadline
+        oldState.record.touch(now)
+        states[selectedProgramID] = oldState
+        var parked = suspendedWorkouts ?? []
+        if let active {
+            parked.removeAll { $0.programID == active.programID }
+            parked.append(active)
+        }
+        let resumed = parked.first { $0.programID == id }
+        parked.removeAll { $0.programID == id }
+        suspendedWorkouts = parked.isEmpty ? nil : parked
         selectedProgramID = id
+        active = resumed
+        var progress = states[id] ?? ProgramState()
+        dayPlanOverrides = progress.savedDayOverrides
+        restDeadline = resumed == nil ? nil : progress.suspendedRestDeadline.flatMap { $0 > now ? $0 : nil }
+        progress.savedDayOverrides = nil
+        progress.suspendedRestDeadline = nil
+        progress.record.touch(now)
+        states[id] = progress
     }
 
     package mutating func saveProgram(_ edited: Program, on date: Date = .now) {
@@ -390,12 +425,19 @@ package struct TrainingLog: Codable, Sendable {
         var edited = edited
         edited.record.touch(date)
         if let index = programs.firstIndex(where: { $0.id == edited.id }) {
+            edited.isLocked = programs[index].isLocked
             let old = programs[index]
             var progress = states[edited.id] ?? ProgramState()
             let pendingID = old.steps[progress.pointer].id
             let newPointer = edited.steps.firstIndex { $0.id == pendingID } ?? min(progress.pointer, edited.steps.count - 1)
             if edited.steps[newPointer].id != pendingID || !edited.steps[newPointer].isRest { progress.restReadyOn = nil }
             progress.pointer = newPointer
+            progress.savedDayOverrides = progress.savedDayOverrides?.compactMap { entry in
+                guard let id = entry.stepID, let index = edited.steps.firstIndex(where:{$0.id == id}) else { return nil }
+                var updated = entry
+                updated.stepIndex = index
+                return updated
+            }
             progress.record.touch(date)
             states[edited.id] = progress
             programs[index] = edited
@@ -414,10 +456,17 @@ package struct TrainingLog: Codable, Sendable {
         }
     }
 
-    package mutating func swap(_ exerciseID: String, with option: Exercise, permanently: Bool) {
-        guard var entry = active,
-              let index = entry.session.exercises.firstIndex(where: { $0.id == exerciseID }),
-              entry.visibleSets(for: entry.session.exercises[index]).isEmpty else { return }
+    package func canSwap(_ exerciseID: String, with option: Exercise) -> Bool {
+        guard let entry = active, let exercise = entry.session.exercises.first(where: { $0.id == exerciseID }) else { return false }
+        let key = Exercise.key(option.name)
+        return !key.isEmpty && entry.visibleSets(for: exercise).isEmpty
+            && !entry.session.exercises.contains(where: { $0.exerciseID == option.exerciseID })
+    }
+
+    @discardableResult
+    package mutating func swap(_ exerciseID: String, with option: Exercise, permanently: Bool) -> Bool {
+        guard canSwap(exerciseID, with: option), var entry = active,
+              let index = entry.session.exercises.firstIndex(where: { $0.id == exerciseID }) else { return false }
         entry.session.exercises[index] = entry.session.exercises[index].replacingLift(with: option)
         entry.record.touch()
         active = entry
@@ -428,6 +477,7 @@ package struct TrainingLog: Codable, Sendable {
             updated.steps[step].templateRecord.touch()
             saveProgram(updated)
         }
+        return true
     }
 
     package func isDeloading(on date: Date) -> Bool {
@@ -464,6 +514,15 @@ package struct TrainingLog: Codable, Sendable {
                                         to: calendar.startOfDay(for: date)).day ?? 0) >= 14
     }
 
+    package mutating func returnToTraining(restart: Bool, start: Bool, on date: Date = .now,
+                                           calendar: Calendar = .current) throws {
+        guard hasLongGap(on: date, calendar: calendar) else {
+            throw FileFormatError.message("There is no unresolved training gap.")
+        }
+        resolveGap(restart: restart, on: date)
+        if start { advance(on: date, calendar: calendar) }
+    }
+
     package mutating func resolveGap(restart: Bool, on date: Date = .now) {
         var updated = state
         updated.gapAcknowledgedFor = updated.lastCompletedDate
@@ -483,7 +542,7 @@ package struct TrainingLog: Codable, Sendable {
         var day = calendar.startOfDay(for: date)
         return (0..<max(0, days)).map { offset in
             defer { day = calendar.nextDay(after: day) }
-            planned.reconcile(on: day, calendar: calendar)
+            planned.reconcileCycle(on:day,calendar:calendar)
             if planned.isClosed(on: day, calendar: calendar) { return DayProjection(date: day, kind: .closed) }
             if planned.isPaused(on: day, calendar: calendar) { return DayProjection(date: day, kind: .extraRest) }
             if let done = planned.entry(on: day, calendar: calendar),
@@ -514,7 +573,7 @@ package struct TrainingLog: Codable, Sendable {
     }
 
     package var isValid: Bool {
-        guard formatVersion == 2, !programs.isEmpty, programs.allSatisfy(\.isValid),
+        guard hasValidExerciseRelationships, (workoutVideos ?? [:]).allSatisfy({ !$0.key.isEmpty && $0.value.url != nil }), formatVersion == 2, !programs.isEmpty, programs.allSatisfy(\.isValid),
               Set(programs.map(\.id)).count == programs.count,
               let selected = programs.first(where: { $0.id == selectedProgramID && !$0.record.isDeleted }),
               Set(history.map(\.id)).count == history.count else { return false }
@@ -524,24 +583,41 @@ package struct TrainingLog: Codable, Sendable {
                 && (0...1_000_000).contains(progress.cycleCount)
                 && (0...1_000_000).contains(progress.restartedCycles)
                 && (0...1_000_000).contains(progress.pausedDays)
+                && (progress.savedDayOverrides ?? []).allSatisfy { item in
+                    DayKey.date(from:item.dayKey) != nil && program.steps.indices.contains(item.stepIndex)
+                        && (item.stepID == nil || program.steps[item.stepIndex].id == item.stepID)
+                }
         }
-        let entries = history + (active.map { [$0] } ?? [])
+        let entries = history + unfinishedWorkouts
+        let setIDs = entries.flatMap { $0.sets.values.flatMap { $0.map(\.id) } }
+        guard Set(entries.map(\.id)).count == entries.count,
+              Set(metrics.map(\.id)).count == metrics.count,
+              Set(setIDs).count == setIDs.count,
+              Set(unfinishedWorkouts.map(\.programID)).count == unfinishedWorkouts.count,
+              (suspendedWorkouts ?? []).allSatisfy({ entry in entry.programID != selectedProgramID && !entry.session.isRest && entry.completed == nil && programs.contains(where:{ $0.id == entry.programID && !$0.record.isDeleted }) }) else { return false }
         let validOverrides = overrides().allSatisfy {
             DayKey.date(from: $0.dayKey) != nil && program.steps.indices.contains($0.stepIndex)
                 && ($0.stepID == nil || program.steps[$0.stepIndex].id == $0.stepID)
         }
-        return validStates && validOverrides
+        let profiles = equipmentProfiles
+        let validEquipment = profiles.count <= 12 && profiles.allSatisfy(\.isValid)
+            && Set(profiles.map(\.id)).count == profiles.count
+            && Set(profiles.map { Exercise.key($0.name) }).count == profiles.count
+            && (settings?.selectedEquipmentProfileID.map { id in profiles.contains { $0.id == id } } ?? true)
+        return validEquipment && validStates && validOverrides
+            && settings?.nutritionDefaults?.isValid != false && settings?.platePreferences?.isValid != false && settings?.trainingPreferences?.isValid != false
             && (aiProviders ?? []).allSatisfy(\.isValid)
             && (aiProviders ?? []).filter(\.isActive).count <= 1
             && Set((aiProviders ?? []).map(\.id)).count == (aiProviders ?? []).count
             && (coachReferences ?? []).allSatisfy { !$0.title.isEmpty && $0.text.count <= 8000 }
             && (coachReferences ?? []).filter(\.enabled).count <= 3
-            && (nutritionEntries ?? []).allSatisfy(\.isValid)
+            && validNutrientCatalog && (nutritionEntries ?? []).allSatisfy(\.isValid)
             && (dailyCalorieTarget.map { (1...10000).contains($0) } ?? true)
             && entries.allSatisfy { entry in
-            programs.contains { $0.id == entry.programID } && entry.cycle >= 0
-                && entry.session.exercises.allSatisfy { (1...30).contains($0.sets) && (1...999).contains($0.low)
-                    && ($0.low...999).contains($0.high) && (15...900).contains($0.restSeconds) }
+            programs.contains { $0.id == entry.programID } && entry.cycle >= 0 && (entry.note?.count ?? 0) <= 4000
+                && entry.session.exercises.allSatisfy(\.hasValidPrescription)
+                && Set(entry.session.exercises.map(\.id)).count == entry.session.exercises.count
+                && Set(entry.sets.keys).isSubset(of:Set(entry.session.exercises.map(\.id)))
                 && entry.sets.values.joined().allSatisfy(\.isValid)
         } && (active.map { $0.programID == selected.id && !$0.session.isRest } ?? true)
             && metrics.allSatisfy { $0.value.isFinite && $0.kind.range.contains($0.value) }

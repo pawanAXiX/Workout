@@ -8,6 +8,7 @@ Volume
 Frequency
 - Training each muscle about twice per week is at least as good as once per week, and better when the extra sessions let you do more weekly volume. (Schoenfeld, Ogborn & Krieger 2016.)
 Intensity and effort
+- App RIR values on new sets are automatic target gaps, not physiological failure ratings. Never infer muscular failure, fatigue, or actual reserve from these estimates.
 - Hard sets near failure drive results. Most working sets should end with about 0 to 3 reps in reserve (RIR). Use 2 to 3 RIR on big compound lifts and 0 to 2 on isolation work. Repeated failure on every set adds fatigue without clear extra benefit.
 - Hypertrophy occurs across a wide rep range (about 5 to 30) when sets are taken close to failure; 6 to 12 is a practical default for most lifts. Heavier work (3 to 8 reps) is useful for strength.
 Rest

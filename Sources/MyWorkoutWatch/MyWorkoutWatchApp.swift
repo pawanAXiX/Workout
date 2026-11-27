@@ -11,7 +11,6 @@ final class WatchWorkoutState: NSObject, WCSessionDelegate {
     var reps = 8
     var weight = 0.0
     var useWeight = false
-    var rir = 2
     var pending = false
     var status = "Open the workout app on your iPhone to sync."
 
@@ -28,7 +27,7 @@ final class WatchWorkoutState: NSObject, WCSessionDelegate {
     func logSet() {
         guard snapshot.liftID != nil, !pending else { return }
         send(.init(action: .quickSet, snapshot: snapshot, reps: reps,
-                   weight: useWeight ? weight : nil, rir: rir))
+                   weight: useWeight ? weight : nil))
     }
 
     private func send(_ command: WorkoutCommand) {
@@ -58,7 +57,6 @@ final class WatchWorkoutState: NSObject, WCSessionDelegate {
             reps = latest.reps ?? 8
             weight = latest.weight ?? 0
             useWeight = latest.weight != nil
-            rir = 2
         }
         pending = false
         status = ""
@@ -100,7 +98,6 @@ struct MyWorkoutWatchApp: App {
                             if workout.useWeight {
                                 Stepper("\(workout.weight.formatted()) kg", value: $workout.weight, in: 0...999, step: 0.5)
                             }
-                            Stepper("\(workout.rir == 3 ? "3+" : String(workout.rir)) RIR", value: $workout.rir, in: 0...3)
                             Button("Log set", systemImage: "checkmark") { workout.logSet() }
                                 .buttonStyle(.borderedProminent).disabled(workout.pending)
                         } else {

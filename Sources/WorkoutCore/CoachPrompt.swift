@@ -32,7 +32,7 @@ Allowed "op" values and fields:
 Constraints: "step" and "exercise" must exactly match names in DATA.program (except names inside "new"/"with"). sets 1-10, repsMin 1-50, repsMax >= repsMin, restSeconds 15-600, category is "compound" or "isolation", muscleGroups must use muscle names that appear in DATA.program or DATA.muscleCoverage.
 Example:
 ```myworkout-change
-{"version":1,"title":"Add hyperextensions to Pull A","reason":"Lower back volume is low.","changes":[{"op":"add_exercise","step":"Pull A","position":4,"new":{"name":"Hyperextension","sets":3,"repsMin":10,"repsMax":15,"restSeconds":75,"category":"isolation","perLeg":false,"muscleGroups":["Lower Back","Glutes"]}}]}
+{"version":1,"title":"Add hyperextensions to Pull A","reason":"Lower back volume is low.","changes":[{"op":"add_exercise","step":"Pull A","position":4,"new":{"name":"Hyperextension","sets":3,"repsMin":10,"repsMax":15,"restSeconds":75,"category":"isolation","perLeg":false,"muscleGroups":["Back","Glutes"]}}]}
 ```
 """#
 
@@ -58,7 +58,7 @@ Allowed "op" values and fields:
 Constraints: "step" and "exercise" must exactly match names in DATA.program (except names inside "new"/"with"). sets 1-10, repsMin 1-50, repsMax >= repsMin, restSeconds 15-600, category is "compound" or "isolation", muscleGroups must use muscle names that appear in DATA.program or DATA.muscleCoverage.
 Example:
 ```myworkout-change
-{"version":1,"title":"Add hyperextensions to Pull A","reason":"Lower back volume is low.","changes":[{"op":"add_exercise","step":"Pull A","position":4,"new":{"name":"Hyperextension","sets":3,"repsMin":10,"repsMax":15,"restSeconds":75,"category":"isolation","perLeg":false,"muscleGroups":["Lower Back","Glutes"]}}]}
+{"version":1,"title":"Add hyperextensions to Pull A","reason":"Lower back volume is low.","changes":[{"op":"add_exercise","step":"Pull A","position":4,"new":{"name":"Hyperextension","sets":3,"repsMin":10,"repsMax":15,"restSeconds":75,"category":"isolation","perLeg":false,"muscleGroups":["Back","Glutes"]}}]}
 ```
 """#
 }

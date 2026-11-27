@@ -5,11 +5,15 @@ import WorkoutCore
 import UIKit
 
 struct FileFormatsView: View {
-    @State private var format = ExportFormat.program
+    @State private var format: ExportFormat
     @State private var data = Data()
     @State private var fields: [FormatDoc] = []
     @State private var failure: String?
     @State private var copied = false
+
+    init(format: ExportFormat = .program) {
+        _format = State(initialValue: format)
+    }
 
     var body: some View {
         List {
@@ -63,13 +67,18 @@ struct SharedFormat: Transferable {
     let data: Data
     let name: String
     let type: UTType
+    func temporaryURL() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let path = folder.appendingPathComponent(name)
+        do { try data.write(to: path, options: .atomic) }
+        catch { try? FileManager.default.removeItem(at: folder); throw error }
+        return path
+    }
+
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .data) { item in
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let path = folder.appendingPathComponent(item.name)
-            try item.data.write(to: path, options: .atomic)
-            return SentTransferredFile(path)
+            try SentTransferredFile(item.temporaryURL())
         }
     }
 }

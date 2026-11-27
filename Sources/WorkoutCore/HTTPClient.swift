@@ -16,10 +16,15 @@ package protocol HTTPClient: Sendable {
 package struct URLSessionHTTPClient: HTTPClient {
     package init() {}
     package func send(_ request: URLRequest) async throws -> HTTPResult {
+        #if WORKOUT_TEST
+        // The iPhone test target never calls real accounts or paid providers.
+        throw NetworkFailure.offline
+        #else
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw NetworkFailure.unreadable }
         guard data.count <= 50_000_000 else { throw NetworkFailure.unreadable }
         return HTTPResult(data: data, status: response.statusCode)
+        #endif
     }
 }
 

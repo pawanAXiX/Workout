@@ -6,7 +6,9 @@ import WorkoutCore
 struct MeasureSheet: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focus: BodyMetricKind?
+    @Environment(\.dynamicTypeSize) private var textSize
     let store: WorkoutStore
+    var prefill: CoachAction?
     var onSave: () -> Void = {}
     @State private var date = Date.now
     @State private var values: [BodyMetricKind: String] = [:]
@@ -22,16 +24,13 @@ struct MeasureSheet: View {
                 Section {
                     ForEach(BodyMetricKind.allCases, id: \.self) { kind in
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(kind.rawValue)
-                                Spacer()
-                                TextField("—", text: binding(for: kind))
-                                    .multilineTextAlignment(.trailing)
-                                    .font(.body.monospacedDigit())
-                                    .keyboardType(.decimalPad)
-                                    .focused($focus, equals: kind)
-                                    .accessibilityLabel("\(kind.rawValue) in \(kind.unit)")
-                                Text(kind.unit).foregroundStyle(Palette.muted)
+                            if textSize.isAccessibilitySize {
+                                VStack(alignment:.leading,spacing:8) {
+                                    Text(kind.rawValue).font(.headline)
+                                    measurementInput(kind)
+                                }
+                            } else {
+                                HStack { Text(kind.rawValue); Spacer(); measurementInput(kind) }
                             }
                             if let message = validation[kind] {
                                 Text(message).font(.caption).foregroundStyle(.red)
@@ -46,6 +45,7 @@ struct MeasureSheet: View {
                 if let saveError { Text(saveError).font(.footnote).foregroundStyle(.red) }
             }
             .scrollDismissesKeyboard(.interactively)
+            .workoutFormSurface()
             .navigationTitle("Log measurements")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -57,6 +57,25 @@ struct MeasureSheet: View {
             }
         }
         .presentationDragIndicator(.visible)
+        .onAppear {
+            guard let prefill else { return }
+            date = prefill.day.flatMap { DayKey.date(from: $0) } ?? date
+            values[.weight] = prefill.weightKg.map { $0.formatted(.number.grouping(.never)) }
+            values[.height] = prefill.heightCm.map { $0.formatted(.number.grouping(.never)) }
+            values[.waist] = prefill.waistCm.map { $0.formatted(.number.grouping(.never)) }
+            values[.bodyFat] = prefill.bodyFatPercent.map { $0.formatted(.number.grouping(.never)) }
+        }
+    }
+
+    private func measurementInput(_ kind:BodyMetricKind) -> some View {
+        HStack {
+            TextField("Value",text:binding(for:kind))
+                .multilineTextAlignment(.trailing).font(.body.monospacedDigit())
+                .keyboardType(.decimalPad).focused($focus,equals:kind)
+                .frame(minWidth:70,minHeight:44)
+                .accessibilityLabel("\(kind.rawValue) in \(kind.unit)")
+            Text(kind.unit).foregroundStyle(Palette.muted).accessibilityHidden(true)
+        }
     }
 
     private func binding(for kind: BodyMetricKind) -> Binding<String> {
@@ -86,6 +105,7 @@ struct MeasureSheet: View {
         focus = nil
         if store.update({ $0.saveMeasurements(readings, on: date) }) {
             onSave()
+            WorkoutAccessibility.announce("Measurements saved")
             dismiss()
         } else {
             saveError = store.error ?? "Couldn’t save. Your entries are still here."
@@ -96,10 +116,16 @@ struct MeasureSheet: View {
 
 struct BodyMetricsView: View {
     let store: WorkoutStore
-    @State private var metricKind = BodyMetricKind.weight
+    @State private var metricKind: BodyMetricKind
     @State private var showMeasurements = false
     @State private var metricToDelete: BodyMetric?
+    @State private var editingMetric: BodyMetric?
     @State private var saved = false
+
+    init(store: WorkoutStore, metric: BodyMetricKind = .weight) {
+        self.store = store
+        _metricKind = State(initialValue: metric)
+    }
 
     var body: some View {
         let metrics = store.log.metrics.filter { !$0.record.isDeleted && $0.kind == metricKind }.sorted { $0.date < $1.date }
@@ -111,9 +137,10 @@ struct BodyMetricsView: View {
                     .buttonStyle(.bordered)
                     .accessibilityLabel("Log measurements")
             }
+            CoachAssist(store:store,title:"Review body trends",prompt:"Review my logged weight, height, waist and body-fat readings and trends. Explain measurement variability and what the available data supports. Avoid diagnosing health conditions or inferring changes from a single reading.")
             Picker("Measurement", selection: $metricKind) {
                 ForEach(BodyMetricKind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }.pickerStyle(.segmented)
+            }.workoutAdaptivePicker()
 
             if saved {
                 Label("Measurements saved", systemImage: "checkmark.circle.fill")
@@ -142,14 +169,16 @@ struct BodyMetricsView: View {
                     Text("7-day change: \(change.formatted(.number.sign(strategy: .always()))) \(metricKind.unit)")
                         .font(.caption).foregroundStyle(Palette.muted)
                 }
-                ForEach(metrics.suffix(5).reversed()) { metric in
+                ForEach(metrics.reversed()) { metric in
                     HStack {
                         Text(metric.date.formatted(date: .abbreviated, time: .omitted))
                         Spacer(minLength: 4)
                         valueText(metric)
-                        Button("Remove measurement", systemImage: "ellipsis") { metricToDelete = metric }
-                            .labelStyle(.iconOnly)
-                            .frame(minWidth: 44, minHeight: 44)
+                        Menu {
+                            Button("Edit Measurement", systemImage: "pencil") { editingMetric = metric }
+                            Button("Delete Measurement", systemImage: "trash", role: .destructive) { metricToDelete = metric }
+                        } label: { Label("Measurement Options", systemImage: "ellipsis").labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44) }
+
                     }
                     .font(.subheadline)
                 }
@@ -159,6 +188,7 @@ struct BodyMetricsView: View {
             }
         }
         .sheet(isPresented: $showMeasurements) { MeasureSheet(store: store) { saved = true } }
+        .sheet(item: $editingMetric) { metric in NavigationStack { MeasurementEditor(store: store, measurement: metric) } }
         .sensoryFeedback(.success, trigger: saved)
         .confirmationDialog("Remove this measurement?", isPresented: Binding(
             get: { metricToDelete != nil }, set: { if !$0 { metricToDelete = nil } }

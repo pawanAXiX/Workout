@@ -3,6 +3,7 @@ import SwiftUI
 import WorkoutCore
 
 struct GlossaryView: View {
+    var initialSearch = ""
     @State private var search = ""
     @State private var selected: GlossaryEntry?
 
@@ -25,6 +26,7 @@ struct GlossaryView: View {
                 }
             }
         }
+        .onAppear { if search.isEmpty { search = initialSearch } }
         .sheet(item: $selected) { GlossaryDetail(entry: $0) }
     }
 }
@@ -43,7 +45,7 @@ struct GlossaryInfo: View {
     }
 }
 
-private struct GlossaryDetail: View {
+struct GlossaryDetail: View {
     let entry: GlossaryEntry
     var body: some View {
         Page {

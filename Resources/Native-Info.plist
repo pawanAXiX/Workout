@@ -5,7 +5,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>My Workout</string>
 	<key>CFBundleShortVersionString</key>
-	<string>3.1.0</string>
+	<string>3.4.1</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -18,13 +18,15 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>52</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Allow My Workout to connect to your Apple Health workout data.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Save completed strength workouts from My Workout to Apple Health.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a food photo to estimate its calories and nutrients with your chosen AI provider.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>WorkoutCloudContainer</key>

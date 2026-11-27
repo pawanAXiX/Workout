@@ -5,15 +5,21 @@ import Foundation
 
 enum NativeConfiguration {
     static var enabled: Bool {
+        #if WORKOUT_TEST
+        false
+        #else
         Bundle.main.object(forInfoDictionaryKey: "WorkoutNativeServices") as? Bool == true
+        #endif
     }
 }
 
 extension WorkoutStore {
-    func enableHealth() async {
+    @discardableResult
+    func setHealthEnabled(_ enabled: Bool) async -> Bool {
+        if !enabled { return update { $0.healthEnabled = false } }
         guard NativeConfiguration.enabled, HKHealthStore.isHealthDataAvailable() else {
             error = "Apple Health requires the natively signed build with the HealthKit capability."
-            return
+            return false
         }
         let store = HKHealthStore()
         do {
@@ -21,10 +27,11 @@ extension WorkoutStore {
             try await store.requestAuthorization(toShare: [type], read: [])
             guard store.authorizationStatus(for: type) == .sharingAuthorized else {
                 error = "Workout sharing is off. Allow My Workout to write workouts in Apple Health."
-                return
+                return false
             }
-            update { $0.healthEnabled = true }
+            return update { $0.healthEnabled = true }
         } catch { self.error = error.localizedDescription }
+        return false
     }
 
     func syncHealthWorkout(_ entry: WorkoutEntry) async {
