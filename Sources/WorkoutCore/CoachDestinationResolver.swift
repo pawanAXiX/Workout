@@ -6,13 +6,9 @@ extension CoachAction {
             throw FileFormatError.message("Choose a valid date for workout history.")
         }
         let programID = try program.map { try log.program(matching: $0).id }
-        let workoutName = step ?? name
-        return log.visibleHistory.filter { entry in
-            (entryID.map { entry.id == $0 } ?? true)
-                && (day.map { DayKey.string(from: entry.started, calendar: calendar) == $0 } ?? true)
-                && (programID.map { entry.programID == $0 } ?? true)
-                && (workoutName.map { entry.session.name.caseInsensitiveCompare($0) == .orderedSame } ?? true)
-        }.sorted { $0.started > $1.started }
+        let date = day.flatMap { DayKey.date(from: $0, calendar: calendar) }
+        return WorkoutHistoryQuery(day: date, programID: programID, entryID: entryID, exactWorkoutName: step ?? name)
+            .matching(log.visibleHistory, calendar: calendar)
     }
 
     package func historyDetail(in log: TrainingLog, calendar: Calendar = .current) throws -> WorkoutEntry {

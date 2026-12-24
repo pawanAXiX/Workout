@@ -72,12 +72,13 @@ private struct GoogleCredentialsView: View {
     var body: some View {
         Form {
             Section {
-                TextField("Client ID", text: $configuration.clientID, axis: .vertical)
-                    .accessibilityLabel("Google OAuth client ID")
-                Group {
-                    if showSecret { TextField("Client secret", text: $configuration.clientSecret) }
-                    else { SecureField("Client secret", text: $configuration.clientSecret) }
-                }.accessibilityLabel("Google OAuth client secret")
+                WorkoutTextField(title: "Google OAuth Client ID", text: $configuration.clientID, literal: true, multiline: true)
+                WorkoutField(title: "Google OAuth Client Secret") {
+                    Group {
+                        if showSecret { TextField("Client Secret", text: $configuration.clientSecret) }
+                        else { SecureField("Client Secret", text: $configuration.clientSecret) }
+                    }.textFieldStyle(.plain)
+                }
                 Toggle(isOn: $showSecret) { Label("Show client secret", systemImage: "eye") }
             } header: { Text("Google OAuth credentials") } footer: {
                 Text("Use an OAuth client of type TVs and Limited Input devices from your Google Cloud project, with the Google Drive API enabled. These are app credentials, separate from your Google account password.")
@@ -90,7 +91,7 @@ private struct GoogleCredentialsView: View {
                 }
             }.font(.footnote).foregroundStyle(.secondary)
             if saving { ProgressView("Saving credentials…") }
-            if let failure { Text(failure).font(.footnote).foregroundStyle(.red) }
+            if let failure { WorkoutIssue(message: failure) }
         }
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .scrollDismissesKeyboard(.interactively)

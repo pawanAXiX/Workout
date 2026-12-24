@@ -9,8 +9,8 @@ struct GlossaryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Glossary").font(Palette.title(.title2))
-            TextField("Search terms", text: $search).textFieldStyle(.roundedBorder)
+            Text("Glossary").font(Palette.title(.title2)).accessibilityAddTraits(.isHeader)
+            WorkoutTextField(title: "Search Terms", text: $search, literal: true, submitLabel: .search)
                 .accessibilityLabel("Search glossary")
             LazyVStack(alignment: .leading, spacing: 12) {
                 ForEach(Glossary.entries.filter {
@@ -37,7 +37,7 @@ struct GlossaryInfo: View {
 
     var body: some View {
         if let entry = Glossary.entry(id) {
-            Button { show = true } label: { Image(systemName: "info.circle").font(.subheadline).frame(minWidth: 32, minHeight: 32) }
+            Button { show = true } label: { Image(systemName: "info.circle").font(.subheadline).frame(minWidth: 44, minHeight: 44) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Explain \(entry.term)")
                 .sheet(isPresented: $show) { GlossaryDetail(entry: entry) }
@@ -46,11 +46,20 @@ struct GlossaryInfo: View {
 }
 
 struct GlossaryDetail: View {
+    @Environment(\.dismiss) private var dismiss
     let entry: GlossaryEntry
     var body: some View {
-        Page {
-            SheetHeader(title: entry.term)
-            Text(entry.detail).font(.body)
+        NavigationStack {
+            Page {
+                Text(entry.detail).font(.body)
+            }
+            .navigationTitle(entry.term)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

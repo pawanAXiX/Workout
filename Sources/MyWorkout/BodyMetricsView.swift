@@ -6,7 +6,6 @@ import WorkoutCore
 struct MeasureSheet: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focus: BodyMetricKind?
-    @Environment(\.dynamicTypeSize) private var textSize
     let store: WorkoutStore
     var prefill: CoachAction?
     var onSave: () -> Void = {}
@@ -23,26 +22,14 @@ struct MeasureSheet: View {
                 }
                 Section {
                     ForEach(BodyMetricKind.allCases, id: \.self) { kind in
-                        VStack(alignment: .leading, spacing: 4) {
-                            if textSize.isAccessibilitySize {
-                                VStack(alignment:.leading,spacing:8) {
-                                    Text(kind.rawValue).font(.headline)
-                                    measurementInput(kind)
-                                }
-                            } else {
-                                HStack { Text(kind.rawValue); Spacer(); measurementInput(kind) }
-                            }
-                            if let message = validation[kind] {
-                                Text(message).font(.caption).foregroundStyle(.red)
-                            }
-                        }
+                        measurementInput(kind)
                     }
                 } header: {
                     Text("Measurements")
                 } footer: {
                     Text("Fill in any measurement. Saving again for the same date updates that reading.")
                 }
-                if let saveError { Text(saveError).font(.footnote).foregroundStyle(.red) }
+                if let saveError { WorkoutIssue(message: saveError) }
             }
             .scrollDismissesKeyboard(.interactively)
             .workoutFormSurface()
@@ -68,13 +55,12 @@ struct MeasureSheet: View {
     }
 
     private func measurementInput(_ kind:BodyMetricKind) -> some View {
-        HStack {
-            TextField("Value",text:binding(for:kind))
-                .multilineTextAlignment(.trailing).font(.body.monospacedDigit())
-                .keyboardType(.decimalPad).focused($focus,equals:kind)
-                .frame(minWidth:70,minHeight:44)
-                .accessibilityLabel("\(kind.rawValue) in \(kind.unit)")
-            Text(kind.unit).foregroundStyle(Palette.muted).accessibilityHidden(true)
+        WorkoutField(title: kind.rawValue, unit: kind.unit, issue: validation[kind], focused: focus == kind, activate: { focus = kind }) {
+            TextField(kind.rawValue, text: binding(for: kind), prompt: Text("Optional"))
+                .textFieldStyle(.plain)
+                .monospacedDigit()
+                .keyboardType(.decimalPad)
+                .focused($focus, equals: kind)
         }
     }
 
@@ -100,6 +86,7 @@ struct MeasureSheet: View {
         }
         guard validation.isEmpty, !readings.isEmpty else {
             focus = BodyMetricKind.allCases.first { validation[$0] != nil }
+            if let focus, let error = validation[focus] { WorkoutAccessibility.announce(error) }
             return
         }
         focus = nil
@@ -162,11 +149,32 @@ struct BodyMetricsView: View {
                     .accessibilityLabel("\(metricKind.rawValue) trend across \(metrics.count) readings.")
                     .frame(height: 138)
                 }
-                if let baseline = metrics.last(where: {
+                if metricKind == .weight {
+                    let trend = WeightReview(metrics)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("7-day average").font(.headline)
+                        if let mean = trend.average {
+                            Text("\(mean.formatted(.number.precision(.fractionLength(1)))) kg · \(trend.days) days logged")
+                                .monospacedDigit()
+                            if let change = trend.changePercent {
+                                Text("\(change.formatted(.number.sign(strategy: .always()).precision(.fractionLength(2))))% from the previous 7 days")
+                                if trend.twoWeeksFlat {
+                                    Text("No increase for two weeks. If gaining is your goal, review your food log and recovery.")
+                                }
+                            } else {
+                                Text("Log weight on three days in each week to compare averages.")
+                            }
+                        } else {
+                            Text("Log weight on at least three days this week to see an average.")
+                        }
+                    }
+                    .font(.subheadline)
+                    .accessibilityElement(children: .combine)
+                } else if let baseline = metrics.last(where: {
                     $0.date <= Calendar.current.date(byAdding: .day, value: -7, to: latest.date) ?? latest.date
                 }) {
                     let change = latest.value - baseline.value
-                    Text("7-day change: \(change.formatted(.number.sign(strategy: .always()))) \(metricKind.unit)")
+                    Text("Change since \(baseline.date.formatted(date: .abbreviated, time: .omitted)): \(change.formatted(.number.sign(strategy: .always()))) \(metricKind.unit)")
                         .font(.caption).foregroundStyle(Palette.muted)
                 }
                 ForEach(metrics.reversed()) { metric in

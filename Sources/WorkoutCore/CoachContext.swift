@@ -26,8 +26,19 @@ package enum ContextValue: Codable, Sendable {
     }
 }
 
+package struct CoachLoggerTarget: Sendable {
+    package let workoutID: UUID
+    package let exerciseID: String
+
+    package init(workoutID: UUID, exerciseID: String) {
+        self.workoutID = workoutID
+        self.exerciseID = exerciseID
+    }
+}
+
 package enum CoachContextBuilder {
-    package static func build(_ log: TrainingLog, today: Date = .now, programOnly: Bool = false) throws -> String {
+    package static func build(_ log: TrainingLog, today: Date = .now, programOnly: Bool = false,
+                              loggerTarget: CoachLoggerTarget? = nil) throws -> String {
         let privacy = log.coachPrivacy ?? CoachPrivacy()
         var data: [String: ContextValue] = [
             "today": .string(DayKey.string(from: today)),
@@ -58,6 +69,7 @@ package enum CoachContextBuilder {
             ])
         }
         if privacy.workouts && !programOnly {
+            data["loggerSelection"] = loggerTarget.flatMap { loggerSelection($0, in: log) }
             data["recentSessions"] = .array(log.visibleHistory.filter { !$0.session.isRest }.suffix(8).map { entry in
                 .object([
                     "note": entry.note.map { .string(String($0.prefix(400))) } ?? .null,
@@ -66,7 +78,7 @@ package enum CoachContextBuilder {
                     "energy": entry.energy.map { .number(Double($0)) } ?? .null,
                     "soreness": entry.soreness.map { .number(Double($0)) } ?? .null,
                     "exercises": .array(entry.session.exercises.map { exercise in
-                        .object(["note": exercise.note.map { .string(String($0.prefix(400))) } ?? .null, "automaticRest":.bool(exercise.automaticRest != false),
+                        .object(["note": exercise.note.map { .string(String($0.prefix(400))) } ?? .null, "automaticRest":.bool(exercise.automaticRest != false), "weightIncrementKg": .number(exercise.weightIncrementKg),
                  "name": .string(exercise.name), "exerciseID": .string(exercise.exerciseID.uuidString),
                                  "placementID": .string(exercise.id), "supersetID": exercise.supersetID.map { .string($0.uuidString) } ?? .null, "slug": .string(exercise.slug), "extra": .bool(exercise.isExtra == true),
                                  "sets": .array(entry.visibleSets(for: exercise).map { set in
@@ -136,7 +148,7 @@ package enum CoachContextBuilder {
     }
 
     private static func lift(_ exercise: Exercise) -> ContextValue {
-        .object(["note":exercise.note.map { .string(String($0.prefix(400))) } ?? .null,"automaticRest":.bool(exercise.automaticRest != false),"name": .string(exercise.name), "exerciseID": .string(exercise.exerciseID.uuidString),
+        .object(["note":exercise.note.map { .string(String($0.prefix(400))) } ?? .null,"automaticRest":.bool(exercise.automaticRest != false),"weightIncrementKg": .number(exercise.weightIncrementKg),"name": .string(exercise.name), "exerciseID": .string(exercise.exerciseID.uuidString),
                                  "placementID": .string(exercise.id), "supersetID": exercise.supersetID.map { .string($0.uuidString) } ?? .null, "slug": .string(exercise.slug), "sets": .number(Double(exercise.sets)),
                  "repsMin": .number(Double(exercise.low)), "repsMax": .number(Double(exercise.high)),
                  "restSeconds": .number(Double(exercise.restSeconds)), "category": .string(exercise.category.rawValue.lowercased()),
@@ -144,11 +156,35 @@ package enum CoachContextBuilder {
                  "muscleGroups": .array(ExerciseCatalog.muscles(for: exercise).map { .string($0.rawValue) })])
     }
 
-    package static func prompt(_ log: TrainingLog) throws -> String {
+    private static func loggerSelection(_ target: CoachLoggerTarget, in log: TrainingLog) -> ContextValue? {
+        guard let entry = log.active, entry.id == target.workoutID,
+              let exercise = entry.session.exercises.first(where: { $0.id == target.exerciseID })
+        else { return nil }
+        let index = entry.workingSets(for: exercise).count
+        let progression = log.progression(for: exercise, in: entry, deload: entry.isDeload)
+        var selection: [String: ContextValue] = [
+            "name": .string(exercise.name),
+            "exerciseID": .string(exercise.exerciseID.uuidString),
+            "placementID": .string(exercise.id)
+        ]
+        if progression.targets.indices.contains(index), !progression.targets[index].loadUnavailable,
+           ExerciseEquipment.compatibility(exercise, profile: log.selectedEquipmentProfile) != .unavailable {
+            let suggestion = progression.targets[index]
+            selection["suggestedWorkingSet"] = .object([
+                "number": .number(Double(index + 1)),
+                "reps": .number(Double(suggestion.reps)),
+                "kg": suggestion.weight.map(ContextValue.number) ?? .null,
+                "reason": progression.message.map(ContextValue.string) ?? .null
+            ])
+        }
+        return .object(selection)
+    }
+
+    package static func prompt(_ log: TrainingLog, loggerTarget: CoachLoggerTarget? = nil) throws -> String {
         let notes = (log.coachReferences ?? []).filter(\.enabled).prefix(3)
             .map { $0.title + "\n" + $0.text }.joined(separator: "\n\n")
         return [CoachPrompt.role, CoachKnowledge.text,
                 notes.isEmpty ? "" : "USER REFERENCE NOTES\n" + notes,
-                CoachPrompt.changeFormat, "DATA:\n" + (try build(log))].filter { !$0.isEmpty }.joined(separator: "\n\n")
+                CoachPrompt.changeFormat, "DATA:\n" + (try build(log, loggerTarget: loggerTarget))].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 }

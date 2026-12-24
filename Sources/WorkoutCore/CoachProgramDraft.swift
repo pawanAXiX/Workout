@@ -60,11 +60,15 @@ extension CoachAction {
 
     package static func requestsStandaloneProgram(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let request = #"(?i)^(?:(?:please|can you|could you)\s+)*(?:build|create|design|draft|make|write)\s+(?:me\s+)?(?:a|an)\s+(?:[\w-]+\s+){0,9}(?:program|routine|plan)\b"#
-        let combined = #"(?i)[.!?]\s+\S|\b(?:and then|then|and log|and add|and edit|and change|and save|and activate|and find|and search|and open|and show|and switch|and track|and set|and import|and export|and remove|and delete|and swap|and sync)\b"#
-        guard let prefix = text.range(of: request, options: .regularExpression),
+        let explicit = text.replacingOccurrences(of: #"(?i)^i\s+(?:want|need|would like)\s+(?:you\s+)?to\s+"#,
+                                                 with: "", options: .regularExpression)
+        let requestText = explicit.replacingOccurrences(of: #"(?i)^i\s+(?:want|need|would like)\s+(?=(?:(?:a|an)\s+)?(?:new|complete|full|workout|training|gym|strength|hypertrophy|powerlifting|fitness|[0-9])\b)"#,
+                                                       with: "Create ", options: .regularExpression)
+        let request = #"(?i)^(?:(?:please|can you|could you|would you|will you)\s+)*(?:build|create|design|draft|make|write)\s+(?:me\s+)?(?:(?:a|an|my|the)\s+)?(?:[\w-]+\s+){0,9}(?:program|routine|plan)\b"#
+        let combined = #"(?i)\b(?:and then|then|and log|and add|and edit|and change|and save|and activate|and find|and search|and open|and show|and switch|and track|and set|and import|and export|and remove|and delete|and swap|and sync)\b|[.!?]\s+(?:please\s+)?(?:log|add|edit|change|save|activate|find|search|open|show|switch|track|set|import|export|remove|delete|swap|sync)\b"#
+        guard let prefix = requestText.range(of: request, options: .regularExpression),
               text.range(of: combined, options: .regularExpression) == nil else { return false }
-        let subject = String(text[prefix])
+        let subject = String(requestText[prefix])
         let unrelated = #"(?i)\b(?:meal|diet|nutrition|food|software|computer|script|business|travel)\b"#
         guard subject.range(of: unrelated, options: .regularExpression) == nil else { return false }
         let workout = #"(?i)\b(?:workout|training|gym|fitness|strength|hypertrophy|powerlifting|lifting|full.body|upper.lower|push.pull|ppl|program|routine)\b"#
@@ -72,15 +76,19 @@ extension CoachAction {
     }
 
     static func programDraftReply(_ output: String) throws -> CoachMessage {
-        let data = Data(output.utf8)
+        var content = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        if content.hasPrefix("```json\n"), content.hasSuffix("```") {
+            content = String(content.dropFirst(8).dropLast(3)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let data = Data(content.utf8)
         guard data.count <= 131_072,
               var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               object["activateProgram"] == nil else {
-            throw FileFormatError.message("Gemini didn’t return a complete program draft. Try again.")
+            throw FileFormatError.message("Coach didn’t return a complete program draft. Try again with the workouts and equipment you want.")
         }
         object["kind"] = CoachActionKind.createProgram.rawValue
         guard let action = LocalCoachTools.decode(object) else {
-            throw FileFormatError.message("Gemini’s draft is missing a required program or exercise field. Try again.")
+            throw FileFormatError.message("The draft is missing a required program or exercise field. Ask Coach to regenerate the complete program.")
         }
         let draft = try action.makeProgramDraft()
         let workouts = draft.steps.filter { !$0.isRest }.count

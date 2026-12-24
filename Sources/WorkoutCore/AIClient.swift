@@ -25,7 +25,9 @@ package struct AIClient: Sendable {
     }
 
     package func draftWorkoutProgram(system: String, messages: [ChatTurn]) async throws -> CoachMessage {
-        let output = try await send(system: system + "\n\n" + CoachAction.newProgramDraftInstructions,
+        let schema = try JSONSerialization.data(withJSONObject: LocalCoachTools.newProgramOutputSchema(), options: [.sortedKeys])
+        let instructions = CoachAction.newProgramDraftInstructions + "\nJSON schema:\n" + String(decoding: schema, as: UTF8.self)
+        let output = try await send(system: system + "\n\n" + instructions,
                                     messages: messages, programOutput: true)
         return try CoachAction.programDraftReply(output)
     }
@@ -55,7 +57,7 @@ package struct AIClient: Sendable {
                     alternating[alternating.count - 1] = ChatTurn(role: last.role, text: last.text + "\n\n" + turn.text, jpeg: turn.jpeg ?? last.jpeg)
                 } else { alternating.append(turn) }
             }
-            body = ["model": provider.model, "max_tokens": 4096, "system": system,
+            body = ["model": provider.model, "max_tokens": programOutput ? 8192 : 4096, "system": system,
                     "messages": alternating.map { turn -> [String: Any] in
                         var content: [[String: Any]] = [["type": "text", "text": turn.text]]
                         if let jpeg = turn.jpeg { content.append(["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": jpeg.base64EncodedString()]]) }
@@ -83,14 +85,22 @@ package struct AIClient: Sendable {
             switch provider.kind {
             case .openai, .openaiCompatible:
                 let choices = root["choices"] as? [[String: Any]]
+                if let finish = choices?.first?["finish_reason"] as? String,
+                   ["length", "content_filter"].contains(finish) {
+                    throw FileFormatError.message("The model did not return a complete reply. Try a shorter request or choose a model with a larger output limit.")
+                }
                 text = (choices?.first?["message"] as? [String: Any])?["content"] as? String
             case .anthropic:
+                if let finish = root["stop_reason"] as? String,
+                   ["max_tokens", "model_context_window_exceeded", "refusal"].contains(finish) {
+                    throw FileFormatError.message("The model did not return a complete reply. Try a shorter request or choose a model with a larger output limit.")
+                }
                 text = (root["content"] as? [[String: Any]])?.filter { $0["type"] as? String == "text" }
                     .compactMap { $0["text"] as? String }.joined(separator: "\n")
             case .gemini:
                 let candidates = root["candidates"] as? [[String: Any]]
                 if programOutput, let finish = candidates?.first?["finishReason"] as? String, finish != "STOP" {
-                    throw FileFormatError.message("Gemini couldn’t finish the program. Try again with a shorter cycle or fewer exercises.")
+                    throw FileFormatError.message("The model couldn’t finish the program. Try again with a shorter cycle or fewer exercises.")
                 }
                 let content = candidates?.first?["content"] as? [String: Any]
                 text = (content?["parts"] as? [[String: Any]])?.filter { $0["thought"] as? Bool != true }

@@ -18,6 +18,7 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
 
     func connect(_ store: WorkoutStore) {
         guard WCSession.isSupported() else { return }
+        if self.store === store, WCSession.default.activationState == .activated { return }
         self.store = store
         WCSession.default.delegate = self
         WCSession.default.activate()
@@ -27,13 +28,17 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
               WCSession.default.isPaired, WCSession.default.isWatchAppInstalled,
               let data = try? JSONEncoder().encode(snapshot),
-              WCSession.default.applicationContext["snapshot"] as? Data != data else { return }
-        try? WCSession.default.updateApplicationContext(["snapshot": data])
+              WCSession.default.applicationContext["snapshot"] as? Data != data
+                || WCSession.default.applicationContext["commandResults"] as? Bool != true else { return }
+        try? WCSession.default.updateApplicationContext([
+            "snapshot": data, "snapshotDate": Date.now, "commandResults": true
+        ])
     }
 
-    private nonisolated func accept(_ data: Data?) {
-        guard let data, let command = try? JSONDecoder().decode(WorkoutCommand.self, from: data) else { return }
-        Task { @MainActor [weak self] in self?.store?.accept(command, open: false) }
+    private func receive(_ command: WorkoutCommand) -> WorkoutCommandResult {
+        let outcome = store?.accept(command, open: false) ?? .unavailable
+        return WorkoutCommandResult(commandID: command.id, outcome: outcome,
+                                    snapshot: store?.currentSystemSnapshot())
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
@@ -41,8 +46,34 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
     }
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
     nonisolated func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }
-    nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data) { accept(messageData) }
-    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) { accept(userInfo["command"] as? Data) }
+    nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data) {
+        guard let command = try? JSONDecoder().decode(WorkoutCommand.self, from: messageData) else { return }
+        Task { @MainActor [weak self] in _ = self?.store?.accept(command, open: false) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data,
+                            replyHandler: @escaping @Sendable (Data) -> Void) {
+        guard let command = try? JSONDecoder().decode(WorkoutCommand.self, from: messageData) else {
+            replyHandler(Data())
+            return
+        }
+        Task { @MainActor [weak self] in
+            let result = self?.receive(command)
+            replyHandler(result.flatMap { try? JSONEncoder().encode($0) } ?? Data())
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        guard let data = userInfo["command"] as? Data,
+              let command = try? JSONDecoder().decode(WorkoutCommand.self, from: data) else { return }
+        let expectsResult = userInfo["commandResults"] as? Bool == true
+        Task { @MainActor [weak self] in
+            guard let result = self?.receive(command), expectsResult,
+                  WCSession.default.activationState == .activated,
+                  let encoded = try? JSONEncoder().encode(result) else { return }
+            WCSession.default.transferUserInfo(["commandResult": encoded])
+        }
+    }
 }
 
 extension WorkoutStore {
@@ -52,23 +83,45 @@ extension WorkoutStore {
 
     func receiveWidgetCommands() {
         guard NativeConfiguration.enabled else { return }
-        for command in WidgetBridge.dequeue() { accept(command, open: true) }
+        for command in WidgetBridge.pendingCommands() {
+            if storageFailure != nil, command.action == .start { continue }
+            let outcome = accept(command, open: true)
+            if command.action == .quickSet {
+                quickSetFeedback = WorkoutCommandFeedback(id: command.id, outcome: outcome)
+                if outcome == .alreadyLogged || outcome == .refreshNeeded {
+                    WidgetCenter.shared.reloadTimelines(ofKind: "MyWorkout.Next")
+                }
+            }
+            WidgetBridge.complete(command)
+        }
     }
 
-    func accept(_ command: WorkoutCommand, open: Bool) {
+    func accept(_ command: WorkoutCommand, open: Bool) -> WorkoutCommandResult.Outcome {
+        guard NativeConfiguration.enabled, storageFailure == nil else { return .unavailable }
+        let outcome: WorkoutCommandResult.Outcome
         switch command.action {
         case .start:
-            guard abs(command.created.timeIntervalSinceNow) < 600 else { return }
-            if log.active == nil { update { $0.advance(on: .now) } }
+            guard abs(command.created.timeIntervalSinceNow) < 600 else { return .refreshNeeded }
+            if log.active == nil, !update({ $0.advance(on: .now) }) { return .unavailable }
+            outcome = log.active == nil ? .refreshNeeded : .started
         case .quickSet:
-            guard let active = log.active, active.id == command.sessionID,
-                  let lift = active.session.exercises.first(where: { $0.id == command.liftID }),
-                  command.expectedSet.map({ active.workingSets(for: lift).count + 1 == $0 }) ?? true,
-                  let reps = command.reps else { return }
-            let set = WorkingSet(reps: reps, weight: command.weight, id: command.id)
-            update { $0.record(set, for: lift.id, at: .now) }
+            let set = WorkingSet(reps: command.reps ?? 0, weight: command.weight, rir: command.rir, id: command.id)
+            var updated = log
+            switch updated.recordQuickSet(set, sessionID: command.sessionID, exerciseID: command.liftID,
+                                          expectedSet: command.expectedSet, issuedAt: command.created,
+                                          targetRevision: command.targetRevision, at: .now) {
+            case .recorded: outcome = commit(updated, reportFailure: false) ? .saved : .unavailable
+            case .alreadyLogged: outcome = .alreadyLogged
+            case .refreshNeeded: outcome = .refreshNeeded
+            }
         }
         if open, log.active != nil { openLogger = true }
+        return outcome
+    }
+
+    func currentSystemSnapshot() -> WorkoutSnapshot? {
+        guard NativeConfiguration.enabled, storageFailure == nil else { return nil }
+        return snapshot(on: .now, log: log)
     }
 
     func publishSystem() {
@@ -97,9 +150,20 @@ extension WorkoutStore {
             entry.recommendedNextExercise
         }
         let done = lift.flatMap { log.active?.workingSets(for: $0).count }
-        let target = lift.flatMap { exercise in
-            let targets = log.progression(for: exercise, deload: log.active?.isDeload == true).targets
+        let target = lift.flatMap { exercise -> SetTargets? in
+            guard let entry = log.active else { return nil }
+            let targets = log.progression(for: exercise, in: entry, deload: entry.isDeload).targets
             return done.flatMap { targets.indices.contains($0) ? targets[$0] : nil }
+        }
+        let profile = log.selectedEquipmentProfile
+        var attainable = target?.weight
+        var quickLogAllowed = target?.loadUnavailable != true
+        if let lift {
+            if ExerciseEquipment.compatibility(lift, profile: profile) == .unavailable { quickLogAllowed = false }
+            if let weight = target?.weight, let inventory = profile?.loadInventory, let category = ExerciseEquipment.required(for: lift) {
+                attainable = inventory.achievable(weight, equipment: category)
+                if attainable == nil { quickLogAllowed = false }
+            }
         }
         let deadline = log.restDeadline
         return WorkoutSnapshot(headline: log.active != nil ? session.name : (log.isClosed(on: now) ? "Gym closed" : (log.isPaused(on: now) ? "Extra rest" : session.name)),
@@ -108,8 +172,9 @@ extension WorkoutStore {
                                       streak: log.streak(on: now), canStart: log.canAdvance(on: now),
                                       sessionID: log.active?.id, liftID: lift?.id, exercise: lift?.name,
                                       setNumber: done.map { $0 + 1 }, sets: lift?.sets,
-                                      reps: target?.reps, weight: target?.weight,
-                                      restFrom: deadline.map { $0.addingTimeInterval(-900) }, restUntil: deadline)
+                                      reps: quickLogAllowed ? target?.reps : nil, weight: quickLogAllowed ? attainable : nil,
+                                      restFrom: deadline.map { $0.addingTimeInterval(-900) }, restUntil: deadline,
+                                      targetRevision: lift.flatMap { log.active?.quickSetTargetRevision(for: $0) })
     }
 
     private func synchronizeActivity(_ snapshot: WorkoutSnapshot) {
@@ -125,7 +190,12 @@ extension WorkoutStore {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
         guard !Task.isCancelled, let id, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        let set = snapshot.setNumber.map { "Set \($0) of \(snapshot.sets ?? $0)" } ?? "Ready to finish"
+        let set = snapshot.setNumber.map { number in
+            let position = "Set \(number) of \(snapshot.sets ?? number)"
+            guard let reps = snapshot.reps else { return position + " · Review on iPhone" }
+            let load = snapshot.weight.map { " · \($0.formatted()) kg" } ?? ""
+            return position + " · \(reps) reps" + load
+        } ?? "Ready to finish"
         let state = WorkoutActivityAttributes.ContentState(exercise: snapshot.exercise ?? snapshot.headline,
                                                            displaySet: set, restFrom: snapshot.restFrom, restUntil: snapshot.restUntil)
         let content = ActivityContent(state: state, staleDate: nil)
@@ -134,6 +204,52 @@ extension WorkoutStore {
         } else {
             _ = try? Activity.request(attributes: WorkoutActivityAttributes(workoutID: id, title: snapshot.headline),
                                       content: content, pushType: nil)
+        }
+    }
+}
+
+struct WorkoutCommandFeedback: Identifiable {
+    let id: UUID
+    let outcome: WorkoutCommandResult.Outcome
+
+    var message: String {
+        if outcome == .unavailable { return "Couldn’t save the set. Check the workout and try again." }
+        return outcome.message
+    }
+}
+
+struct QuickSetFeedbackInset: ViewModifier {
+    let store: WorkoutStore
+    @Environment(\.scenePhase) private var scene
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .top, spacing: 0) {
+            if let feedback = store.quickSetFeedback {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Label(feedback.message, systemImage: feedback.outcome.symbol)
+                        .font(.subheadline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        store.quickSetFeedback = nil
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.footnote.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss set status")
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 6)
+                .background(.regularMaterial)
+                .task(id: scene == .active ? feedback.id : nil) {
+                    guard scene == .active, store.announcedQuickSetFeedbackID != feedback.id,
+                          store.quickSetFeedback?.id == feedback.id else { return }
+                    store.announcedQuickSetFeedbackID = feedback.id
+                    WorkoutAccessibility.announce(feedback.message)
+                }
+            }
         }
     }
 }

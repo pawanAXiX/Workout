@@ -546,3 +546,27 @@ private func sqlite(_ path:String, _ sql:String, payload:Data? = nil) throws -> 
     }
 }
 #endif
+
+@Test @MainActor func minimalProgramImportPersistsExerciseRelationships() throws {
+    var log = TrainingLog()
+    try log.reconcileExerciseCatalog()
+    let original = log.program
+    let source = try WorkoutFiles.decodeProgram(Data("""
+    {"name":"Imported plan","closedDays":[4,7],"steps":[
+      {"name":"Upper","exercises":[
+        {"name":"Flat Barbell Bench Press","sets":3,"low":6,"high":8,"category":"Compound","muscles":["Chest"]},
+        {"name":"Unique imported cable movement","sets":2,"low":10,"high":15,"category":"Isolation","muscles":["Back"]}
+      ]}
+    ]}
+    """.utf8))
+    let id = try log.importProgram(source, activate: true)
+    let database = try SQLiteWorkoutDatabase(path: ":memory:")
+    try database.write(rows(log), removing: [])
+    #expect(try database.foreignKeyViolations() == 0)
+    let restored = try database.read()
+    let imported = try JSONDecoder().decode(Program.self, from: #require(restored["program:\(id)"]?.payload))
+    #expect(imported.isValid)
+    #expect(imported.steps[0].exercises[0].exerciseID == original.steps[0].exercises[0].exerciseID)
+    #expect(imported.steps[0].exercises[1].exerciseID == log.program.steps[0].exercises[1].exerciseID)
+    #expect(imported.steps[0].exercises[0].id != original.steps[0].exercises[0].id)
+}

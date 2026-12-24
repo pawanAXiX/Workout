@@ -41,23 +41,33 @@ package enum WidgetBridge {
         return (try? data.write(to: url, options: .atomic)) != nil
     }
 
-    package static func enqueue(_ command: WorkoutCommand) {
-        guard let directory = dataDirectory, let data = try? JSONEncoder().encode(command) else { return }
-        let path = directory.appendingPathComponent("command-\(command.id.uuidString).json")
-        if (try? data.write(to: path, options: .atomic)) != nil {
-            NotificationCenter.default.post(name: Self.commandReady, object: nil)
-        }
+    @discardableResult
+    package static func enqueue(_ command: WorkoutCommand) -> Bool {
+        guard let path = commandPath(for: command.id), let data = try? JSONEncoder().encode(command),
+              (try? data.write(to: path, options: .atomic)) != nil else { return false }
+        NotificationCenter.default.post(name: Self.commandReady, object: nil)
+        return true
     }
 
-    package static func dequeue() -> [WorkoutCommand] {
+    package static func pendingCommands() -> [WorkoutCommand] {
         guard let directory = dataDirectory,
               let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
         else { return [] }
-        return files.filter { $0.lastPathComponent.hasPrefix("command-") }.compactMap { path in
-            defer { try? FileManager.default.removeItem(at: path) }
+        return files.filter { $0.lastPathComponent.hasPrefix("command-") && $0.pathExtension == "json" }.compactMap { path in
             guard let data = try? Data(contentsOf: path) else { return nil }
-            return try? JSONDecoder().decode(WorkoutCommand.self, from: data)
+            if let command = try? JSONDecoder().decode(WorkoutCommand.self, from: data),
+               commandPath(for: command.id)?.lastPathComponent == path.lastPathComponent { return command }
+            try? FileManager.default.removeItem(at: path)
+            return nil
         }.sorted { $0.created < $1.created }
+    }
+
+    package static func complete(_ command: WorkoutCommand) {
+        if let path = commandPath(for: command.id) { try? FileManager.default.removeItem(at: path) }
+    }
+
+    private static func commandPath(for id: UUID) -> URL? {
+        dataDirectory?.appendingPathComponent("command-\(id.uuidString).json")
     }
 }
 
@@ -78,6 +88,10 @@ package struct StartWorkoutIntent: AppIntent {
 }
 
 package struct QuickSetIntent: AppIntent {
+    private struct HandoffFailure: LocalizedError {
+        var errorDescription: String? { "Couldn’t send the set. Open My Workout to log it." }
+    }
+
     package static let title: LocalizedStringResource = "Log suggested set"
     package static let openAppWhenRun = true
     #if WORKOUT_TEST
@@ -86,19 +100,33 @@ package struct QuickSetIntent: AppIntent {
     @Parameter(title: "Workout") package var workout: String
     @Parameter(title: "Exercise") package var exercise: String
     @Parameter(title: "Set") package var setNumber: Int
+    @Parameter(title: "Suggested reps") package var suggestedReps: Int?
+    @Parameter(title: "Suggested weight") package var suggestedWeight: Double?
+    @Parameter(title: "Set revision") package var targetRevision: Date?
 
     package init() {}
     package init(snapshot: WorkoutSnapshot) {
         workout = snapshot.sessionID?.uuidString ?? ""
         exercise = snapshot.liftID ?? ""
         setNumber = snapshot.setNumber ?? 0
+        suggestedReps = snapshot.reps
+        suggestedWeight = snapshot.weight
+        targetRevision = snapshot.targetRevision
     }
 
+    @MainActor
     package func perform() async throws -> some IntentResult {
-        if let snapshot = WidgetBridge.snapshot(), snapshot.sessionID?.uuidString == workout,
-           snapshot.liftID == exercise, snapshot.setNumber == setNumber, snapshot.reps != nil {
-            WidgetBridge.enqueue(.init(action: .quickSet, snapshot: snapshot, weight: snapshot.weight))
+        let sessionID = UUID(uuidString: workout)
+        let current = WidgetBridge.snapshot()
+        // Older WidgetKit timelines carry only the target coordinates.
+        let matching = current.flatMap {
+            $0.sessionID == sessionID && $0.liftID == exercise && $0.setNumber == setNumber ? $0 : nil
         }
+        let command = WorkoutCommand(action: .quickSet, sessionID: sessionID, liftID: exercise,
+                                     expectedSet: setNumber, reps: suggestedReps ?? matching?.reps,
+                                     weight: suggestedReps == nil ? matching?.weight : suggestedWeight,
+                                     targetRevision: targetRevision)
+        guard WidgetBridge.enqueue(command) else { throw HandoffFailure() }
         return .result()
     }
 }

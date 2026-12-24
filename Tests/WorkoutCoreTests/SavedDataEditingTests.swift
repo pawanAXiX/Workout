@@ -188,6 +188,164 @@ private func dataAction(_ name: String, _ arguments: [String: Any]) throws -> Co
     #expect(json.contains(workout.sets[exercise.id]![64].id.uuidString))
 }
 
+@Test func workoutHistoryOffsetPagesAllEntriesAndHonorsFilters() throws {
+    var (log, workout, _) = try editableLog()
+    var entries: [WorkoutEntry] = []
+    for index in 0..<23 {
+        var entry = workout
+        entry.record.id = UUID()
+        entry.started = workout.started.addingTimeInterval(Double(index * 86_400))
+        entry.session.name = index == 22 ? "Filtered Workout" : "Workout \(index)"
+        entries.append(entry)
+    }
+    log.history = entries
+    func read(_ args: [String: Any]) throws -> [String: Any] {
+        let action = try dataAction("getWorkoutData", args)
+        return try #require(JSONSerialization.jsonObject(with: Data(try LocalCoachTools.read(action, from: log).utf8)) as? [String: Any])
+    }
+    let first = try read(["historyOffset": 0])
+    #expect(first["historyPageOnly"] as? Bool == true)
+    #expect(first["plans"] == nil && first["unfinishedSessions"] == nil)
+    #expect((first["latestSessions"] as? [[String: Any]])?.count == 10)
+    #expect(first["nextHistoryOffset"] as? Int == 10)
+    let second = try read(["historyOffset": 10])
+    #expect((second["latestSessions"] as? [[String: Any]])?.count == 10)
+    #expect(second["nextHistoryOffset"] as? Int == 20)
+    let third = try read(["historyOffset": 20])
+    #expect((third["latestSessions"] as? [[String: Any]])?.count == 3)
+    #expect(third["nextHistoryOffset"] is NSNull)
+    #expect((try read(["historyOffset": 23])["latestSessions"] as? [[String: Any]])?.isEmpty == true)
+    let filtered = try read(["historyOffset": 0, "workouts": ["Filtered Workout"]])
+    #expect((filtered["latestSessions"] as? [[String: Any]])?.count == 1)
+    #expect(filtered["nextHistoryOffset"] is NSNull)
+}
+
+@Test func workoutHistoryPageShrinksToFitAndKeepsContinuation() throws {
+    var (log, workout, exercise) = try editableLog()
+    var entries: [WorkoutEntry] = []
+    for index in 0..<10 {
+        var entry = workout
+        entry.record.id = UUID()
+        entry.started = workout.started.addingTimeInterval(Double(index * 86_400))
+        for liftIndex in 0..<20 {
+            var lift = exercise
+            lift.record.id = UUID()
+            lift.name = "Exercise \(liftIndex) " + String(repeating: "X", count: 220)
+            entry.session.exercises.append(lift)
+            entry.sets[lift.id] = (0..<60).map { _ in WorkingSet(reps: 8, weight: 40) }
+        }
+        entry.session.name = "Large \(index)"
+        entry.sets[exercise.id] = (0..<10).map { _ in WorkingSet(reps: 8, weight: 40) }
+        entries.append(entry)
+    }
+    log.history = entries
+    let action = try dataAction("getWorkoutData", ["historyOffset": 0])
+    let json = try LocalCoachTools.read(action, from: log)
+    #expect(json.utf8.count <= 85_000)
+    let body = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+    let page = try #require(body["latestSessions"] as? [[String: Any]])
+    #expect(page.count > 0 && page.count < 10)
+    #expect(body["nextHistoryOffset"] as? Int == page.count)
+}
+
+@Test func oversizedWorkoutExposesExerciseAndSetContinuations() throws {
+    var (log, workout, exercise) = try editableLog()
+    workout.session.exercises = []
+    workout.sets = [:]
+    for index in 0..<45 {
+        var lift = exercise
+        lift.record.id = UUID()
+        lift.name = "Movement \(index)"
+        workout.session.exercises.append(lift)
+        workout.sets[lift.id] = (0..<100).map { _ in WorkingSet(reps: 8, weight: 40) }
+    }
+    log.history = [workout]
+    func read(_ arguments: [String: Any]) throws -> [String: Any] {
+        let action = try dataAction("getWorkoutData", arguments)
+        let json = try LocalCoachTools.read(action, from: log)
+        #expect(json.utf8.count <= 85_000)
+        return try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+    }
+    let first = try read(["historyOffset": 0, "entryID": workout.id.uuidString])
+    let firstEntry = try #require((first["latestSessions"] as? [[String: Any]])?.first)
+    #expect(firstEntry["matchingExercises"] as? Int == 45)
+    #expect(firstEntry["nextExercisePosition"] is Int)
+    var seen: [String] = []
+    for index in 1...45 {
+        let page = try read(["entryID": workout.id.uuidString, "historyOffset": 0, "exercisePosition": index])
+        let entry = try #require((page["latestSessions"] as? [[String: Any]])?.first)
+        let lift = try #require((entry["exercises"] as? [[String: Any]])?.first)
+        seen.append(try #require(lift["name"] as? String))
+        #expect(lift["matchingSets"] as? Int == 100)
+        let next = try #require(lift["nextSetPosition"] as? Int)
+        let continuation = try read(["entryID": workout.id.uuidString, "historyOffset": 0, "exercisePosition": index, "position": next])
+        let nextEntry = try #require((continuation["latestSessions"] as? [[String: Any]])?.first)
+        let nextLift = try #require((nextEntry["exercises"] as? [[String: Any]])?.first)
+        #expect((lift["sets"] as? [[String: Any]])!.count + (nextLift["sets"] as? [[String: Any]])!.count == 100)
+    }
+    #expect(Set(seen).count == 45)
+}
+
+@Test func coachPagesPlansAndUnfinishedWorkoutsIndependently() throws {
+    var (log, workout, exercise) = try editableLog()
+    let programIndex = try #require(log.programs.firstIndex { $0.id == log.selectedProgramID })
+    var steps: [TrainingSession] = []
+    for index in 0..<31 {
+        var session = workout.session
+        session.record.id = UUID()
+        session.name = "Plan \(index)"
+        if index == 0 {
+            session.exercises = (0..<26).map { item in
+                var lift = exercise
+                lift.record.id = UUID()
+                lift.name = "Plan movement \(item)"
+                return lift
+            }
+        }
+        steps.append(session)
+    }
+    log.programs[programIndex].steps = steps
+    log.active = nil
+    log.suspendedWorkouts = (0..<25).map { index in
+        var entry = WorkoutEntry(programID: UUID(), step: 0, cycle: 0, started: workout.started.addingTimeInterval(Double(index)), session: workout.session)
+        entry.sets = workout.sets
+        return entry
+    }
+    func read(_ args: [String: Any]) throws -> [String: Any] {
+        let action = try dataAction("getWorkoutData", args)
+        let json = try LocalCoachTools.read(action, from: log)
+        #expect(json.utf8.count <= 85_000)
+        return try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+    }
+    let first = try read(["planOffset": 0])
+    let firstGroups = try #require(first["plans"] as? [[String: Any]])
+    let firstSteps = try #require(firstGroups.first?["workouts"] as? [[String: Any]])
+    #expect(first["matchingPlanWorkouts"] as? Int == 31)
+    #expect(firstSteps.count == 24)
+    #expect(first["nextPlanOffset"] as? Int == 24)
+    #expect(first["latestSessions"] == nil && first["unfinishedSessions"] == nil)
+    let second = try read(["planOffset": 24])
+    let secondGroups = try #require(second["plans"] as? [[String: Any]])
+    #expect((secondGroups.first?["workouts"] as? [[String: Any]])?.count == 7)
+    #expect(second["nextPlanOffset"] is NSNull)
+    let selected = try read(["planOffset": 0, "workouts": [steps[0].id.uuidString], "exercisePosition": 21])
+    let selectedGroups = try #require(selected["plans"] as? [[String: Any]])
+    let selectedStep = try #require((selectedGroups.first?["workouts"] as? [[String: Any]])?.first)
+    #expect((selectedStep["exercises"] as? [[String: Any]])?.first?["name"] as? String == "Plan movement 20")
+    #expect(selectedStep["nextExercisePosition"] as? Int == 22)
+
+    let unfinished = try read(["unfinishedOffset": 0])
+    #expect(unfinished["matchingUnfinishedSessions"] as? Int == 25)
+    #expect((unfinished["unfinishedSessions"] as? [[String: Any]])?.count == 20)
+    #expect(unfinished["nextUnfinishedOffset"] as? Int == 20)
+    #expect(unfinished["plans"] == nil && unfinished["latestSessions"] == nil)
+    let last = try read(["unfinishedOffset": 20])
+    #expect((last["unfinishedSessions"] as? [[String: Any]])?.count == 5)
+    #expect(last["nextUnfinishedOffset"] is NSNull)
+    #expect(throws: FileFormatError.self) { _ = try read(["unfinishedOffset": -1]) }
+    #expect(throws: FileFormatError.self) { _ = try read(["unfinishedOffset": 0, "planOffset": 0]) }
+}
+
 @Test func correctingRecordedMovementAndWarmupsRecalculatesMusclesAndRecords() throws {
     var (log, workout, exercise) = try editableLog()
     let rowID = try log.createLibraryExercise(name: "Actual Row", category: .compound, muscles: [.back])

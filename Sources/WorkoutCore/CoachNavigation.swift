@@ -42,10 +42,10 @@ package enum CoachNavigation {
         case "equipment", "equipment profiles", "equipment locations", "equipment settings": screen = .equipmentProfiles
         case "session equipment", "session substitutions": screen = .sessionEquipment
         case "superset", "supersets", "configure superset": screen = .superset
-        case "providers", "manage providers", "provider settings": screen = .providerManagement
+        case "providers", "manage providers", "provider settings", "ai coach provider": screen = .providerManagement
         case "muscle workload", "seven day workload", "7-day workload": return CoachAction(kind: .openScreen, day: day, screen: .insight, insight: .muscleWorkload)
-        case "profile", "my profile", "personal profile": screen = .profile
-        case "accounts", "accounts and sync", "connections", "connected accounts", "apple sync": screen = .connections
+        case "profile", "profile & settings", "profile and settings", "my profile", "personal profile": screen = .profile
+        case "accounts", "accounts & sync", "accounts and sync", "connections", "connected accounts", "apple sync": screen = .connections
         case "data and files", "data & files", "backups and exports": screen = .dataFiles
         case "manage programs", "program manager", "programs": screen = .programManager
         case "manage saved data", "saved data", "data manager": screen = .savedData
@@ -57,9 +57,9 @@ package enum CoachNavigation {
         case "training preferences", "training profile": screen = .trainingPreferences
         case "nutrition", "nutrition log", "calories", "calorie log", "food log", "my nutrition": screen = .nutrition
         case "add calories", "add food", "log calories", "new food entry": screen = .addNutrition
-        case "calorie target", "nutrition settings": screen = .calorieTarget
+        case "calorie target", "nutrition settings", "nutrition preferences": screen = .calorieTarget
         case "measurements", "body measurements", "body metrics": screen = .measurements
-        case "body trends", "measurement history": screen = .bodyTrends
+        case "body trends", "measurement history", "measurement trends": screen = .bodyTrends
         case "workout", "active workout", "workout logger": screen = .workout
         case "return to training", "training gap": screen = .returnToTraining
         case "finish workout", "recovery check-in": screen = .finishWorkout
@@ -85,7 +85,7 @@ package enum CoachNavigation {
         case "coach model", "model picker", "choose model": screen = .coachModelPicker
         case "file formats": screen = .fileFormats
         case "recommended reps", "rep targets": screen = .recommendedReps
-        case "workout videos", "video settings", "sync workout video": screen = .workoutVideos
+        case "workout videos", "video guides", "video guide settings", "video settings", "sync workout video": screen = .workoutVideos
         default: return nil
         }
         return CoachAction(kind: .openScreen, day: day, screen: screen)

@@ -23,7 +23,7 @@ class IPhoneLoopTests(unittest.TestCase):
     def test_current_tokens_have_required_opaque_text_pairs(self):
         report = hints.inspect(ROOT)
         self.assertTrue(report['contrastPassed'])
-        self.assertEqual(len(report['opaqueTextTokenPairs']), 18)
+        self.assertEqual(len(report['opaqueTextTokenPairs']), 60)
         self.assertFalse(report['hintsAreFailures'])
         self.assertTrue(any(hint['kind'] == 'hard-coded-user-text' for hint in report['sourceHints']))
 

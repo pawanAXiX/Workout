@@ -62,22 +62,19 @@ package enum InsightsCalculator {
     }
 
     package static func exerciseProgress(_ sessions: [WorkoutEntry], exerciseName: String, exerciseID: UUID? = nil) -> [ProgressPoint] {
-        let entries = sessions.filter { !$0.record.isDeleted && !$0.session.isRest && !$0.isDeload && $0.completed != nil }
-        var keys: Set<String> = [Exercise.key(exerciseName)]
-        let identity = exerciseID ?? entries.flatMap { $0.session.exercises }.first { $0.matchesIdentity(exerciseName) }?.exerciseID
-        var expanded = true
-        while expanded {
-            let count = keys.count
-            for lift in entries.flatMap({ $0.session.exercises }) where !lift.keys.isDisjoint(with: keys) {
-                keys.formUnion(lift.keys)
-            }
-            expanded = keys.count != count
+        let entries = sessions.filter { !$0.record.isDeleted && !$0.session.record.isDeleted && !$0.session.isRest && !$0.isDeload && $0.completed != nil }
+        let identity: UUID
+        if let exerciseID {
+            identity = exerciseID
+        } else {
+            let ids = Set(entries.flatMap { $0.session.exercises }.filter {
+                !$0.record.isDeleted && $0.matchesIdentity(exerciseName)
+            }.map(\.exerciseID))
+            guard ids.count == 1, let only = ids.first else { return [] }
+            identity = only
         }
         return entries.sorted { $0.started < $1.started }.compactMap { entry in
-            let lifts = entry.session.exercises.filter { lift in
-                if let identity { return lift.exerciseID == identity }
-                return !lift.keys.isDisjoint(with: keys)
-            }
+            let lifts = entry.session.exercises.filter { !$0.record.isDeleted && $0.exerciseID == identity }
             let sets = lifts.flatMap { entry.workingSets(for: $0) }.filter { $0.estimatedMax != nil }
             guard let best = sets.compactMap(\.estimatedMax).max(),
                   let top = sets.max(by: {
@@ -89,11 +86,20 @@ package enum InsightsCalculator {
     }
 
     package static func liftNames(_ sessions: [WorkoutEntry], definitions: [ExerciseDefinition] = []) -> [String] {
+        liftOptions(sessions, definitions: definitions).map(\.name)
+    }
+
+    package struct LiftOption: Sendable, Identifiable {
+        package let id: UUID
+        package let name: String
+    }
+
+    package static func liftOptions(_ sessions: [WorkoutEntry], definitions: [ExerciseDefinition] = []) -> [LiftOption] {
         var seen: Set<UUID> = []
         let names = Dictionary(uniqueKeysWithValues: definitions.map { ($0.id, $0.name) })
-        return sessions.filter { !$0.record.isDeleted }.sorted { $0.started > $1.started }.flatMap { entry in
-            entry.session.exercises.filter { !entry.workingSets(for: $0).isEmpty }
-        }.filter { seen.insert($0.exerciseID).inserted }.map { names[$0.exerciseID] ?? $0.name }
+        return sessions.filter { !$0.record.isDeleted && !$0.session.record.isDeleted && !$0.isDeload && !$0.session.isRest && $0.completed != nil }.sorted { $0.started > $1.started }.flatMap { entry in
+            entry.session.exercises.filter { !$0.record.isDeleted && !entry.workingSets(for: $0).isEmpty }
+        }.filter { seen.insert($0.exerciseID).inserted }.map { LiftOption(id: $0.exerciseID, name: names[$0.exerciseID] ?? $0.name) }
     }
 
     package static func projectedWeeklySessions(_ log: TrainingLog, from date: Date, calendar: Calendar = .current) -> Int {

@@ -24,7 +24,7 @@ struct FileFormatsView: View {
                 Text(format.restores).font(.subheadline)
             }
             Section("Rules") { Text(format.rules).font(.subheadline) }
-            if let failure { Text(failure).foregroundStyle(.red) }
+            if let failure { WorkoutIssue(message: failure) }
             Section("Fields") {
                 ForEach(fields) { field in
                     VStack(alignment: .leading, spacing: 4) {
@@ -46,6 +46,7 @@ struct FileFormatsView: View {
                     .font(.caption.monospaced()).textSelection(.enabled)
             }
         }
+        .workoutFormSurface()
         .navigationTitle("File formats")
         .task(id: format) {
             copied = false

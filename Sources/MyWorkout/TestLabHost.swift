@@ -6,6 +6,7 @@ struct TestLabHost: ViewModifier {
     let store: WorkoutStore
     @State private var lab = TestLabState.shared
     @Environment(\.dynamicTypeSize) private var systemTextSize
+    @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         Group {
@@ -15,6 +16,7 @@ struct TestLabHost: ViewModifier {
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
                 Text("TEST DATA").font(.caption.bold())
+                if lab.historySampling { Text("Sampling history").font(.caption).accessibilityAddTraits(.updatesFrequently) }
                 Spacer(minLength: 8)
                 Button("Test Lab", systemImage: "wrench.and.screwdriver") { lab.showLab = true }
                     .buttonStyle(OutlineAction())
@@ -25,6 +27,9 @@ struct TestLabHost: ViewModifier {
             NavigationStack { TestLabView(store: store, lab: lab) }
         }
         .preferredColorScheme(lab.appearance == .system ? nil : (lab.appearance == .dark ? .dark : .light))
+        .onChange(of: scenePhase) { _, phase in if phase != .active { lab.stopHistorySampling() } }
+        .onChange(of: lab.showLab) { _, shown in if shown { lab.stopHistorySampling() } }
+        .onChange(of: lab.screen) { _, screen in if screen != .history { lab.stopHistorySampling() } }
         .environment(\.dynamicTypeSize, lab.textSize == .standard ? systemTextSize : (lab.textSize == .largest ? .accessibility5 : .accessibility2))
         .environment(\.layoutDirection, lab.textPreview == .rightToLeft ? .rightToLeft : .leftToRight)
         .environment(\.locale, Locale(identifier: lab.textPreview == .rightToLeft ? "ar" : Locale.current.identifier))
@@ -41,7 +46,7 @@ struct TestLabHost: ViewModifier {
         NavigationStack {
             Page {
                 Text("Test Lab state component preview").font(.headline).accessibilityAddTraits(.isHeader)
-                Text("Harness only · \(lab.screen.title)").foregroundStyle(.secondary)
+                Text("Preview only · \(lab.screen.title)").foregroundStyle(.secondary)
                 switch lab.statePreview {
                 case .loading: ProgressView("Loading sample content…")
                 case .empty: ContentUnavailableView("No sample entries", systemImage: "tray", description: Text("Load the fresh sample to check actual empty product screens."))

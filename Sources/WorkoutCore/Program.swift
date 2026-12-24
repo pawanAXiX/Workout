@@ -38,16 +38,22 @@ package struct Exercise: Codable, Identifiable, Sendable {
     package var recommendedReps: Int?
     package var note: String?
     package var automaticRest: Bool?
+    /// A placement-specific machine stack uses 5 kg steps; older records default to 2.5 kg.
+    package var machineWeightIncrement: Bool?
     package var supersetID: UUID?
     package var setDefaults: WorkoutSetDefaults?
+    package var suggestionReps: Int?
+    package var suggestionWeightKg: Double?
+    package var aiSuggestion: AISetSuggestion?
 
     package var id: String { record.id.uuidString }
     package var hasValidPrescription: Bool {
         (1...30).contains(sets) && (1...999).contains(low) && (low...999).contains(high)
-            && (note?.count ?? 0) <= 2000 && (15...900).contains(restSeconds) && (recommendedReps.map { (1...999).contains($0) } ?? true) && setDefaults?.isValid != false
+            && (note?.count ?? 0) <= 2000 && (15...900).contains(restSeconds) && (recommendedReps.map { (1...999).contains($0) } ?? true) && setDefaults?.isValid != false && (suggestionReps.map { (1...999).contains($0) } ?? true) && (suggestionWeightKg.map { $0.isFinite && (0...10_000).contains($0) } ?? true) && aiSuggestion?.isValid != false
     }
 
     package var target: String { "\(sets) × \(low)–\(high)\(perLeg ? " each leg" : "")" }
+    package var weightIncrementKg: Double { machineWeightIncrement == true ? 5 : 2.5 }
     package var keys: Set<String> { aliases.union([Self.key(name)]) }
 
     package static func key(_ name: String) -> String {
@@ -73,9 +79,15 @@ package struct Exercise: Codable, Identifiable, Sendable {
         result.automaticRest = option.automaticRest
         result.name = option.name
         result.definitionID = option.exerciseID
-        if Exercise.key(name) != Exercise.key(option.name) {
+        if exerciseID != option.exerciseID || Exercise.key(name) != Exercise.key(option.name) {
+            result.machineWeightIncrement = option.machineWeightIncrement
+            result.suggestionReps = option.suggestionReps
+            result.suggestionWeightKg = option.suggestionWeightKg
             result.setDefaults = option.setDefaults
             result.recommendedReps = option.recommendedReps
+        }
+        if exerciseID != option.exerciseID || Exercise.key(name) != Exercise.key(option.name) {
+            result.aiSuggestion = nil
         }
         let usedDefaultRest = restSeconds == category.restSeconds
         result.category = option.category
@@ -170,11 +182,20 @@ package struct Program: Codable, Identifiable, Sendable {
         copy.name = name
         copy.isBuiltIn = false
         copy.isLocked = false
+        copy.planRevision = nil
         for index in copy.steps.indices {
             copy.steps[index].record = Record()
             copy.steps[index].templateRecord = Record()
+            var supersets: [UUID: UUID] = [:]
             for lift in copy.steps[index].exercises.indices {
                 copy.steps[index].exercises[lift].record = Record()
+                // Predictions belong to the original program, placement and workout.
+                copy.steps[index].exercises[lift].aiSuggestion = nil
+                if let group = copy.steps[index].exercises[lift].supersetID {
+                    let newGroup = supersets[group] ?? UUID()
+                    supersets[group] = newGroup
+                    copy.steps[index].exercises[lift].supersetID = newGroup
+                }
             }
         }
         return copy

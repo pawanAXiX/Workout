@@ -22,13 +22,19 @@ package enum CoachStrengthMetric: String, Codable, CaseIterable, Sendable {
 
 package enum CoachInsights {
     package static func selectedLift(_ name: String?, log: TrainingLog) throws -> String? {
-        let names = InsightsCalculator.liftNames(log.visibleHistory, definitions: log.exerciseDefinitions ?? [])
-        guard let selector = name else { return names.first }
-        let name = log.definition(matching: selector)?.name ?? selector
-        guard let match = names.first(where: { Exercise.key($0) == Exercise.key(name) }) else {
-            throw FileFormatError.message("Choose an exercise with logged sets.")
+        try selectedOption(name, log: log)?.name
+    }
+
+    package static func selectedOption(_ selector: String?, log: TrainingLog) throws -> InsightsCalculator.LiftOption? {
+        let options = InsightsCalculator.liftOptions(log.visibleHistory, definitions: log.exerciseDefinitions ?? [])
+        guard let selector else { return options.first }
+        let identity = UUID(uuidString: selector) ?? log.definition(matching: selector)?.id
+        let matches = options.filter { option in
+            if let identity { return option.id == identity }
+            return Exercise.key(option.name) == Exercise.key(selector)
         }
-        return match
+        guard matches.count == 1 else { throw FileFormatError.message("Choose one exercise with logged sets.") }
+        return matches.first
     }
 
     static func read(_ action: CoachAction, log: TrainingLog, now: Date = .now,
@@ -91,11 +97,14 @@ package enum CoachInsights {
                     result["projectedWorkoutsNextSevenDays"] = .number(Double(InsightsCalculator.projectedWeeklySessions(log, from: now, calendar: calendar)))
                 }
             case .liftProgress:
-                let name = try selectedLift(action.exercise, log: log)
-                if let name { result["exercise"] = .string(name) }
+                let lift = try selectedOption(action.exercise, log: log)
+                if let lift {
+                    result["exercise"] = .string(lift.name)
+                    result["exerciseID"] = .string(lift.id.uuidString)
+                }
                 let metric = action.strengthMetric ?? .estimatedMax
                 result["metric"] = .string(metric.rawValue)
-                let points = name.map { InsightsCalculator.exerciseProgress(entries, exerciseName: $0, exerciseID: log.definition(matching: $0)?.id) } ?? []
+                let points = lift.map { InsightsCalculator.exerciseProgress(entries, exerciseName: $0.name, exerciseID: $0.id) } ?? []
                 result["points"] = .array(points.suffix(60).map {
                     .object(["day": .string(day($0.date)), "workoutID": .string($0.id.uuidString),
                              "kg": .number(metric == .topWeight ? $0.topWeight : $0.estimatedMax)])
@@ -103,9 +112,9 @@ package enum CoachInsights {
             case .personalRecords:
                 var scoped = log
                 scoped.history = entries
-                let key = action.exercise.map { Exercise.key(log.definition(matching: $0)?.name ?? $0) }
-                result["records"] = .array(scoped.records().filter { key == nil || Exercise.key($0.exercise) == key }.prefix(60).map {
-                    .object(["exercise": .string($0.exercise), "day": .string(day($0.date)),
+                let key = try action.exercise.flatMap { try selectedOption($0, log: log)?.id }
+                result["records"] = .array(scoped.records().filter { key == nil || $0.exerciseID == key }.prefix(60).map {
+                    .object(["exerciseID": .string($0.exerciseID.uuidString), "exercise": .string($0.exercise), "day": .string(day($0.date)),
                              "estimatedMaxKg": .number($0.estimatedMax), "reps": .number(Double($0.set.reps)),
                              "weightKg": $0.set.weight.map(ContextValue.number) ?? .null])
                 })

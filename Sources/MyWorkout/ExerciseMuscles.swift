@@ -51,13 +51,14 @@ struct MusclePicker: View {
                     ))
                 }
             }
+            .workoutFormSurface()
             .navigationTitle("Muscles trained")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         if store.update({ $0.setMuscles(Muscle.allCases.filter { chosen.contains($0) },
-                                                       exerciseID: exercise.id, sessionID: sessionID) }) {
+                                                       exerciseID: exercise.id, sessionID: sessionID, definitionID: exercise.exerciseID) }) {
                             dismiss()
                         }
                     }.disabled(chosen.isEmpty)

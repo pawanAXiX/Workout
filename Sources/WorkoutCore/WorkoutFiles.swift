@@ -10,6 +10,122 @@ package struct CSVImportPreview: Sendable {
 }
 
 package enum WorkoutFiles {
+    package static let maximumImportBytes = 50_000_000
+
+    package static func readImportFile(_ url: URL) throws -> Data {
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values.isRegularFile != false else {
+            throw FileFormatError.message("Choose a file, not a folder.")
+        }
+        if let size = values.fileSize, size > maximumImportBytes {
+            throw FileFormatError.message("Choose a file no larger than 50 MB.")
+        }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var data = Data()
+        while let chunk = try handle.read(upToCount: min(1_048_576, maximumImportBytes + 1 - data.count)),
+              !chunk.isEmpty {
+            data.append(chunk)
+            guard data.count <= maximumImportBytes else {
+                throw FileFormatError.message("Choose a file no larger than 50 MB.")
+            }
+        }
+        return data
+    }
+
+    package static func decodeProgram(_ data: Data) throws -> Program {
+        guard data.count <= maximumImportBytes else {
+            throw FileFormatError.message("Choose a file no larger than 50 MB.")
+        }
+        // A program is a new plan, not a backup of the database. A single
+        // program object is required; generated identity and presentation
+        // metadata may be omitted when authoring a plan outside the app.
+        let root: Any
+        do { root = try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) }
+        catch { throw FileFormatError.message("This file is not valid JSON. Choose an actual program JSON file, not a web page or download link.") }
+        let object: Any
+        if let wrapped = root as? String {
+            // Some share/download flows save the JSON document as a JSON string.
+            // Unwrap exactly one layer, then enforce the same strict schema.
+            guard let decoded = try? JSONSerialization.jsonObject(with: Data(wrapped.utf8), options: .fragmentsAllowed) else {
+                throw FileFormatError.message("Expected a program JSON object, but this file contains a text value.")
+            }
+            object = decoded
+        } else { object = root }
+        guard var plan = object as? [String: Any] else {
+            if object is [Any] {
+                throw FileFormatError.message("Expected one program JSON object, but this file contains an array. Workout history JSON cannot be imported as a program.")
+            }
+            throw FileFormatError.message("Expected one program JSON object at the root of the file.")
+        }
+        if plan["programs"] != nil || plan["history"] != nil {
+            throw FileFormatError.message("This is a full backup, not a program file. Use Restore full backup if you intend to replace your saved data.")
+        }
+        func record() -> [String: Any] {
+            ["id": UUID().uuidString, "updatedAt": Date().timeIntervalSinceReferenceDate, "isDeleted": false]
+        }
+        func defaults(_ values: [String: Any], in object: inout [String: Any]) {
+            for (key, value) in values where object[key] == nil { object[key] = value }
+        }
+        defaults(["record": record(), "closedDays": [7], "skipRestAfterClosedDay": true,
+                  "deloadEveryWeeks": 7, "isBuiltIn": false], in: &plan)
+        if var steps = plan["steps"] as? [[String: Any]] {
+            for index in steps.indices {
+                let rest = steps[index]["isRest"] as? Bool == true
+                defaults(["record": record(), "templateRecord": record(), "focus": "",
+                          "symbol": rest ? "moon.zzz" : "dumbbell", "isRest": false,
+                          "variant": Variant.standard.rawValue], in: &steps[index])
+                if var lifts = steps[index]["exercises"] as? [[String: Any]] {
+                    for lift in lifts.indices {
+                        let category = (lifts[lift]["category"] as? String).flatMap(ExerciseCategory.init(rawValue:))
+                        defaults(["record": record(), "perLeg": false, "aliases": [String]()], in: &lifts[lift])
+                        if let category {
+                            defaults(["restSeconds": category.restSeconds], in: &lifts[lift])
+                        }
+                    }
+                    steps[index]["exercises"] = lifts
+                }
+            }
+            plan["steps"] = steps
+        }
+        let program: Program = try decodeJSON(JSONSerialization.data(withJSONObject: plan), label: "program")
+        guard program.isValid, !program.record.isDeleted else {
+            throw FileFormatError.message("This program has an invalid name, schedule, exercise prescription or record ID.")
+        }
+        return program
+    }
+
+    package static func decodeBackup(_ data: Data) throws -> TrainingLog {
+        let backup: TrainingLog = try decodeJSON(data, label: "full backup")
+        guard backup.isValid else {
+            throw FileFormatError.message("This backup is invalid or requires a newer version.")
+        }
+        return backup
+    }
+
+    private static func decodeJSON<T: Decodable>(_ data: Data, label: String) throws -> T {
+        guard data.count <= maximumImportBytes else {
+            throw FileFormatError.message("Choose a file no larger than 50 MB.")
+        }
+        do { return try JSONDecoder().decode(T.self, from: data) }
+        catch let error as DecodingError {
+            let context: DecodingError.Context
+            let detail: String
+            switch error {
+            case let .keyNotFound(key, value): context = value; detail = "Missing field \(key.stringValue)."
+            case let .typeMismatch(type, value): context = value; detail = "Incorrect field type (expected \(type)). \(value.debugDescription)"
+            case let .valueNotFound(_, value): context = value; detail = "Missing value."
+            case let .dataCorrupted(value): context = value; detail = "Invalid JSON or field value."
+            @unknown default: throw FileFormatError.message("Choose a valid \(label) JSON file.")
+            }
+            let path = context.codingPath.reduce("") { path, key in
+                if let index = key.intValue { return path + "[\(index)]" }
+                return path.isEmpty ? key.stringValue : path + "." + key.stringValue
+            }
+            throw FileFormatError.message("Choose a valid \(label) JSON file. \(detail) Location: \(path.isEmpty ? "file root" : path).")
+        }
+    }
+
     package static let columns = ["Date", "Session", "Exercise", "Set", "Reps", "Weight kg", "RIR",
                                   "Warm-up", "Good form", "Deload", "Prescribed sets", "Rep min", "Rep max"]
 
@@ -26,7 +142,7 @@ package enum WorkoutFiles {
                 for (index, set) in entry.visibleSets(for: lift).enumerated() {
                     rows.append([DayKey.string(from: entry.started), entry.session.name, lift.name, String(index + 1),
                                  String(set.reps), set.weight.map { String($0) } ?? "",
-                                 set.rir.map { $0 == 3 ? "3+" : String($0) } ?? "",
+                                 set.reportedRIR.map { $0 == 3 ? "3+" : String($0) } ?? "",
                                  String(set.isWarmup), String(set.goodForm), String(entry.isDeload),
                                  String(lift.sets), String(lift.low), String(lift.high), String(lift.isExtra == true)])
                 }
@@ -60,7 +176,7 @@ package enum WorkoutFiles {
             case .afterQuote:
                 if char == "\"" { field.append(char); mode = .quoted }
                 else if char == "," { row.append(field); field = ""; mode = .field }
-                else if char == "\r" || char == "\n" {
+                else if char == "\r" || char == "\n" || char == "\r\n" {
                     row.append(field); rows.append(row); row = []; field = ""; mode = .field
                     previousCR = char == "\r"
                 } else { throw FileFormatError.message("Unexpected text after a quoted field.") }
@@ -69,7 +185,7 @@ package enum WorkoutFiles {
                     guard field.isEmpty else { throw FileFormatError.message("Quote inside an unquoted field.") }
                     mode = .quoted
                 } else if char == "," { row.append(field); field = "" }
-                else if char == "\r" || char == "\n" {
+                else if char == "\r" || char == "\n" || char == "\r\n" {
                     row.append(field); rows.append(row); row = []; field = ""
                     previousCR = char == "\r"
                 } else { field.append(char) }
@@ -83,7 +199,7 @@ package enum WorkoutFiles {
     package static func previewHistoryCSV(_ data: Data, into log: TrainingLog,
                                           calendar: Calendar = .current) -> CSVImportPreview {
         var result = CSVImportPreview(entries: [], duplicates: 0, warnings: [], errors: [])
-        guard data.count <= 50_000_000, let text = String(data: data, encoding: .utf8) else {
+        guard data.count <= maximumImportBytes, let text = String(data: data, encoding: .utf8) else {
             result.errors = ["Choose a UTF-8 CSV file smaller than 50 MB."]; return result
         }
         let rows: [[String]]
@@ -115,27 +231,28 @@ package enum WorkoutFiles {
             guard row.count == header.count else { fail("The number of fields does not match the header."); continue }
             let date = DayKey.date(from: row[0], calendar: calendar) ?? ISO8601DateFormatter().date(from: row[0])
             guard let date else { fail("Invalid date."); continue }
-            guard !row[1].isEmpty, !row[2].isEmpty,
+            guard !row[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !Exercise.slug(row[2]).isEmpty,
                   let setIndex = Int(row[3]), setIndex > 0,
-                  let reps = Int(row[4]), (0...200).contains(reps),
+                  let reps = Int(row[4]), (0...999).contains(reps),
                   let prescribed = Int(row[10]), (1...30).contains(prescribed),
                   let low = Int(row[11]), let high = Int(row[12]), (1...999).contains(low), (low...999).contains(high)
             else { fail("Invalid session, exercise, set number, reps, or prescription."); continue }
             let weight = Double(row[5])
-            guard row[5].isEmpty || weight.map({ $0.isFinite && (0...1000).contains($0) }) == true else {
-                fail("Weight must be empty or between 0 and 1000 kg."); continue
+            guard row[5].isEmpty || weight.map({ $0.isFinite && (0...10_000).contains($0) }) == true else {
+                fail("Weight must be empty or between 0 and 10000 kg."); continue
             }
             let rir = row[6] == "3+" ? 3 : Int(row[6])
             guard row[6].isEmpty || rir.map({ (0...3).contains($0) }) == true else { fail("RIR must be empty or 0–3."); continue }
             guard let warmup = Bool(row[7]), let form = Bool(row[8]), let deload = Bool(row[9]),
                   extraIndex.map({ Bool(row[$0]) != nil }) ?? true else { fail("Flags must be true or false."); continue }
-            var lift = log.availableExercises.first { Exercise.key($0.name) == Exercise.key(row[2]) }
-                ?? Exercise(row[2], prescribed, low, high)
-            lift.record = Record()
-            lift.name = row[2]
-            lift.sets = prescribed
-            lift.low = low
-            lift.high = high
+            let definition = log.definition(matching: row[2])
+            let source = log.availableExercises.first { candidate in
+                definition.map { $0.id == candidate.exerciseID } ?? (candidate.slug == Exercise.slug(row[2]))
+            }
+            var lift = Exercise(row[2], prescribed, low, high,
+                                compound: (definition?.category ?? source?.category) == .compound,
+                                perLeg: source?.perLeg ?? false, muscles: definition?.muscles ?? source?.muscles ?? [])
+            lift.definitionID = definition?.id ?? source?.exerciseID
             lift.isExtra = extraIndex.flatMap { Bool(row[$0]) }
             lift.isOptional = lift.isExtra == true ? true : nil
             parsed.append(Row(date: date, day: DayKey.string(from: date, calendar: calendar), title: row[1], name: row[2],
@@ -155,23 +272,23 @@ package enum WorkoutFiles {
                 result.errors.append("\(day): Day already has a workout or conflicting rows."); continue
             }
             let existing = log.visibleHistory.filter { !$0.session.isRest && DayKey.string(from: $0.started, calendar: calendar) == day }
-            func fingerprint(_ name: String, _ index: Int, _ set: WorkingSet) -> String {
-                "\(Exercise.key(name))|\(index)|\(set.reps)|\(set.weight.map { String($0) } ?? "")"
+            func fingerprint(_ lift: Exercise, _ index: Int, _ set: WorkingSet) -> String {
+                "\(lift.exerciseID)|\(index)|\(set.reps)|\(set.weight.map { String($0) } ?? "")|\(set.reportedRIR.map(String.init) ?? "")|\(set.isWarmup)|\(set.goodForm)"
             }
             var seen = Set(existing.flatMap { entry in entry.session.exercises.flatMap { lift in
-                entry.visibleSets(for: lift).enumerated().map { fingerprint(lift.name, $0.offset + 1, $0.element) }
+                entry.visibleSets(for: lift).enumerated().map { fingerprint(lift, $0.offset + 1, $0.element) }
             } })
             var additions: [Row] = []
             var indexed: [String: String] = [:]
             for item in daily {
-                let indexKey = Exercise.key(item.name) + "|" + String(item.index)
-                let contents = fingerprint(item.name, item.index, item.set)
+                let indexKey = item.prescription.exerciseID.uuidString + "|" + String(item.index)
+                let contents = fingerprint(item.prescription, item.index, item.set)
                 if let prior = indexed[indexKey], prior != contents {
                     result.errors.append("\(day): An exercise has conflicting data for set \(item.index).")
                     continue
                 }
                 indexed[indexKey] = contents
-                if seen.insert(fingerprint(item.name, item.index, item.set)).inserted { additions.append(item) }
+                if seen.insert(contents).inserted { additions.append(item) }
                 else { result.duplicates += 1 }
             }
             if !existing.isEmpty && !additions.isEmpty {
@@ -181,9 +298,14 @@ package enum WorkoutFiles {
             let step = log.program.steps.firstIndex { $0.name.caseInsensitiveCompare(first.title) == .orderedSame } ?? 0
             var session = TrainingSession(id: 3, name: first.title, focus: "Imported workout", exercises: [], isRest: false)
             var sets: [String: [WorkingSet]] = [:]
-            for name in additions.map(\.name).filterUnique() {
-                let group = additions.filter { $0.name == name }.sorted { $0.index < $1.index }
+            for id in additions.map({ $0.prescription.exerciseID }).filterUnique() {
+                let group = additions.filter { $0.prescription.exerciseID == id }.sorted { $0.index < $1.index }
                 guard let exercise = group.first?.prescription else { continue }
+                guard group.allSatisfy({ $0.prescription.sets == exercise.sets && $0.prescription.low == exercise.low
+                    && $0.prescription.high == exercise.high && $0.prescription.isExtra == exercise.isExtra }) else {
+                    result.errors.append("\(day): Conflicting prescriptions for \(exercise.name).")
+                    continue
+                }
                 session.exercises.append(exercise)
                 sets[exercise.id] = group.map(\.set)
             }
@@ -211,12 +333,55 @@ extension Array where Element: Hashable {
 }
 
 extension TrainingLog {
+    /// Import as a new program without modifying the existing catalog or history on failure.
+    @discardableResult
+    package mutating func importProgram(_ source: Program, activate: Bool = false) throws -> UUID {
+        guard source.isValid, !source.record.isDeleted else {
+            throw FileFormatError.message("This program is invalid.")
+        }
+        var draft = self
+        try draft.reconcileExerciseCatalog()
+        var namesByID: [UUID: String] = [:]
+        for lift in source.steps.flatMap(\.exercises) {
+            if let id = lift.definitionID {
+                if let definition = draft.definition(id: id) {
+                    guard definition.slug == lift.slug || definition.previousSlugs.contains(lift.slug) else {
+                        throw FileFormatError.message("The exercise ID for \(lift.name) belongs to \(definition.name). Correct the program before importing.")
+                    }
+                } else {
+                    guard namesByID[id] == nil || namesByID[id] == lift.slug else {
+                        throw FileFormatError.message("Different exercises share the same ID in this program.")
+                    }
+                    namesByID[id] = lift.slug
+                }
+            }
+        }
+        let program = source.copy(named: source.name)
+        draft.saveProgram(program)
+        if activate { draft.switchProgram(to: program.id) }
+        try draft.reconcileExerciseCatalog()
+        guard draft.isValid, draft.programs.contains(where: { $0.id == program.id }) else {
+            throw FileFormatError.message("The program could not be added without conflicting with existing workout data.")
+        }
+        self = draft
+        return program.id
+    }
+
     @discardableResult
     package mutating func importHistoryCSV(_ data: Data) -> CSVImportPreview {
-        let preview = WorkoutFiles.previewHistoryCSV(data, into: self)
+        var preview = WorkoutFiles.previewHistoryCSV(data, into: self)
         guard preview.errors.isEmpty else { return preview }
-        history.append(contentsOf: preview.entries)
-        history.sort { $0.started < $1.started }
+        var draft = self
+        draft.history.append(contentsOf: preview.entries)
+        draft.history.sort { $0.started < $1.started }
+        do {
+            try draft.reconcileExerciseCatalog()
+            guard draft.isValid else { throw FileFormatError.message("The imported history conflicts with existing workout data.") }
+            self = draft
+        } catch {
+            preview.entries = []
+            preview.errors = [error.localizedDescription]
+        }
         return preview
     }
 }

@@ -218,3 +218,16 @@ private func object(_ text: String) throws -> [String: Any] {
     try LocalCoachTools.read(.init(kind: .getAppState, position: 0), from: TrainingLog())
   }
 }
+
+@Test func coachLibraryDiscoveryFindsEquipmentAndMuscleMatches() throws {
+  var log = TrainingLog()
+  try log.createLibraryExercise(name: "Dumbbell Test Press", category: .compound, muscles: [.chest])
+  for query in ["Dumbbells", "Chest"] {
+    let action = CoachAction(kind: .getAppState, label: query)
+    let json = try object(LocalCoachTools.read(action, from: log))
+    let rows = try #require(json["exerciseLibrary"] as? [[String: Any]])
+    #expect(rows.contains {
+      $0["name"] as? String == "Dumbbell Test Press" && $0["equipment"] as? String == "Dumbbells"
+    })
+  }
+}

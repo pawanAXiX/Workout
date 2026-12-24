@@ -141,7 +141,7 @@ package enum LocalCoachTools {
         case "nutrientUnit": return .init(type: "string", allowed: ["g", "mg", "mcg"])
         case "nutritionMode": return .init(type: "string", allowed: NutritionMode.allCases.map(\.rawValue))
         case "category": return .init(type: "string", allowed: ExerciseCategory.allCases.map(\.rawValue))
-        case "rir", "reps", "recommendedReps", "energy", "soreness", "seconds", "position", "warmupNumber", "deloadEveryWeeks", "sets", "low", "high", "restSeconds": return .init(type: "integer")
+        case "rir", "reps", "recommendedReps", "energy", "soreness", "seconds", "position", "historyOffset", "planOffset", "unfinishedOffset", "exercisePosition", "warmupNumber", "deloadEveryWeeks", "sets", "low", "high", "restSeconds": return .init(type: "integer")
         case "warmupBaseKg", "weightKg", "heightCm", "waistCm", "bodyFatPercent", "kcal", "proteinG", "carbsG", "fatG": return .init(type: "number")
         case "warmup", "goodForm", "permanent", "restart", "startAfterGap", "fromFirst", "skipRestAfterClosedDay", "restStep", "perLeg", "enabled", "clearDevice", "workoutSharing", "programSharing", "nutritionSharing", "measurementSharing", "deriveCalories", "customReplacement", "bodyweight", "useSetDefaults", "showAllModels", "activateProgram": return .init(type: "boolean")
         case "videoScope": return .init(type: "string", allowed: ["missing", "all"])
@@ -229,6 +229,7 @@ package enum LocalCoachTools {
         case .finishWorkout: return (["energy", "soreness"], [])
         case .addExercise: return (["exercise", "permanent"] + prescription, ["exercise"])
         case .addCustomExercise: return (["name", "permanent"] + prescription, ["name", "muscles"])
+        case .setSetSuggestion: return (["exercise", "exercises", "workouts", "program", "step", "reps", "weightKg", "enabled"], [])
         case .setRecommendedReps: return (["exercise", "program", "step", "reps"], ["exercise", "reps"])
         case .setWorkoutDefaults: return (["exercise", "program", "step", "weightKg", "reps", "warmup", "goodForm", "energy", "soreness", "clearDefaultFields"], [])
         case .setExerciseMuscles: return (["exercise", "step", "entryID", "muscles"], ["exercise", "muscles"])
@@ -253,7 +254,7 @@ package enum LocalCoachTools {
         case .getInsights: return (["insight", "exercise", "strengthMetric", "day", "fromDay", "toDay"], ["insight"])
         case .getNutritionData: return (["day", "fromDay", "toDay"], [])
         case .getMeasurementData: return (["day", "fromDay", "toDay", "metric"], [])
-        case .getWorkoutData: return (["entryID", "position", "workouts", "exercises", "program", "day", "fromDay", "toDay"], [])
+        case .getWorkoutData: return (["entryID", "position", "historyOffset", "planOffset", "unfinishedOffset", "exercisePosition", "workouts", "exercises", "program", "day", "fromDay", "toDay"], [])
         case .setWorkoutGuide: return (["exercise", "guideURL"], ["exercise", "guideURL"])
         }
     }

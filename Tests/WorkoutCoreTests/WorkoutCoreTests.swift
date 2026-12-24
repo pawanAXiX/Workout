@@ -64,11 +64,16 @@ private func complete(_ log: inout TrainingLog, offset: Int) {
     }
     log.finish(on: sunday, calendar: calendar)
     #expect(log.history.first?.volume == 600)
-    let shared = log.program.steps[5].exercises[1]
-    let suggestion = log.progression(for: shared, deload: false)
-    #expect(suggestion.previous.count == 3)
-    #expect(suggestion.targets.first?.weight == 20)
-    #expect(log.progression(for: exercise, deload: false).targets.first?.weight == 22.5)
+    let samePlacement = log.program.steps[0].exercises[1]
+    let samePlacementSuggestion = log.progression(for: samePlacement, deload: false)
+    #expect(samePlacementSuggestion.previous.count == 3)
+    #expect(samePlacementSuggestion.targets.first?.weight == 20)
+    let differentPlacement = log.program.steps[5].exercises[1]
+    let differentPlacementSuggestion = log.progression(for: differentPlacement, deload: false)
+    #expect(differentPlacement.exerciseID == samePlacement.exerciseID)
+    #expect(differentPlacementSuggestion.previous.count == 3)
+    #expect(differentPlacementSuggestion.targets.first?.weight == 20)
+    #expect(log.progression(for: exercise, deload: false).targets.first?.weight == 20)
     #expect(log.records().count == 1)
     var edited = log.program
     edited.steps[0].exercises[1].name = "Different exercise"

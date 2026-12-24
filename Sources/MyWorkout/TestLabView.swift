@@ -15,7 +15,7 @@ struct TestLabView: View {
         Form {
             Section("My Workout Test") {
                 Text("Separate test data. Real HTTP requests, native sync and external video playback are disabled. Coach and food estimates are canned test replies, not actual advice or image analysis.")
-                Text("Built, not device-verified. R0 is the first manual test round.").font(.footnote)
+                Text("Built, not device-verified. Use the test sheet supplied with this build.").font(.footnote)
             }
             Section("Sample data") {
                 Picker("Sample", selection: $selectedFixture) {
@@ -59,11 +59,16 @@ struct TestLabView: View {
                 Picker("Preview", selection: $lab.statePreview) {
                     ForEach(LabStatePreview.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }
-                Text("These are labeled harness previews, not a claim that every product screen has its own loading/error implementation. Load fresh sample data to inspect actual empty History and Nutrition screens.")
+                Text("These previews show sample loading, empty and error states. To check the actual empty History and Nutrition screens, load the fresh sample.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button("Show State Preview") { lab.showLab = false }
             }
             Section("Device timings") {
+                Button("Measure history scrolling for 15 seconds", systemImage: "scroll") {
+                    lab.measureHistoryScrolling(store: store)
+                }.disabled(lab.busy || lab.historySampling)
+                Text("Load three-years first. This opens History; scroll continuously until the sampling banner disappears. Frame gaps measure foreground display-link delivery, not GPU rendering time.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Button("Measure History, Charts and Export", systemImage: "stopwatch") { measureData() }
                     .disabled(lab.busy)
                 ForEach(LabOperation.allCases, id: \.self) { operation in
@@ -72,6 +77,8 @@ struct TestLabView: View {
                     }
                 }
                 Text("startup measures store startup; save measures the last durable app save. setSave appears after logging a set. History/charts/export measure data preparation, not scrolling or frame rendering. No data is shared by measuring.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Text("Set-save samples: \(lab.setSaveSamples.count) of the last 30. Median and p95 include the synchronous log-and-save path, before its success announcement.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Diagnostics") {
@@ -85,6 +92,7 @@ struct TestLabView: View {
             if lab.busy { ProgressView("Preparing test data…") }
             if let status = lab.status { Section("Result") { Text(status).textSelection(.enabled) } }
         }
+        .workoutFormSurface()
         .navigationTitle("Test Lab")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { lab.showLab = false } } }
         .confirmationDialog("Replace data in My Workout Test?", isPresented: $confirmLoad, titleVisibility: .visible) {
@@ -107,6 +115,7 @@ struct TestLabView: View {
                     return try selected.make(now: Date.now, calendar: calendar)
                 }.value
                 guard store.loadTestSnapshot(snapshot) else { lab.status = store.error; return }
+                lab.resetInteractionTimings()
                 lab.fixture = selected
                 WorkoutPreferences.shared.set(selected.rawValue, forKey: "test-lab-fixture")
                 lab.record(.fixtureLoad, since: start)

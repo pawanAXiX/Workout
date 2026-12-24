@@ -27,9 +27,25 @@ extension TrainingLog {
         override(on: date, calendar: calendar)?.stepIndex ?? scheduledStep(on: date, calendar: calendar)
     }
 
+    package func scheduleChangeIssue(on date: Date, today: Date = .now,
+                                     calendar: Calendar = .current) -> String? {
+        if calendar.startOfDay(for: date) < calendar.startOfDay(for: today) {
+            return "Choose a date from today onward."
+        }
+        if active != nil && calendar.isDate(date, inSameDayAs: today) {
+            return "Today’s workout is active. Change a future day, or finish/discard the workout first."
+        }
+        if isClosed(on: date, calendar: calendar) {
+            return "The gym is closed on that date. Choose another day."
+        }
+        if hasCompletedWorkout(on: date, calendar: calendar) {
+            return "That day’s workout is already completed and cannot be changed."
+        }
+        return nil
+    }
+
     package func canChangeWorkout(on date: Date, today: Date = .now, calendar: Calendar = .current) -> Bool {
-        active == nil && calendar.startOfDay(for: date) >= calendar.startOfDay(for: today)
-            && !isClosed(on: date, calendar: calendar) && !hasCompletedWorkout(on: date, calendar: calendar)
+        scheduleChangeIssue(on: date, today: today, calendar: calendar) == nil
     }
 
     @discardableResult

@@ -1,5 +1,0 @@
-{
-  "command": "swiftc -frontend -parse Tests/WorkoutUITests/VisualInventoryTests.swift",
-  "exitCode": 0,
-  "scope": "Swift syntax only; no XCTest SDK typecheck, simulator execution, screenshot or accessibility evidence"
-}

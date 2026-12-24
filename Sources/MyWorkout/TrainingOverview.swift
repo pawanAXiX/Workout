@@ -5,35 +5,71 @@ import WorkoutCore
 struct WeeklyTrainingStrip: View {
     let log: TrainingLog
     let date: Date
+    var calendarWeek = false
+    @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
-        let summary = RollingTrainingSummary(log: log, date: date)
+        let todayStart = calendar.startOfDay(for: date)
+        let rollingStart = calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart
+        let start = calendarWeek ? (calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? rollingStart) : rollingStart
+        let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        let trainedDays = Set(log.visibleHistory.compactMap { entry -> Date? in
+            guard !entry.session.isRest, entry.started >= start, entry.started <= date,
+                  let completed = entry.completed, completed <= date else { return nil }
+            return calendar.startOfDay(for: entry.started)
+        })
+        let countLabel = trainedDays.count == 1 ? "1 training day" : "\(trainedDays.count) training days"
         VStack(alignment: .leading, spacing: 12) {
             ViewThatFits(in: .horizontal) {
-                HStack { Text("Last 7 days").font(.headline); Spacer(); Text("\(summary.workouts) workouts").foregroundStyle(Palette.muted) }
-                VStack(alignment: .leading) { Text("Last 7 days").font(.headline); Text("\(summary.workouts) workouts").foregroundStyle(Palette.muted) }
+                HStack { Text(calendarWeek ? "This week" : "Last 7 days").font(.headline); Spacer(); Text(countLabel).foregroundStyle(Palette.muted) }
+                VStack(alignment: .leading) { Text(calendarWeek ? "This week" : "Last 7 days").font(.headline); Text(countLabel).foregroundStyle(Palette.muted) }
             }
             if !textSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
                     ForEach(0..<7) { offset in
-                        let day = Calendar.current.date(byAdding: .day, value: offset, to: summary.start) ?? date
-                        let trained = summary.trainingDays.contains(DayKey.string(from: day))
+                        let day = calendar.date(byAdding: .day, value: offset, to: start) ?? date
+                        let trained = trainedDays.contains(calendar.startOfDay(for: day))
+                        let today = calendar.isDate(day, inSameDayAs: date)
                         VStack(spacing: 8) {
                             Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption).foregroundStyle(Palette.muted)
-                            Image(systemName: trained ? "checkmark.circle.fill" : "circle")
-                                .font(.title3).foregroundStyle(trained ? Palette.accent : Palette.rule)
+                            Group {
+                                if trained { Image(systemName: "checkmark").font(.subheadline.bold()) }
+                                else { Text(day.formatted(.dateTime.day())).font(.caption.monospacedDigit()) }
+                            }
+                            .frame(width: 32, height: 32)
+                            .foregroundStyle(trained ? Palette.heroText : today ? Palette.actionInk : Palette.muted)
+                            .background(trained ? Palette.hero : today ? Palette.action : Color.clear, in: .circle)
+                            .overlay { if today { Circle().strokeBorder(trained ? Palette.action : Palette.accent, lineWidth: 2) } }
                         }.frame(maxWidth: .infinity)
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide).month().day())), \(trained ? "workout logged" : "no workout logged")")
+                            .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide).month().day())), \(today ? "today, " : "")\(trained ? "workout logged" : day > date ? "upcoming" : "no workout logged")")
                     }
                 }
+                dayList(days, trained: trainedDays)
+                }
             } else {
-                Text("Trained on \(summary.trainingDays.count) of the last 7 days.").font(.subheadline)
+                dayList(days, trained: trainedDays)
             }
         }
         .font(.subheadline)
-        .padding(16)
-        .background(Palette.surface, in: .rect(cornerRadius: 20))
+        .padding(.vertical, 4)
+    }
+
+    private func dayList(_ days: [Date], trained: Set<Date>) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(days, id: \.self) { day in
+                let done = trained.contains(calendar.startOfDay(for: day))
+                let current = calendar.isDate(day, inSameDayAs: date)
+                Label {
+                    Text(day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + (current ? " · Today" : "") + (done ? " · Trained" : ""))
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(done ? Palette.accent : Palette.muted).accessibilityHidden(true)
+                }
+            }
+        }
     }
 }
 
@@ -49,10 +85,10 @@ struct RollingWorkloadCard: View {
         VStack(alignment: .leading, spacing: 16) {
             Label("Muscle workload", systemImage: "figure.strengthtraining.traditional")
                 .font(Palette.title(.title2)).accessibilityAddTraits(.isHeader)
-            Text("Last 7 days · \(summary.workingSets) working sets")
-                .font(.subheadline).foregroundStyle(Palette.muted)
+            Text("\(summary.workingSets) working sets in the last 7 days")
+                .font(.subheadline.monospacedDigit()).foregroundStyle(Palette.muted)
             if summary.workingSets == 0 {
-                Text("Finish a workout to see where your training is going.").font(.subheadline)
+                Text("Finish a workout to see working sets by muscle group.").font(.subheadline)
             } else {
                 ForEach(compact && !expanded ? Array(rows.prefix(4)) : rows) { row in
                     VStack(alignment: .leading, spacing: 6) {
@@ -81,10 +117,10 @@ struct RollingWorkloadCard: View {
         }
         .font(.subheadline)
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.surface, in: .rect(cornerRadius: 20))
+        .background(Palette.surface, in: .rect(cornerRadius: Palette.panelRadius))
     }
     private func counts(_ row: MuscleWorkload) -> some View {
-        Text("\(row.sets) sets · previously \(row.previousSets)")
+        Text("\(row.sets) sets, previously \(row.previousSets)")
             .font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
     }
 }

@@ -10,12 +10,16 @@
     var coachBackup: CoachScreen?
     enum Destination { case general, connections, files }
     var page: Destination = .general
+    var showsDone = true
 
     @State private var showVideos = false
+    @State private var measuring = false
     @State private var importMode: ImportMode?
     @State private var showImporter = false
     @State private var startedCoachFile = false
     @State private var fileStatus: String?
+    @State private var fileIssue: String?
+    @State private var choosingReplacementCSV = false
     @State private var showExporter = false
     @State private var export: ExportDocument?
     @State private var exportType = UTType.json
@@ -25,23 +29,33 @@
     @State private var deleteCloud = false
     @State private var csvPreview: CSVImportPreview?
     @State private var csvData: Data?
+    @State private var csvImportIssue: String?
     @State private var showCSV = false
+    @State private var pendingProgram: Program?
+    @State private var showProgramImport = false
+    @State private var programImportIssue: String?
 
     private enum ImportMode { case program, backup, historyCSV }
 
     var body: some View {
       Form {
         settingsSections
+        if let fileIssue { Section { WorkoutIssue(message: fileIssue) } }
+        if coachFile == nil, let fileStatus {
+          Section { Label(fileStatus, systemImage: "checkmark.circle") }
+        }
       }
       .workoutFormSurface()
       .navigationTitle(
         coachFile.map { $0.importing ? "Import from Files" : "Export to Files" } ?? coachBackup?
           .title
           ?? (page == .connections
-            ? "Accounts & sync" : (page == .files ? "Data & files" : "App settings"))
+            ? "Backups and sync" : (page == .files ? "Data & files" : "Settings"))
       )
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+      .toolbar {
+        if showsDone { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+      }
       .task {
         if let coachFile, !startedCoachFile {
           startedCoachFile = true
@@ -64,11 +78,17 @@
         }
         Button("Cancel", role: .cancel) { store.google.restoreCandidate = nil }
       }
-      .sheet(isPresented: $showVideos) { WorkoutVideoGuide(store: store) }
+      .sheet(isPresented: $showVideos) {
+        WorkoutVideoGuide(store: store)
+          .presentationDragIndicator(.visible)
+      }
+      .sheet(isPresented: $measuring) { MeasureSheet(store: store) }
       .fileImporter(
         isPresented: $showImporter,
+        // Files providers do not always assign JSON/CSV their specific UTType.
+        // Selection is permissive; decoding and validation still enforce the format.
         allowedContentTypes: importMode == .historyCSV
-          ? [.commaSeparatedText, .plainText] : [.json],
+          ? [.commaSeparatedText, .plainText, .data] : [.json, .plainText, .data],
         allowsMultipleSelection: false, onCompletion: handleImport,
         onCancellation: { cancelFileAction("Import canceled.") }
       )
@@ -77,13 +97,24 @@
         defaultFilename: exportName, onCompletion: handleExport,
         onCancellation: { cancelFileAction("Export canceled.") }
       )
-      .sheet(isPresented: $showCSV, onDismiss: cancelCSVPreview) { csvReview }
+      .sheet(isPresented: $showCSV, onDismiss: cancelCSVPreview) {
+        csvReview
+          .presentationDragIndicator(.visible)
+          .presentationDetents([.medium, .large])
+      }
+      .sheet(isPresented: $showProgramImport, onDismiss: cancelProgramImport) {
+        programImportReview
+          .presentationDragIndicator(.visible)
+          .presentationDetents([.medium, .large])
+      }
       .confirmationDialog(
         "Replace your local workout data?", isPresented: $showRestore, titleVisibility: .visible
       ) {
         Button("Restore backup", role: .destructive) {
           if let data = pendingRestore {
-            _ = finishFileAction("Restored the full backup.", updatedLog: data)
+            if !finishFileAction("Restored the full backup.", updatedLog: data) {
+              failFileAction("Couldn’t save the restored backup. Your existing data was not replaced.")
+            }
           }
           pendingRestore = nil
         }
@@ -112,27 +143,114 @@
     }
 
     private var csvReview: some View {
-      Page {
-        SheetHeader(title: "Import history", closeTitle: "Cancel")
-        if let preview = csvPreview {
-          let summary =
-            "\(preview.workouts) workouts, \(preview.sets) sets will be added. \(preview.duplicates) duplicate sets skipped."
-          Text(summary)
-          ForEach(preview.warnings, id: \.self) { Text($0).font(.caption) }
-          ForEach(preview.errors, id: \.self) { Text($0).foregroundStyle(.red).font(.subheadline) }
-          if preview.errors.isEmpty {
-            Button("Import", action: confirmCSVImport).buttonStyle(PrimaryButton())
+      NavigationStack {
+        Form {
+          if let preview = csvPreview {
+            Section {
+              let summary =
+                "\(preview.workouts) workouts, \(preview.sets) sets will be added. \(preview.duplicates) duplicate sets skipped."
+              Text(summary)
+            }
+            if !preview.warnings.isEmpty {
+              Section("Warnings") {
+                ForEach(preview.warnings, id: \.self) { Text($0).font(.footnote) }
+              }
+            }
+            if !preview.errors.isEmpty {
+              Section("Errors") {
+                ForEach(preview.errors, id: \.self) { WorkoutIssue(message: $0) }
+              }
+            }
+            if let csvImportIssue { Section { WorkoutIssue(message: csvImportIssue) } }
+            Section {
+              if preview.errors.isEmpty {
+                Button("Import history", action: confirmCSVImport)
+                  .buttonStyle(PrimaryButton())
+                  .listRowBackground(Color.clear)
+              } else {
+                Button("Choose another CSV", systemImage: "folder") {
+                  choosingReplacementCSV = true
+                  showCSV = false
+                }
+                .buttonStyle(PrimaryButton())
+                .listRowBackground(Color.clear)
+              }
+            }
           }
+        }
+        .workoutFormSurface()
+        .navigationTitle("Import history")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showCSV = false } }
         }
       }
     }
 
+    private var programImportReview: some View {
+      NavigationStack {
+        Form {
+          if let program = pendingProgram {
+            Section {
+              Text(program.name).font(Palette.title(.title2))
+              Text("\(program.steps.count) cycle steps").foregroundStyle(Palette.muted)
+              Text("Import to add this program to your library. Activating it saves any unfinished workout with its current program.")
+                .foregroundStyle(Palette.muted)
+            }
+            Section {
+              Button("Import Program") { confirmProgramImport(activate: false) }
+                .buttonStyle(PrimaryButton())
+                .listRowBackground(Color.clear)
+              Button("Import and Activate") { confirmProgramImport(activate: true) }
+                .buttonStyle(OutlineAction())
+                .listRowBackground(Color.clear)
+            }
+            if let programImportIssue {
+              Section { WorkoutIssue(message: programImportIssue) }
+            }
+          }
+        }
+        .workoutFormSurface()
+        .navigationTitle("Import Program")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showProgramImport = false } }
+        }
+      }
+    }
+
+    private func confirmProgramImport(activate: Bool) {
+      guard let program = pendingProgram else { return }
+      var draft = store.log
+      do {
+        try draft.importProgram(program, activate: activate)
+      } catch {
+        programImportIssue = error.localizedDescription
+        return
+      }
+      let summary = activate ? "Imported and activated \(program.name)." : "Imported \(program.name)."
+      if finishFileAction(summary, updatedLog: draft) {
+        WorkoutAccessibility.announce(summary)
+        pendingProgram = nil
+        showProgramImport = false
+      } else {
+        programImportIssue = "The program couldn’t be imported. Try again."
+      }
+    }
+
+    private func cancelProgramImport() {
+      if pendingProgram != nil { cancelFileAction("Import canceled.") }
+      pendingProgram = nil
+      programImportIssue = nil
+    }
+
     private func confirmCSVImport() {
       guard let csvData else { return }
+      csvImportIssue = nil
       var draft = store.log
       let result = draft.importHistoryCSV(csvData)
       guard result.errors.isEmpty else {
-        failFileAction(result.errors.joined(separator: "\n"))
+        csvImportIssue = result.errors.joined(separator: "\n")
         return
       }
       if finishFileAction(
@@ -141,10 +259,20 @@
         csvPreview = nil
         self.csvData = nil
         showCSV = false
+      } else {
+        csvImportIssue = "Couldn’t save the imported history. Try again."
       }
     }
 
     private func cancelCSVPreview() {
+      csvImportIssue = nil
+      if choosingReplacementCSV {
+        choosingReplacementCSV = false
+        csvPreview = nil
+        csvData = nil
+        pick(.historyCSV)
+        return
+      }
       guard let preview = csvPreview else { return }
       if preview.errors.isEmpty {
         cancelFileAction("Import canceled.")
@@ -175,14 +303,69 @@
         cloudSection
         systemSection
       } else if page == .files {
-        Section { NavigationLink("Manage Saved Data") { SavedDataView(store: store) } }
+        Section { NavigationLink("Manage saved data") { SavedDataView(store: store) } }
         exportSection
       } else {
+        Section {
+          NavigationLink {
+            TrainingPreferencesView(store: store)
+          } label: {
+            Label("Training preferences", systemImage: "figure.strengthtraining.traditional")
+          }
+          NavigationLink {
+            EquipmentProfilesView(store: store)
+          } label: {
+            Label("Equipment profiles", systemImage: "dumbbell")
+          }
+          NavigationLink {
+            ExerciseLibraryView(store: store)
+          } label: {
+            Label("Exercise library", systemImage: "books.vertical")
+          }
+        } header: {
+          Text("Training")
+        }
+        Section {
+          Picker("Progression", selection: Binding(
+            get: { store.log.progressionMethod },
+            set: { method in store.update { $0.progressionMethod = method } }
+          )) {
+            Text("Adaptive").tag(ProgressionMethod.adaptive)
+            Text("Classic").tag(ProgressionMethod.classic)
+          }
+          Toggle("Rest timer notifications", isOn: Binding(
+            get: { store.log.notificationEnabled },
+            set: { enabled in Task { await store.setRestNotifications(enabled) } }))
+        } header: {
+          Text("During workouts")
+        } footer: {
+          Text(store.log.progressionMethod == .adaptive
+            ? "Build reps first. A heavier weight requires every set at the top of your range with good form and at least one reported rep in reserve. Estimates never qualify. Saved targets take priority."
+            : "Increase after one session at the top of your range. Coach suggestions can apply when connected and sharing is enabled.")
+        }
+        Section("Body & nutrition") {
+          Button {
+            measuring = true
+          } label: {
+            Label("Body measurements", systemImage: "ruler")
+          }
+          NavigationLink {
+            Page { BodyMetricsView(store: store) }
+              .navigationTitle("Measurement trends")
+          } label: {
+            Label("Measurement trends", systemImage: "chart.line.uptrend.xyaxis")
+          }
+          NavigationLink {
+            NutritionSettings(store: store)
+          } label: {
+            Label("Nutrition preferences", systemImage: "fork.knife")
+          }
+        }
         Section("Coach and guides") {
           NavigationLink {
             AIProviderSettings(store: store)
           } label: {
-            Label("AI Coach", systemImage: "bubble.left.and.bubble.right")
+            Label("Coach and privacy", systemImage: "bubble.left.and.bubble.right")
           }
           Button("Video guide settings", systemImage: "play.rectangle") { showVideos = true }
           if store.videoSync.busy {
@@ -192,66 +375,64 @@
             .accessibilityLabel("Syncing workout video guides")
           }
         }
-        Section("App behavior") {
-          Toggle(
-            "Rest timer notifications",
-            isOn: Binding(
-              get: { store.log.notificationEnabled },
-              set: { enabled in
-                Task { await store.setRestNotifications(enabled) }
-              }))
-        }
-        Section {
+        Section("Storage and connections") {
           NavigationLink {
-            SettingsView(store: store, page: .files)
+            SettingsView(store: store, page: .connections, showsDone: false)
           } label: {
-            Label("Data & files", systemImage: "folder")
+            Label("Backups and sync", systemImage: "icloud")
           }
-        } footer: {
-          Text("Edit programs and exercise prescriptions from Program → Manage programs.")
+          NavigationLink {
+            SettingsView(store: store, page: .files, showsDone: false)
+          } label: {
+            Label("Saved data, import and export", systemImage: "folder")
+          }
         }
       }
     }
 
     private var exportSection: some View {
-      Section {
-        Button("Import program JSON", systemImage: "square.and.arrow.down") { pick(.program) }
-        Button("Nutrition CSV", systemImage: "tablecells") {
-          runFileRequest(.init(format: .nutritionCSV, importing: false))
+      Group {
+        Section {
+          Button("Save full backup", systemImage: "arrow.down.to.line") {
+            runFileRequest(.init(format: .backupJSON, importing: false))
+          }
+          Button("Restore full backup", systemImage: "arrow.counterclockwise") { pick(.backup) }
+          if let data = try? WorkoutExport.json(store.log) {
+            ShareLink(
+              item: SharedJSON(data: data, filename: "My Workout Backup.json"),
+              preview: SharePreview("My Workout Backup")
+            ) {
+              Label("Share backup file", systemImage: "square.and.arrow.up")
+            }
+          }
+        } header: {
+          Text("Full backup")
+        } footer: {
+          Text("Full backups include training, measurements, nutrition and provider settings. Keys and chat history stay on this device. Account backups are in Settings → Backups and sync.")
         }
-        Button("Export workout history as CSV", systemImage: "tablecells") {
-          runFileRequest(.init(format: .historyCSV, importing: false))
+        Section("Import") {
+          Button("Import program JSON", systemImage: "square.and.arrow.down") { pick(.program) }
+          Button("Import history CSV", systemImage: "square.and.arrow.down") { pick(.historyCSV) }
         }
-        Button("Export workout history as JSON", systemImage: "curlybraces") {
-          runFileRequest(.init(format: .historyJSON, importing: false))
-        }
-        Button("Export workout history as PDF", systemImage: "doc.text") {
-          runFileRequest(.init(format: .historyPDF, importing: false))
-        }
-        Button("Save full backup", systemImage: "arrow.down.to.line") {
-          runFileRequest(.init(format: .backupJSON, importing: false))
-        }
-        Button("Restore full backup", systemImage: "arrow.counterclockwise") { pick(.backup) }
-        Button("Import history CSV", systemImage: "square.and.arrow.down") { pick(.historyCSV) }
-        NavigationLink {
-          FileFormatsView()
-        } label: {
-          Label("File formats", systemImage: "doc.text.magnifyingglass")
-        }
-        if let data = try? WorkoutExport.json(store.log) {
-          ShareLink(
-            item: SharedJSON(data: data, filename: "My Workout Backup.json"),
-            preview: SharePreview("My Workout Backup")
-          ) {
-            Label("Share backup file", systemImage: "square.and.arrow.up")
+        Section("Export") {
+          Button("Export nutrition as CSV", systemImage: "tablecells") {
+            runFileRequest(.init(format: .nutritionCSV, importing: false))
+          }
+          Button("Export workout history as CSV", systemImage: "tablecells") {
+            runFileRequest(.init(format: .historyCSV, importing: false))
+          }
+          Button("Export workout history as JSON", systemImage: "curlybraces") {
+            runFileRequest(.init(format: .historyJSON, importing: false))
+          }
+          Button("Export workout history as PDF", systemImage: "doc.text") {
+            runFileRequest(.init(format: .historyPDF, importing: false))
+          }
+          NavigationLink {
+            FileFormatsView()
+          } label: {
+            Label("File formats", systemImage: "doc.text.magnifyingglass")
           }
         }
-      } header: {
-        Text("Backups and exports")
-      } footer: {
-        Text(
-          "Full backups include training, measurements, nutrition and provider settings. Keys and chat history stay on this device. Account backups are in Profile → Accounts & sync."
-        )
       }
     }
 
@@ -275,11 +456,12 @@
           if let status = store.cloudStatus {
             Text(status).font(.subheadline).foregroundStyle(.secondary)
           }
+          if store.cloudBusy { ProgressView("Working with iCloud…") }
           Button("Delete iCloud data", role: .destructive) { deleteCloud = true }
             .disabled(store.cloudBusy)
         } else {
           Text(
-            "Available in the natively signed build. Use Settings → Data & files for a full local backup."
+            "Available in the natively signed build. Use Settings → Full backup for a full local backup."
           )
           .font(.subheadline).foregroundStyle(.secondary)
         }
@@ -322,12 +504,21 @@
     }
 
     private func pick(_ mode: ImportMode) {
+      fileIssue = nil
+      fileStatus = nil
+      pendingRestore = nil
+      pendingProgram = nil
+      programImportIssue = nil
+      csvPreview = nil
+      csvData = nil
+      csvImportIssue = nil
       importMode = mode
       showImporter = true
     }
 
     private func runFileRequest(_ request: CoachFileRequest) {
       fileStatus = nil
+      fileIssue = nil
       if request.importing {
         switch request.format {
         case .programJSON: pick(.program)
@@ -355,9 +546,7 @@
         }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let length = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard length <= 50_000_000 else { throw CocoaError(.fileReadTooLarge) }
-        try read(Data(contentsOf: url))
+        try read(WorkoutFiles.readImportFile(url))
       } catch { failFileAction("Couldn’t import this file. \(error.localizedDescription)") }
     }
 
@@ -372,8 +561,9 @@
 
     private func finishFileAction(_ summary: String, updatedLog: TrainingLog? = nil) -> Bool {
       guard let messageID = coachFile?.messageID, let index = coachFile?.index else {
-        if let updatedLog { return store.restore(updatedLog) }
-        return true
+        let saved = updatedLog.map { store.restore($0) } ?? true
+        if saved { fileStatus = summary }
+        return saved
       }
       let saved = store.recordCoachOutcome(
         messageID: messageID, index: index,
@@ -389,30 +579,26 @@
     }
 
     private func failFileAction(_ summary: String) {
-      if coachFile != nil { cancelFileAction(summary) } else { store.error = summary }
+      fileIssue = summary
+      if coachFile != nil, let messageID = coachFile?.messageID, let index = coachFile?.index {
+        store.recordCoachOutcome(messageID: messageID, index: index, summary: summary, failed: true)
+      }
     }
 
     private func read(_ data: Data) throws {
-      let decoder = JSONDecoder()
       switch importMode {
       case .program:
-        let program = try decoder.decode(Program.self, from: data)
-        guard program.isValid else { throw CocoaError(.fileReadCorruptFile) }
-        let copy = program.copy(named: program.name)
-        var draft = store.log
-        draft.saveProgram(copy)
-        draft.switchProgram(to: copy.id)
-        _ = finishFileAction("Imported \(copy.name).", updatedLog: draft)
+        pendingProgram = try WorkoutFiles.decodeProgram(data)
+        programImportIssue = nil
+        showProgramImport = true
       case .backup:
-        let backup = try decoder.decode(TrainingLog.self, from: data)
-        guard backup.isValid else { throw CocoaError(.fileReadCorruptFile) }
-        pendingRestore = backup
+        pendingRestore = try WorkoutFiles.decodeBackup(data)
         showRestore = true
       case .historyCSV:
         csvData = data
         csvPreview = WorkoutFiles.previewHistoryCSV(data, into: store.log)
         showCSV = true
-      case nil: break
+      case nil: throw FileFormatError.message("Choose the import format before selecting a file.")
       }
     }
 

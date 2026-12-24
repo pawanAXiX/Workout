@@ -67,7 +67,7 @@ extension CoachAction {
               $0.id == active.session.id
             }),
             let liftIndex = log.programs[planIndex].steps[stepIndex].exercises.firstIndex(where: {
-              $0.id == placementID
+              $0.id == placementID && $0.exerciseID == active.session.exercises[index].exerciseID
             })
           else {
             throw FileFormatError.message(

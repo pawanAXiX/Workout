@@ -58,17 +58,30 @@ package enum CoachDirectCommand {
 
     private static func schedule(_ input: String, today: Date, calendar: Calendar) -> CoachAction? {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".!")))
-        let pattern = #"(?i)^(?:please\s+)?schedule\s+(.+?)\s+for\s+(today|tomorrow|[0-9]{4}-[0-9]{2}-[0-9]{2})$"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
+        let schedulePattern = #"(?i)^(?:please\s+)?schedule\s+(.+?)\s+for\s+(today|tomorrow|[0-9]{4}-[0-9]{2}-[0-9]{2})$"#
+        if let regex = try? NSRegularExpression(pattern: schedulePattern),
+           let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let nameRange = Range(match.range(at: 1), in: text), let dateRange = Range(match.range(at: 2), in: text) {
+            let name = String(text[nameRange])
+            let token = String(text[dateRange]).lowercased()
+            guard let date = CoachNavigation.relativeDay(token, today: today, calendar: calendar) else { return nil }
+            return scheduleAction(name: name, day: date)
+        }
+        let changePattern = #"(?i)^(?:please\s+)?(?:change|set)\s+(?:the\s+)?(today|tomorrow|[0-9]{4}-[0-9]{2}-[0-9]{2})(?:['’]?s)?\s+workout\s+to\s+(.+)$"#
+        guard let regex = try? NSRegularExpression(pattern: changePattern),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let nameRange = Range(match.range(at: 1), in: text), let dateRange = Range(match.range(at: 2), in: text) else { return nil }
-        let name = String(text[nameRange])
+              let dateRange = Range(match.range(at: 1), in: text), let nameRange = Range(match.range(at: 2), in: text) else { return nil }
         let token = String(text[dateRange]).lowercased()
         guard let date = CoachNavigation.relativeDay(token, today: today, calendar: calendar) else { return nil }
+        return scheduleAction(name: String(text[nameRange]), day: date)
+    }
+
+    private static func scheduleAction(name input: String, day: String) -> CoachAction {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.lowercased().hasPrefix("step "), let position = Int(name.dropFirst(5)) {
-            return CoachAction(kind: .changeWorkout, day: date, position: position)
+            return CoachAction(kind: .changeWorkout, day: day, position: position)
         }
-        return CoachAction(kind: .changeWorkout, step: name, day: date)
+        return CoachAction(kind: .changeWorkout, step: name, day: day)
     }
 
     private static func workout(_ input: String) -> [CoachAction]? {

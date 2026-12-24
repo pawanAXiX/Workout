@@ -2,7 +2,7 @@
 
 See the [My Workout Feature Guide](docs/App-Features.md) for the full feature list and the [product review](docs/Product-Review.md) for research, improvements and verification status.
 
-Current release: **3.4.1 (52)**. The AI registry has 117 tools; 174 Swift tests pass. See the [AI action audit](docs/Coach-Action-Audit.md) and [complete Android developer handoff](docs/Android-Developer-Complete-Handoff.md).
+Current LiveContainer release **4.1 (69)**. Today, workout logging, Progress, Coach, and Profile have a streamlined layout with larger controls, adaptive text, and updated light and dark colors. The ARM64 IPA passed archive and ad-hoc signature verification. Physical-device accessibility checks remain outstanding.
 
 Build 52 adds Camera, Photos and Files food input, Manage Saved Data, custom nutrient editing/deletion with unit conversion, exact measurement editing, and historical workout/exercise/set corrections. App calculations update from the saved values; new Coach tools share the same validation. See [saved data editing and AI coverage](docs/Saved-Data-Editing.md).
 
@@ -16,7 +16,7 @@ New: named equipment locations and filtered/ranked swaps, a session equipment re
 
 ## LiveContainer
 
-Open `dist/MyWorkout-3.4.1.ipa` in LiveContainer on iOS 17 or later. Choose **Replace** during an upgrade and keep the existing data container. The built-in plan updates for future workouts. Logged workouts, in-progress sessions, custom programs, and existing prescription edits keep their data.
+Open `dist/MyWorkout-4.1-build69.ipa` in LiveContainer on iOS 17 or later. Choose **Replace** during an upgrade and keep the existing data container. The built-in plan updates for future workouts. Logged workouts, in-progress sessions, custom programs, and existing prescription edits keep their data.
 
 Log weight, height, waist, or body fat from **Profile → Update measurements** or **Today → Log measurements**. Save or share a full backup from **Settings → Data & files**. Google account backup and automatic backup are implemented, with one-time [Google Cloud setup](docs/Google-Setup.md) required before sign-in is enabled. Enter the OAuth client ID and secret in **Profile → Accounts & sync → Google → Add Google credentials**; no rebuild is needed. You can also share a full backup file to Drive yourself. API keys, Google tokens and chat history are excluded from backups.
 

@@ -40,6 +40,10 @@ struct AddExerciseView: View {
                     }
                     .disabled(existing)
                 }
+                if options.isEmpty {
+                    ContentUnavailableView("No matching exercises", systemImage: "magnifyingglass",
+                                           description: Text("Try another search or create a custom exercise."))
+                }
                 let trimmed = search.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !options.contains(where: { Exercise.key($0.name) == Exercise.key(trimmed) }) {
                     Button("Create custom exercise", systemImage: "plus") {
@@ -48,6 +52,7 @@ struct AddExerciseView: View {
                     }
                 }
             }
+            .workoutFormSurface()
             .searchable(text: $search, prompt: "Search exercises")
             .navigationTitle("Add exercise")
             .onAppear { if search.isEmpty { search = initialSearch } }
@@ -89,7 +94,7 @@ struct AddExerciseForm: View {
         Group {
             Form {
                 Section("Exercise") {
-                    TextField("Name", text: $exercise.name).disabled(!creatingCustom)
+                    WorkoutTextField(title: "Exercise Name", text: $exercise.name).disabled(!creatingCustom)
                     Picker("Category", selection: $exercise.category) {
                         ForEach(ExerciseCategory.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
@@ -101,6 +106,10 @@ struct AddExerciseForm: View {
                         get: { exercise.repRecommendation }, set: { exercise.recommendedReps = $0 }
                     ), in: 1...999)
                     Toggle("Reps per leg", isOn: $exercise.perLeg)
+                    Toggle("Machine weights (5 kg steps)", isOn: Binding(
+                        get: { exercise.machineWeightIncrement == true },
+                        set: { exercise.machineWeightIncrement = $0 ? true : nil; exercise.aiSuggestion = nil }
+                    ))
                     Stepper("\(exercise.sets) sets", value: $exercise.sets, in: 1...30)
                     Stepper("Minimum reps \(exercise.low)", value: $exercise.low, in: 1...exercise.high)
                     Stepper("Maximum reps \(exercise.high)", value: $exercise.high, in: exercise.low...999)
@@ -120,7 +129,7 @@ struct AddExerciseForm: View {
                 }
                 Toggle("Also add to this program for future workouts", isOn: $permanent)
                 if duplicateCustom { Text("This exercise already exists. Choose it from the exercise list.").foregroundStyle(.secondary) }
-                if let failure { Text(failure).foregroundStyle(.red) }
+                if let failure { WorkoutIssue(message: failure) }
             }
             .workoutFormSurface()
             .navigationTitle("Exercise details")

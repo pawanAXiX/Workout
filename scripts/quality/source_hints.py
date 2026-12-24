@@ -19,14 +19,19 @@ def contrast(a, b):
 
 def inspect(root):
     style = (root / 'Sources/MyWorkout/WorkoutStyle.swift').read_text()
-    tokens = {name: (int(light, 16), int(dark, 16)) for name, light, dark in re.findall(r'static let (\w+) = adaptive\(0x([0-9A-Fa-f]{6}), 0x([0-9A-Fa-f]{6})\)', style)}
-    tokens.update({name: (int(value, 16), int(value, 16)) for name, value in re.findall(r'static let (\w+) = color\(0x([0-9A-Fa-f]{6})\)', style)})
+    tokens = {}
+    for name, light, dark, high_light, high_dark in re.findall(
+            r'static let (\w+) = adaptive\(0x([0-9A-Fa-f]{6}), 0x([0-9A-Fa-f]{6}), increased: \(0x([0-9A-Fa-f]{6}), 0x([0-9A-Fa-f]{6})\)\)', style):
+        tokens[name] = tuple(int(value, 16) for value in (light, dark, high_light, high_dark))
+    tokens.update({name: (int(value, 16),) * 4 for name, value in re.findall(r'static let (\w+) = color\(0x([0-9A-Fa-f]{6})\)', style)})
     pairs = [('ink', 'paper'), ('ink', 'surface'), ('muted', 'paper'), ('muted', 'surface'),
-             ('accent', 'paper'), ('accent', 'surface'), ('danger', 'surface'), ('onAccent', 'accent'), ('heroText', 'abyss')]
+             ('accent', 'paper'), ('accent', 'surface'), ('danger', 'surface'), ('onAccent', 'accent'), ('heroText', 'abyss'),
+             ('actionInk', 'action'), ('ink', 'peach'), ('glow', 'hero'), ('action', 'hero'),
+             ('coachSuccess', 'coachSuccessSurface'), ('danger', 'coachFailureSurface')]
     results = []
     for foreground, background in pairs:
         if foreground not in tokens or background not in tokens: raise ValueError('Missing required design token')
-        for index, appearance in enumerate(['light', 'dark']):
+        for index, appearance in enumerate(['light', 'dark', 'light-increased', 'dark-increased']):
             ratio = contrast(tokens[foreground][index], tokens[background][index])
             results.append({'foreground': foreground, 'background': background, 'appearance': appearance,
                             'ratio': round(ratio, 3), 'minimum': 4.5, 'passed': ratio >= 4.5})

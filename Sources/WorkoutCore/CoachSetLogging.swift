@@ -2,7 +2,7 @@ import Foundation
 
 extension TrainingLog {
     package func nextWorkingTarget(for exercise: Exercise, in workout: WorkoutEntry) -> SetTargets? {
-        let targets = progression(for: exercise, deload: workout.isDeload).targets
+        let targets = progression(for: exercise, in: workout, deload: workout.isDeload).targets
         let count = workout.workingSets(for: exercise).count
         return targets.indices.contains(count) ? targets[count] : nil
     }

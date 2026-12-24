@@ -6,7 +6,7 @@ package enum CoachActionKind: String, Codable, CaseIterable, Sendable {
     case removeSessionExercise, deleteProgram, setProgramLock, setNutritionDefaults, getProgramWorkspaces
     case setExerciseNote, setWorkoutNote, setAutomaticRest, getPlatePlan, setPlatePreferences, setTrainingPreferences, getWorkoutRecap
     case startWorkout, logSet, undoSet, finishWorkout, discardWorkout, addExercise, swapExercise, addCore
-    case addCustomExercise, setExerciseMuscles, setWorkoutDefaults, setRecommendedReps
+    case addCustomExercise, setExerciseMuscles, setWorkoutDefaults, setRecommendedReps, setSetSuggestion
     case adjustRest, stopRest, extraRest, undoExtraRest, startDeload, postponeDeload, resolveGap
     case changeWorkout, setProjection, resetProjection, switchProgram, duplicateProgram
     case createLibraryExercise, editLibraryExercise, deleteLibraryExercise, renameCoachChat
@@ -32,7 +32,7 @@ package enum CoachActionKind: String, Codable, CaseIterable, Sendable {
         case .getSessionEquipment: "Read equipment compatibility, current pairings and swap eligibility for every exercise in the active session. Uses the selected location. Respects Workout and Program sharing. Unknown equipment requires review."
         case .setSuperset: "exercise selects an active movement; partner selects another by exact name, placement ID or shared UUID. enabled false unpairs and must omit partner; otherwise partner is required. permanent true also updates matching planned placements. Affected movements must have no logged sets. Read getWorkoutData/getSessionEquipment for placement IDs and current pairings."
         case .shareWorkoutSummary: "Open the system share sheet for a text workout recap. Optional entryID selects a saved workout, otherwise uses active/latest. User chooses the destination; opening is not successful sharing."
-        case .getAppState: "Read non-secret app preferences, configured provider IDs/models, chat/message IDs, guide-search status and exercise library identities. Optional label filters library exercise names; entryID chooses a chat for message metadata. position is a 1-based page start (default 1); each collection returns up to 60 rows, totals and next positions. Message metadata is newest first. Does not return keys, tokens, endpoints, message bodies or disabled reference text. Program/nutrition details obey sharing preferences."
+        case .getAppState: "Read non-secret app preferences, configured provider IDs/models, chat/message IDs, guide-search status and exercise library identities. Optional label filters library exercise names, muscles, equipment or IDs; entryID chooses a chat for message metadata. position is a 1-based page start (default 1); each collection returns up to 60 rows, totals and next positions. Message metadata is newest first. Does not return keys, tokens, endpoints, message bodies or disabled reference text. Program/nutrition details obey sharing preferences."
         case .prepareCoachProposal: "Turn an earlier advice reply in this chat into a structured program proposal for review. Optional entryID chooses the advice reply; defaults to the latest eligible reply. Requires Program sharing and a configured, consented provider. Does not apply the proposal."
         case .retryVideoSearch: "Resume the saved remaining exercises from a guide search. name is chat (default) or settings. Optional entryID chooses a search reply in this chat. Optional videoMatch overrides confidence for this retry. Retains the saved scope and prior successful results. Read getAppState to discover message IDs or checkpoint status."
         case .removeSessionExercise: "exercise (exact name, placement ID or shared ID). Remove it and its logged sets from the active session only, leaving the original plan unchanged. Requires explicit confirmation."
@@ -47,6 +47,7 @@ package enum CoachActionKind: String, Codable, CaseIterable, Sendable {
         case .setExerciseNote: "exercise (name, slug or ID), note (empty clears). Omit program and step for the active session. Otherwise select program and step. permanent true also updates the matching plan placement when editing an active session."
         case .setAutomaticRest: "exercise (name, slug or ID), enabled. Omit program and step for the active session. permanent true also updates its matching plan placement. Otherwise select program and step."
         case .setWorkoutNote: "note (empty clears), optional entryID for a saved workout. Omit entryID for the active workout."
+        case .setSetSuggestion: "Save the displayed working-set suggestion for exercise or exercises (array of exact names or IDs; [*] means all), optional program and step or workouts (array of exact names or IDs). Supply reps and/or weightKg; omitted values stay unchanged. enabled false clears both and restores automatic progression. Applies to every matching placement in the selected program or step and its active session. For different values or multiple exercises, use separate actions in a complete sequence. Saved values apply to all sets until cleared, including deloads. Do not confuse with logging defaults or estimated RIR."
         case .setRecommendedReps: "exercise (exact name or ID), reps (1–999), optional program and step. Update recommended reps in the plan and matching active exercise. RIR is estimated automatically from recommended minus completed reps."
         case .startWorkout: "start today’s workout"
         case .logSet: "exercise, reps, weightKg, bodyweight (true for no external weight), warmup, goodForm. useSetDefaults true fills omitted values from the logger, including the last actual working set. Only set this flag when requested."
@@ -63,7 +64,7 @@ package enum CoachActionKind: String, Codable, CaseIterable, Sendable {
         case .adjustRest: "seconds (signed adjustment)"
         case .stopRest, .extraRest, .undoExtraRest, .startDeload, .postponeDeload: "no parameters"
         case .resolveGap: "restart (true restarts at step 1, false resumes); startAfterGap true also starts the workout when available."
-        case .changeWorkout: "day (YYYY-MM-DD; omit for today), step (exact name or ID) or position (1-based cycle step). Omit both to clear the existing override."
+        case .changeWorkout: "day (YYYY-MM-DD; omit for today; always resolve and send an explicit day when the user names one), step (exact workout name or ID) or position (1-based cycle step). Omit both to clear that day’s override. Changes only that single calendar day’s planned override; never edits program steps or other days. Future days can be changed during an active workout. Today’s active workout can be changed even after sets are logged: preserve recorded placements and their data, carry over target workout exercises, and keep the cycle step unchanged. Selected program must be the active program."
         case .setProjection: "day (YYYY-MM-DD) and/or fromFirst. Keeps each omitted preference."
         case .resetProjection: "Reset the four-week schedule to today and the current cycle position."
         case .getSchedule: "Read the same next four weeks shown in the app. Optional day (YYYY-MM-DD) and fromFirst preview a different start or cycle position."
@@ -130,7 +131,7 @@ package enum CoachActionKind: String, Codable, CaseIterable, Sendable {
         case .configureCoachModel: "name (exact existing provider) or entryID (provider UUID); optional label (new display name, 1–120 characters), model (model ID) and enabled (whether to use this provider). Changes only non-secret display name, model and activation."
         case .copyFileExample: "format (programJSON, historyCSV, historyJSON, backupJSON); copy the generated example for that format to the device clipboard."
         case .setVideoPreferences: "videoMatch (exact, balanced, broad, or veryLow) and/or videoSource (askAI, youtubeSearch, or webSearch). Saves defaults after confirmation."
-        case .getWorkoutData: "Optional entryID selects an exact saved/unfinished workout UUID, including older logs. position (1-based) pages sets within each selected exercise; exact-entry or paged reads return up to 60 sets per exercise with counts and nextSetPosition. Prefer exercises filter for large logs. workouts and/or exercises (arrays of exact names), program (optional exact program name), day/fromDay/toDay (optional YYYY-MM-DD history filter). Read only; the app returns related saved plans and sets under the user's sharing preferences."
+        case .getWorkoutData: "Optional entryID selects an exact saved/unfinished workout UUID, including older logs. To page plan workouts use planOffset:0 and follow nextPlanOffset; to page active and paused sessions use unfinishedOffset:0 and follow nextUnfinishedOffset. These offsets select separate response types. For a plan workout with nextExercisePosition, select its exact stepID in workouts and use planOffset:0 with exercisePosition. For unfinished sessions use entryID, unfinishedOffset:0 and exercisePosition. For complete logged history, start with historyOffset:0 and follow nextHistoryOffset until null; these history pages omit plans and unfinished sessions (historyPageOnly=true). For each entry, follow nextExercisePosition using its entryID and exercisePosition (1-based); for each exercise follow nextSetPosition using position (1-based). Disclose if you stop before any continuation is exhausted. position (1-based) pages sets within each selected exercise; reads return up to 60 sets per exercise with counts and nextSetPosition. Prefer exercises filter for large logs. workouts and/or exercises (arrays of exact names), program (optional exact program name), day/fromDay/toDay (optional YYYY-MM-DD history filter). Read only; the app returns related saved plans and sets under the user's sharing preferences."
         case .getNutritionData: "Read the tracked nutrient catalog, calorie and macro totals, custom nutrient amounts and recent entry IDs. day or fromDay/toDay (YYYY-MM-DD); defaults to today."
         case .getInsights: "insight (workoutVolume, weeklyVolume, liftProgress, trainingConsistency, muscleCoverage, personalRecords, nutritionTrend), optional exercise, strengthMetric (estimatedMax or topWeight), day/fromDay/toDay (YYYY-MM-DD). Uses the app’s chart calculations and sharing settings."
         case .getMeasurementData: "Read saved measurements. day or fromDay/toDay (YYYY-MM-DD), metric (Weight, Height, Waist, or Body fat). Defaults to latest entries."
@@ -162,7 +163,7 @@ package enum CoachActionKind: String, Codable, CaseIterable, Sendable {
     }
 
     var editsProgram: Bool {
-        [.setRecommendedReps, .editProgram, .addProgramStep, .editProgramStep, .moveProgramStep, .removeProgramStep,
+        [.setRecommendedReps, .setSetSuggestion, .editProgram, .addProgramStep, .editProgramStep, .moveProgramStep, .removeProgramStep,
          .addProgramExercise, .editProgramExercise, .moveProgramExercise, .removeProgramExercise].contains(self)
     }
 
@@ -205,7 +206,7 @@ package enum CoachFileFormat: String, Codable, CaseIterable, Sendable {
 
 package struct CoachAction: Codable, Sendable {
     var targetsActiveWorkout: Bool {
-        kind.usesWorkout || (kind == .setWorkoutNote && entryID == nil)
+        kind.usesWorkout || (kind == .setSetSuggestion && program == nil) || (kind == .setWorkoutNote && entryID == nil)
             || ([.setExerciseNote,.setAutomaticRest,.setWorkoutDefaults].contains(kind) && program == nil && step == nil)
     }
     var targetsActiveProgram: Bool {
@@ -287,6 +288,10 @@ package struct CoachAction: Codable, Sendable {
     package var nutritionSharing: Bool?
     package var measurementSharing: Bool?
     package var position: Int?
+    package var historyOffset: Int?
+    package var planOffset: Int?
+    package var unfinishedOffset: Int?
+    package var exercisePosition: Int?
     package var closedDays: [Int]?
     package var deloadEveryWeeks: Int?
     package var skipRestAfterClosedDay: Bool?
@@ -327,6 +332,7 @@ package enum CoachActionProtocol {
     package static var instructions: String {
         """
         APP ACTIONS AND FOLLOW-UP REPLIES
+        For a complete plan review, use getWorkoutData with planOffset:0 and follow nextPlanOffset, then use an exact workout stepID and exercisePosition for any nextExercisePosition. For active and paused sessions use unfinishedOffset:0 and follow nextUnfinishedOffset; follow exercise and set continuations with the exact entryID. Never claim completeness without following all continuations. For a request to review all workout history, use getWorkoutData, check matchingLoggedSessions, and follow historyOffset/nextHistoryOffset pages until nextHistoryOffset is null. For each entry follow nextExercisePosition with entryID and exercisePosition; for each exercise follow nextSetPosition with position. Report the exact count reviewed and disclose any limit if you cannot read every page. Exact entryID reads can inspect a known older workout.
         Equipment locations: use getAppState to discover IDs; saveEquipmentProfile creates/edits, selectEquipmentProfile switches, deleteEquipmentProfile removes. setTrainingPreferences(equipment) is a separate general preference. Read getSessionEquipment and getExerciseAlternatives before recommending location-compatible substitutions; unknown equipment is not verified.
         For supersets use setSuperset with exercise and partner; enabled false unpairs. Read current session pairings first. Keep permanent false unless the user requests future workouts too. Never bypass logged-set or stale-session guards.
         getInsights with insight muscleWorkload returns the exact rolling seven-day UI calculation. Use it for seven-day muscle workload and previous-period comparisons, not muscleCoverage (which is cycle-based). Use shareWorkoutSummary for the text recap; shareFile exports files. The user finishes the system share sheet. Open Program via cycle and Progress via insights; programEditor is the editor. New screens: equipmentProfiles, sessionEquipment, superset, providerManagement.
@@ -358,8 +364,9 @@ package enum CoachActionProtocol {
         Use getWorkoutSetPlan to look up actual next-set values and suggested warm-ups. To open a warm-up draft, use openScreen with screen workout, exercise, warmupNumber (1-based), and optional warmupBaseKg. Do not log a warm-up the user only asks to prepare.
         Personal measurements, training and nutrition preferences and account connections are grouped in Profile. Open profile, connections or dataFiles for those destinations. Recommended reps belong to a program’s exercise placement; there is no separate rep settings screen. Always select the intended program and workout when editing exercise targets.
         RIR is a rep-target estimate calculated on the device. Never ask for or supply manual RIR. Use setRecommendedReps to change a target and getWorkoutSetPlan to read it.
-        Use setWorkoutDefaults for explicit first-set logging defaults, or openScreen with workoutDefaults to show the form with typed values. Use clearDefaultFields for selected defaults that should be removed. Logged working sets determine the initial values for the following sets.
+        Use setSetSuggestion to save or clear the weight and reps shown in the workout suggestion; use multiple actions for different exercises. Use setWorkoutDefaults for explicit first-set logging defaults, or openScreen with workoutDefaults to show the form with typed values. Use clearDefaultFields for selected defaults that should be removed. Logged working sets determine the initial values for the following sets.
         Use getSchedule for the projected training calendar. To open a preview, use openScreen with screen projection and optional day or fromFirst. Use screen changeWorkout with day and optional step or position to open and preselect the actual workout picker. Use changeWorkout to save the change and resetProjection to restore default projection settings.
+        Resolve relative dates (today, tomorrow, next …) from DATA.today to an exact YYYY-MM-DD and always emit the resolved explicit day in changeWorkout and other date actions; never substitute today for a different requested day. changeWorkout changes only one calendar day’s planned override and never edits program steps to reschedule; future days can be changed during an active workout. Changing today’s active workout preserves recorded placements and their sets, retains annotated session placements, adds target workout exercises, and keeps the active cycle step unchanged. Active-workout actions target the running session by placement ID; use permanent or future-plan changes only on explicit request, and session-only changes must not rewrite future routines. If the target date, workout or exercise is ambiguous or missing, ask instead of guessing and never silently widen scope. Sequence writes are transactional and fail without partial changes.
         Use getInsights for charts, exercise progress, personal records and muscle coverage. To open a specific chart, use openScreen with screen insight and the same insight, exercise, strengthMetric, or day fields.
         Use getNutritionData and getMeasurementData when a request needs dates, totals, or saved records beyond the summary. The app runs these reads automatically subject to sharing settings.
         For explicit program editing requests, use the dedicated program tools. Use openScreen with screen programEditor and program, step, or exercise when the user asks to open the editor itself. A step is required to open a specific exercise editor. For a broader proposed training plan, use a myworkout-change block before the final tools block. Import requests open Apple's file picker; never supply a path or file contents. Do not ask for or operate on passwords, API keys, Google credentials, or authorization codes.
@@ -421,6 +428,8 @@ extension CoachAction {
         }
         let result: String
         switch kind {
+        case .setSetSuggestion:
+            return try changingSetSuggestion(in: original, now: now)
         case .setRecommendedReps:
             return try changingRecommendedReps(in: original, now: now)
         case .startWorkout:
@@ -466,7 +475,7 @@ extension CoachAction {
         case .setExerciseMuscles:
             let (item, historyID) = try muscleEditorTarget(in: log)
             guard let muscles, !muscles.isEmpty else { throw fail("Select at least one trained muscle.") }
-            log.setMuscles(Muscle.allCases.filter(muscles.contains), exerciseID: item.id, sessionID: historyID)
+            log.setMuscles(Muscle.allCases.filter(muscles.contains), exerciseID: item.id, sessionID: historyID, definitionID: item.exerciseID)
             result = "Saved the muscles trained by \(item.name)."
         case .swapExercise:
             guard let active = log.active else { throw fail("There is no active workout.") }
@@ -506,14 +515,63 @@ extension CoachAction {
             result = log.active.map { "Started \($0.session.name)." }
                 ?? (restart ? "Restarted the cycle from step 1." : "Kept your current position in the cycle.")
         case .changeWorkout:
-            let scheduled = try date(future: true)
+            let scheduled: Date
+            if let day {
+                guard let value = DayKey.date(from: day, calendar: calendar),
+                      DayKey.string(from: value, calendar: calendar) == day else {
+                    throw fail("Choose a valid date in YYYY-MM-DD format.")
+                }
+                scheduled = value
+            } else {
+                scheduled = now
+            }
+            if program != nil {
+                let selected = try selectedProgram(in: log)
+                guard selected.id == log.program.id else {
+                    throw fail("Schedule overrides belong to the active program \(log.program.name). Switch programs first.")
+                }
+            }
             let index = try scheduleStep(in: log.program)
+            if log.active != nil && calendar.isDate(scheduled, inSameDayAs: now) {
+                guard log.active?.programID == log.program.id else { throw fail("The active workout belongs to a different program.") }
+                guard let index, log.program.steps.indices.contains(index) else {
+                    throw fail("Choose a workout to replace the active session; clearing today’s workout is not supported while it is running.")
+                }
+                guard !log.program.steps[index].isRest else { throw fail("Choose a workout step, not a rest day, for the active session.") }
+                let replacement = log.program.steps[index]
+                // Preserve completed placements and keep the active cycle step ID.
+                if var active = log.active {
+                    var session = active.session
+                    let recorded = active.session.exercises.filter { !(active.sets[$0.id]?.isEmpty ?? true) }
+                    let preserved = recorded + active.session.exercises.filter { exercise in
+                        !recorded.contains(where: { $0.id == exercise.id }) && (exercise.note != nil || exercise.automaticRest == false)
+                    }
+                    let occupiedIDs = Set(preserved.map(\.id))
+                    var seenKeys = Set(preserved.flatMap(\.keys))
+                    let incoming = replacement.exercises.filter { exercise in
+                        let keys = Set(exercise.keys)
+                        guard keys.isDisjoint(with: seenKeys), !occupiedIDs.contains(exercise.id) else { return false }
+                        seenKeys.formUnion(keys)
+                        return true
+                    }
+                    session.exercises = preserved + incoming
+                    session.name = replacement.name
+                    active.session = session
+                    active.record.touch(now)
+                    log.active = active
+                }
+                result = "Changed the running workout to include \(replacement.name), preserving its existing exercises and logged data. Future routines were left unchanged."
+                break
+            }
+            if let issue = log.scheduleChangeIssue(on: scheduled, today: now, calendar: calendar) { throw fail(issue) }
             guard log.setOverride(on: scheduled, step: index, today: now, calendar: calendar) else {
-                throw fail("The selected day can’t be changed while a workout is active, after completion, or on a gym closure day.")
+                throw fail("The selected day can’t be changed.")
             }
             if let index {
                 result = "Scheduled \(log.program.steps[index].name) for \(DayKey.string(from: scheduled, calendar: calendar))."
-            } else { result = "Cleared the workout override." }
+            } else {
+                result = "Cleared the workout override for \(DayKey.string(from: scheduled, calendar: calendar))."
+            }
         case .setProjection:
             guard day != nil || fromFirst != nil else { throw fail("Choose a starting date or cycle position.") }
             let preferences = log.settings ?? ProjectionSettings()

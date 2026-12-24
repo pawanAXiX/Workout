@@ -20,14 +20,23 @@ struct TrainingGapSheet: View {
     @State private var failure: String?
 
     var body: some View {
-        Page {
-            SheetHeader(title: "Return to training", closeTitle: "Cancel")
-            Text("It’s been at least two weeks since your last workout in this program.").foregroundStyle(Palette.muted)
-            choice(start ? "Resume and start workout" : "Resume where I left off", restart: false)
-            choice(start ? "Restart at step 1 and start workout" : "Restart at step 1", restart: true)
-            if let failure { Text(failure).foregroundStyle(Palette.danger) }
+        NavigationStack {
+            Page {
+                Text("It’s been at least two weeks since your last workout in this program.").foregroundStyle(Palette.muted)
+                choice(start ? "Resume and start workout" : "Resume where I left off", restart: false)
+                choice(start ? "Restart at step 1 and start workout" : "Restart at step 1", restart: true)
+                if let failure { WorkoutIssue(message: failure) }
+            }
+            .navigationTitle("Return to training")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func choice(_ title: String, restart: Bool) -> some View {

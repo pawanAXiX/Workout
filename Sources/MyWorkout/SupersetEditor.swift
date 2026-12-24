@@ -22,7 +22,7 @@ struct SupersetEditor: View {
                     Section {
                         Text(exercise.name).font(.headline)
                         Picker("Pair with", selection: $partnerID) {
-                            Text("None — straight sets").tag("")
+                            Text("None (straight sets)").tag("")
                             ForEach(entry.session.exercises.filter { $0.id != exerciseID && entry.visibleSets(for: $0).isEmpty }) { lift in
                                 Text(lift.name).tag(lift.id)
                             }
@@ -43,7 +43,7 @@ struct SupersetEditor: View {
                         }
                     }
                 }
-                if let failure { Text(failure).foregroundStyle(Palette.danger) }
+                if let failure { WorkoutIssue(message: failure) }
             }
             .workoutFormSurface()
             .navigationTitle("Superset")
@@ -81,7 +81,7 @@ struct SupersetExercisePicker: View {
                     }
                 }
             }.workoutFormSurface().navigationTitle("Choose superset exercise")
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
 }

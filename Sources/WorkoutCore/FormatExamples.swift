@@ -35,6 +35,9 @@ package enum ExportFormat: String, CaseIterable, Sendable {
         if self == .csv {
             return "UTF-8, comma-separated, one row per set. First row must be the header exactly as exported. Use a dot for decimals. Weights are kilograms. Dates are yyyy-MM-dd. true/false for flags. Wrap text containing commas or quotes in double quotes and double any quote inside."
         }
+        if self == .program {
+            return "Use one JSON object with a name and ordered steps. Each exercise needs its name, category, muscle groups, sets and rep range. Existing exercise definition IDs are optional; the app creates program and placement IDs on import. The example includes all native fields, but generated records and fields marked optional can be omitted."
+        }
         return "Use the generated structure and preserve field names and types. UUIDs identify records. Dates use the app's JSON date encoding, seconds since 1 January 2001. Optional values may be omitted. Keep a full backup before replacing local data."
     }
 }
@@ -74,45 +77,52 @@ package enum FormatExamples {
         func add(_ path: String, _ type: String, _ required: Bool = true, _ notes: String) {
             result.append(FormatDoc(file: format, fieldPath: path, type: type, required: required, notes: notes))
         }
-        func record(_ path: String) {
-            add(path, "object", true, "Record identity, update time and deletion state.")
-            add(path + ".id", "UUID string", true, "Stable record identifier. Preserve it when restoring.")
-            add(path + ".updatedAt", "number", true, "Seconds since 1 January 2001, the app's JSON date encoding.")
-            add(path + ".isDeleted", "boolean", true, "Soft-deleted records are retained for backup and sync fidelity.")
+        func record(_ path: String, generated: Bool = false) {
+            add(path, "object", !generated, generated ? "Optional; the app generates a new record when omitted." : "Record identity, update time and deletion state.")
+            add(path + ".id", "UUID string", true, "Stable record identifier. Required if a record is included.")
+            add(path + ".updatedAt", "number", true, "Seconds since 1 January 2001. Required if a record is included.")
+            add(path + ".isDeleted", "boolean", true, "Soft-deleted records are retained for backup and sync fidelity. Required if a record is included.")
         }
         func exercise(_ path: String) {
-            record(path + ".record")
+            record(path + ".record", generated: format == .program)
+            add(path + ".definitionID", "UUID string", false, "Shared exercise definition ID. Omit for a new exercise or to match an existing exercise by its canonical name.")
             add(path + ".name", "string", true, "Exercise name; must contain letters or numbers.")
             add(path + ".sets", "integer", true, "Prescribed working sets, 1–30.")
             add(path + ".low", "integer", true, "Minimum prescribed reps, 1–999.")
             add(path + ".high", "integer", true, "Maximum reps, at least low and at most 999.")
-            add(path + ".restSeconds", "integer", true, "Rest between working sets, 15–900 seconds.")
-            add(path + ".perLeg", "boolean", true, "Reps apply to each leg; volume counts both legs.")
+            add(path + ".restSeconds", "integer", format != .program, "Rest between working sets, 15–900 seconds. Program import defaults to 150 for compounds, 75 for isolation.")
+            add(path + ".perLeg", "boolean", format != .program, "Reps apply to each leg; defaults to false on program import.")
             add(path + ".category", "string", true, "Compound or Isolation, including capitalization.")
             add(path + ".muscles", "string array", true, "Names from the app's existing nine muscle groups.")
-            add(path + ".aliases", "string array", true, "Normalized names linking exercise history after swaps.")
+            add(path + ".aliases", "string array", format != .program, "Normalized names linking exercise history after swaps. Defaults to empty.")
             add(path + ".isOptional", "boolean", false, "Added work excluded from the planned-set target.")
             add(path + ".isExtra", "boolean", false, "Marks an exercise added through Add exercise.")
+            add(path + ".note", "string", false, "Exercise-specific instructions.")
+            add(path + ".recommendedReps", "integer", false, "Optional recommendation, 1–999.")
+            add(path + ".automaticRest", "boolean", false, "Override automatic rest timer behavior.")
+            add(path + ".machineWeightIncrement", "boolean", false, "Use the 5 kg machine increment instead of the default 2.5 kg.")
+            add(path + ".supersetID", "UUID string", false, "Shared by exercises paired in the same workout; remapped on import.")
         }
         func step(_ path: String) {
-            record(path + ".record"); record(path + ".templateRecord")
+            record(path + ".record", generated: format == .program); record(path + ".templateRecord", generated: format == .program)
             add(path + ".name", "string", true, "Workout or recovery step title.")
-            add(path + ".focus", "string", true, "Description of the session's focus.")
-            add(path + ".symbol", "string", true, "SF Symbol name for this step.")
+            add(path + ".focus", "string", format != .program, "Description of the session's focus.")
+            add(path + ".symbol", "string", format != .program, "SF Symbol name for this step.")
             add(path + ".note", "string", false, "Training notes.")
-            add(path + ".isRest", "boolean", true, "Rest steps have no exercises.")
-            add(path + ".variant", "string", true, "Standard, A · Heavy, or B · Volume.")
+            add(path + ".isRest", "boolean", format != .program, "Rest steps have no exercises. Defaults to false.")
+            add(path + ".variant", "string", format != .program, "Standard, A · Heavy, or B · Volume. Defaults to Standard.")
             add(path + ".exercises", "array", true, "Ordered exercise prescriptions; empty for recovery.")
             exercise(path + ".exercises[]")
         }
         func program(_ path: String) {
             let p = path.isEmpty ? "" : path + "."
-            record(p + "record")
+            record(p + "record", generated: format == .program)
             add(p + "name", "string", true, "Program name.")
-            add(p + "closedDays", "integer array", true, "Gym closure weekdays: 1 Sunday through 7 Saturday. At least one weekday stays open.")
-            add(p + "skipRestAfterClosedDay", "boolean", true, "Skip a natural recovery step immediately after a closure.")
-            add(p + "deloadEveryWeeks", "integer", true, "Deload reminder interval, 6–8 weeks.")
-            add(p + "isBuiltIn", "boolean", true, "Whether this program receives built-in template upgrades.")
+            add(p + "closedDays", "integer array", format != .program, "Gym closure weekdays: 1 Sunday through 7 Saturday. Defaults to Saturday.")
+            add(p + "skipRestAfterClosedDay", "boolean", format != .program, "Skip a natural recovery step immediately after a closure. Defaults to true.")
+            add(p + "deloadEveryWeeks", "integer", format != .program, "Deload reminder interval, 6–8 weeks. Defaults to 7.")
+            add(p + "isBuiltIn", "boolean", format != .program, "Whether this program receives built-in template upgrades. Imports are always custom programs.")
+            add(p + "isLocked", "boolean", false, "Deletion protection. New imports are unlocked.")
             add(p + "planRevision", "integer", false, "Built-in plan revision used for additive plan upgrades.")
             add(p + "steps", "array", true, "One to sixty ordered workout and recovery steps, including a workout.")
             step(p + "steps[]")

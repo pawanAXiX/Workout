@@ -1,6 +1,0 @@
-warning: /home/user/.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
-warning: /home/user/.swiftpm/security is not accessible or not writable, disabling user-level cache features.
-Building for production...
-[Computing dependencies]
-[Pre-planning 1 / 155]
-2026-11-27 15:25:34.841 swift-package[161:23fff6c0] *** Could not create wakeup socket pair for CFSocket!!!

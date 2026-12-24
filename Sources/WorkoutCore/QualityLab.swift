@@ -7,6 +7,28 @@ package enum LabTextPreview: String, CaseIterable, Codable, Sendable { case norm
 package enum LabStatePreview: String, CaseIterable, Codable, Sendable { case actual, empty, loading, error }
 package enum LabOperation: String, CaseIterable, Codable, Sendable {
     case startup, save, fixtureLoad, historyData, charts, export, readDecode, setSave
+    case setSaveMedian, setSaveP95, historyFrameGapP95
+}
+
+package struct LabTimingSeries {
+    private var values: [Double] = []
+    package init() {}
+    package var count: Int { values.count }
+    package mutating func record(_ value: Double) {
+        guard value.isFinite && value >= 0 else { return }
+        values.append(value)
+        values = Array(values.suffix(30))
+    }
+    package var median: Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+    }
+    package var p95: Double? {
+        guard !values.isEmpty else { return nil }
+        return values.sorted()[max(0, Int(ceil(Double(values.count) * 0.95)) - 1)]
+    }
 }
 package enum LabErrorCode: String, Codable, Sendable { case actionFailed, storageUnavailable, fixtureFailed, offline }
 
@@ -28,13 +50,15 @@ package struct LabReport: Codable, Sendable {
     package let reducedMotion: Bool
     package let boldText: Bool
     package let timingsMS: [String: Double]
+    package let timingSampleCounts: [String: Int]?
     package let recentErrors: [LabErrorCode]
 
     package init(build: String, deviceModel: String, osVersion: String, screen: CoachScreen,
                  fixture: QualityFixture, appearance: LabAppearance, textSize: LabTextSize,
                  textPreview: LabTextPreview, statePreview: LabStatePreview, voiceOver: Bool,
                  increasedContrast: Bool, reducedTransparency: Bool, reducedMotion: Bool,
-                 boldText: Bool, timings: [LabOperation: Double], recentErrors: [LabErrorCode]) {
+                 boldText: Bool, timings: [LabOperation: Double], recentErrors: [LabErrorCode],
+                 sampleCounts: [LabOperation: Int] = [:]) {
         self.build = String(build.prefix(40)); self.deviceModel = String(deviceModel.prefix(80))
         self.osVersion = String(osVersion.prefix(40)); self.screen = screen.rawValue
         self.fixture = fixture.rawValue; self.appearance = appearance; self.textSize = textSize
@@ -42,6 +66,8 @@ package struct LabReport: Codable, Sendable {
         self.increasedContrast = increasedContrast; self.reducedTransparency = reducedTransparency
         self.reducedMotion = reducedMotion; self.boldText = boldText
         self.timingsMS = Dictionary(uniqueKeysWithValues: timings.filter { $0.value.isFinite && $0.value >= 0 }.map { ($0.key.rawValue, $0.value) })
+        let counts = Dictionary(uniqueKeysWithValues: sampleCounts.filter { (1...30).contains($0.value) }.map { ($0.key.rawValue, $0.value) })
+        self.timingSampleCounts = counts.isEmpty ? nil : counts
         self.recentErrors = Array(recentErrors.suffix(12))
     }
 

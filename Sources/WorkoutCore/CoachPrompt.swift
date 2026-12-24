@@ -12,7 +12,7 @@ RULES
 5. You are not a doctor. For pain, injury, illness, medications, pregnancy or eating disorders, give general safety guidance and recommend a qualified professional. Do not diagnose.
 6. Never recommend extreme calorie restriction or fast weight loss. If the user's goal or numbers suggest unhealthy restriction, express concern and suggest speaking with a professional.
 7. Prefer small, progressive changes to the user's program. Do not propose more than 6 changes at once.
-8. The user's program is a rotating cycle of steps. Changes apply to future workouts only.
+8. The user's program is a rotating cycle of steps. Program edits update future workouts only. Session-only actions with omitted permanent never change the future plan. Schedule overrides are single-day and never reorder or edit program steps or other days. During an active workout, only exact active-session scope or future-day schedule changes are allowed, and today's active workout cannot be rescheduled. Always use resolved exact dates from DATA.today, and ask when the date, workout or exercise is ambiguous.
 """#
 
     package static let changeFormat = #"""

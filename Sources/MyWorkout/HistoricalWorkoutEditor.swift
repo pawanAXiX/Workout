@@ -9,6 +9,7 @@ struct HistoricalWorkoutEditor: View {
     @State private var draft: WorkoutEntry
     @State private var failure: String?
     @State private var deleting = false
+    @State private var checkingFields = false
 
     init(store: WorkoutStore, entry: WorkoutEntry) {
         self.store = store; revision = entry.record.updatedAt
@@ -20,10 +21,11 @@ struct HistoricalWorkoutEditor: View {
             exerciseFields
             Section {
                 Text("Saving recalculates your app's volume, progress, personal records and recommendations. Your current program and cycle position stay as they are.").font(.footnote).foregroundStyle(.secondary)
-                if let failure { Text(failure).foregroundStyle(.red) }
+                if let failure { WorkoutIssue(message: failure) }
                 Button("Delete Workout Log", role: .destructive) { deleting = true }
             }
         }
+        .workoutFormSurface()
         .navigationTitle("Edit Workout Log")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -41,11 +43,16 @@ struct HistoricalWorkoutEditor: View {
     }
     private var workoutFields: some View {
             Section("Workout") {
-                TextField("Workout Name", text: $draft.session.name)
+                WorkoutTextField(title: "Workout Name", text: $draft.session.name,
+                    issue: checkingFields && draft.session.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        ? "Enter a workout name." : nil)
                 DatePicker("Started", selection: $draft.started, in: ...Date.now)
                 DatePicker("Finished", selection: Binding(get: { draft.completed ?? draft.started }, set: { draft.completed = $0 }), in: ...Date.now)
+                if checkingFields, let completed = draft.completed, completed < draft.started {
+                    WorkoutIssue(message: "Choose a finish time after the start time.")
+                }
                 Toggle("Deload", isOn: $draft.isDeload)
-                TextField("Notes", text: Binding(get: { draft.note ?? "" }, set: { draft.note = $0.isEmpty ? nil : $0 }), axis: .vertical)
+                WorkoutTextField(title: "Notes (Optional)", text: Binding(get: { draft.note ?? "" }, set: { draft.note = $0.isEmpty ? nil : $0 }), multiline: true)
                 recovery("Energy", value: $draft.energy)
                 recovery("Soreness", value: $draft.soreness)
             }
@@ -74,11 +81,18 @@ struct HistoricalWorkoutEditor: View {
         }
     }
     private func save() {
+        checkingFields = true
+        failure = nil
+        guard !draft.session.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              draft.completed.map({ $0 >= draft.started }) ?? true else {
+            WorkoutAccessibility.announce("Check the workout name and times.")
+            return
+        }
         do {
             var log = store.log
             try log.saveHistoricalWorkout(draft, expectedRevision: revision)
-            if store.commit(log) { WorkoutAccessibility.announce("Workout log updated"); dismiss() }
-            else { failure = store.error }
+            if store.commit(log, reportFailure: false) { WorkoutAccessibility.announce("Workout log updated"); dismiss() }
+            else { failure = "The workout couldn’t be saved. Your changes are still here." }
         } catch { failure = error.localizedDescription }
     }
 }
@@ -101,7 +115,9 @@ private struct HistoricalExercisePicker: View {
                     dismiss()
                 }
             }
-        }.searchable(text: $search).navigationTitle("Add Exercise")
+        }
+        .workoutFormSurface()
+        .searchable(text: $search).navigationTitle("Add Exercise")
     }
 }
 
@@ -138,7 +154,7 @@ private struct HistoricalExerciseEditor: View {
                         exercise.category = source.category; exercise.muscles = source.muscles; exercise.aliases = []
                     }
                 }
-                TextField("Display Name", text: $exercise.name)
+                WorkoutTextField(title: "Display Name", text: $exercise.name, validate: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Enter an exercise name." : nil })
                 Toggle("Reps per Leg", isOn: $exercise.perLeg)
                 Stepper("Prescribed Sets: \(exercise.sets)", value: $exercise.sets, in: 1...30)
                 Stepper("Minimum Reps: \(exercise.low)", value: $exercise.low, in: 1...999)
@@ -149,14 +165,15 @@ private struct HistoricalExerciseEditor: View {
                         exercise.muscles.removeAll { $0 == muscle }; if selected { exercise.muscles.append(muscle) }
                     }))
                 }
-                TextField("Exercise Notes", text: Binding(get: { exercise.note ?? "" }, set: { exercise.note = $0.isEmpty ? nil : $0 }), axis: .vertical)
+                WorkoutTextField(title: "Exercise Notes (Optional)", text: Binding(get: { exercise.note ?? "" }, set: { exercise.note = $0.isEmpty ? nil : $0 }), multiline: true, issue: (exercise.note?.count ?? 0) > 2_000 ? "Keep notes within 2,000 characters." : nil)
                 Text("These details belong to this recorded workout.").font(.footnote).foregroundStyle(.secondary)
             }
-            if let failure { Text(failure).foregroundStyle(.red) }
+            if let failure { WorkoutIssue(message: failure) }
             Button("Remove Exercise and Its Sets", role: .destructive) {
                 do { try workout.deleteExercise(exercise.id); dismiss() } catch { failure = error.localizedDescription }
             }
         }
+        .workoutFormSurface()
         .navigationTitle(exercise.name)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Apply Details") {
             guard exercise.hasValidPrescription, !exercise.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !exercise.muscles.isEmpty,
@@ -174,7 +191,9 @@ private struct HistoricalMovementPicker: View {
     var body: some View {
         List(store.log.availableExercises.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }) { source in
             Button(source.name) { receive(source); dismiss() }
-        }.searchable(text: $search).navigationTitle("Recorded Movement")
+        }
+        .workoutFormSurface()
+        .searchable(text: $search).navigationTitle("Recorded Movement")
     }
 }
 
@@ -188,9 +207,12 @@ private struct HistoricalSetEditor: View {
     @State private var bodyweight: Bool
     @State private var warmup: Bool
     @State private var goodForm: Bool
-    @State private var rir: Int
+    @State private var reserve: Int?
     @State private var recommendation: String
     @State private var failure: String?
+    @State private var checked: Set<Field> = []
+    private enum Field { case reps, weight, recommendation }
+    @FocusState private var focused: Field?
     init(workout: Binding<WorkoutEntry>, exercise: Exercise, existing: WorkingSet? = nil) {
         _workout = workout; self.exercise = exercise; self.existing = existing
         _reps = State(initialValue: String(existing?.reps ?? exercise.recommendedReps ?? exercise.low))
@@ -198,44 +220,67 @@ private struct HistoricalSetEditor: View {
         _bodyweight = State(initialValue: existing?.weight == nil)
         _warmup = State(initialValue: existing?.isWarmup ?? false)
         _goodForm = State(initialValue: existing?.goodForm ?? true)
-        _rir = State(initialValue: existing?.rir ?? -1)
+        _reserve = State(initialValue: existing?.reportedRIR)
         _recommendation = State(initialValue: existing?.recommendedReps.map { String($0) } ?? "")
     }
     var body: some View {
         Form {
-            TextField("Reps", text: $reps).keyboardType(.numberPad)
+            input("Reps", field: .reps, text: $reps)
             Toggle("Bodyweight / No External Load", isOn: $bodyweight)
-            if !bodyweight { TextField("Weight (kg)", text: $weight).keyboardType(.decimalPad) }
+            if !bodyweight { input("Weight", field: .weight, text: $weight, unit: "kg") }
             Toggle("Warm-up Set", isOn: $warmup)
-            Toggle("Good Form", isOn: $goodForm)
-            TextField("Recommended Reps (optional)", text: $recommendation).keyboardType(.numberPad)
-            if let target = Int(recommendation), let actual = Int(reps) {
-                Text("Estimated RIR: \(min(3, max(0, target - actual)))").foregroundStyle(.secondary)
-            } else {
-            Picker("Reps in Reserve", selection: $rir) {
-                Text("Not Recorded").tag(-1)
-                ForEach(0...3, id: \.self) { Text($0 == 3 ? "3+" : String($0)).tag($0) }
+            if !warmup {
+                Toggle("Good form", isOn: $goodForm)
+                ReservePicker(reserve: $reserve)
+                if reserve == nil {
+                    input("Recommended reps (optional)", field: .recommendation, text: $recommendation)
+                }
             }
-            }
-            if let failure { Text(failure).foregroundStyle(.red) }
+            if let failure { WorkoutIssue(message: failure) }
             if let existing {
                 Button("Delete Set", role: .destructive) {
                     do { try workout.deleteSet(existing.id, exerciseID: exercise.id); dismiss() } catch { failure = error.localizedDescription }
                 }
             }
         }
+        .workoutFormSurface()
         .navigationTitle(existing == nil ? "Add Set" : "Edit Set")
+        .onChange(of: focused) { old, _ in if let old { checked.insert(old) } }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Apply Set") {
-            guard let count = Int(reps), (0...999).contains(count), bodyweight || BodyMetricKind.weight.parse(weight, permitted: 0...10000) != nil else {
-                failure = "Enter 0–999 reps and a valid weight up to 10,000 kg."; return
+            let fields: [Field] = warmup || reserve != nil ? [.reps, .weight] : [.reps, .weight, .recommendation]
+            checked.formUnion(fields)
+            if let first = fields.first(where: { issue($0) != nil }) {
+                focused = first
+                WorkoutAccessibility.announce(issue(first) ?? "Check your set.")
+                return
             }
-            let target = recommendation.isEmpty ? nil : Int(recommendation)
-            guard recommendation.isEmpty || target.map({ (1...999).contains($0) }) == true else { failure = "Enter recommended reps from 1 to 999, or leave it blank."; return }
+            guard let count = Int(reps) else { return }
+            let target = Int(recommendation)
             var set = WorkingSet(reps: count, weight: bodyweight ? nil : BodyMetricKind.weight.parse(weight, permitted: 0...10000),
-                                 rir: target.map { min(3, max(0, $0 - count)) } ?? (rir < 0 ? nil : rir), isWarmup: warmup, goodForm: goodForm, id: existing?.id ?? UUID())
-            set.recommendedReps = target
+                                 rir: warmup ? nil : reserve ?? min(3, max(0, (target ?? exercise.repRecommendation) - count)), isWarmup: warmup, goodForm: goodForm, id: existing?.id ?? UUID())
+            set.recommendedReps = warmup || reserve != nil ? nil : (target ?? exercise.repRecommendation)
             do { try workout.replaceSet(set, exerciseID: exercise.id, replacing: existing?.id); dismiss() } catch { failure = error.localizedDescription }
         } } }
+    }
+
+    private func input(_ title: String, field: Field, text: Binding<String>, unit: String? = nil) -> some View {
+        WorkoutField(title: title, unit: unit, issue: checked.contains(field) ? issue(field) : nil, focused: focused == field, activate: { focused = field }) {
+            TextField(title, text: text).textFieldStyle(.plain)
+                .keyboardType(field == .weight ? .decimalPad : .numberPad)
+                .focused($focused, equals: field)
+        }
+    }
+
+    private func issue(_ field: Field) -> String? {
+        switch field {
+        case .reps:
+            Int(reps).map { (0...999).contains($0) } == true ? nil : "Enter 0–999 reps."
+        case .weight:
+            bodyweight || BodyMetricKind.weight.parse(weight, permitted: 0...10_000) != nil ? nil : "Enter 0–10,000 kg."
+        case .recommendation:
+            recommendation.isEmpty || Int(recommendation).map { (1...999).contains($0) } == true
+                ? nil : "Enter 1–999 reps, or leave this blank."
+        }
     }
 }
 #endif

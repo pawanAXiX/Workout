@@ -30,32 +30,65 @@ extension WorkoutStore {
         #endif
     }
 
-    @discardableResult
-    func sendCoach(_ text: String, provider: AIProvider, retry: Bool = false) -> Bool {
-        guard coachWorkspace.consentedProviders.contains(provider.id),
-              coachWorkspace.selectedID.map({ !coachBusy.contains($0) }) ?? true,
-              let client = coachClient(provider) else { return false }
-        guard saveCoach({ workspace in
-            if workspace.current == nil { workspace.newConversation() }
-            if !retry, let id = workspace.selectedID { workspace.add(CoachMessage(role: .user, text: text), to: id) }
-        }), let conversation = coachWorkspace.current else { return false }
-        let id = conversation.id
-        let turns = conversation.messages.filter { $0.isError != true }.suffix(20).map {
-            ChatTurn(role: $0.role, text: $0.contextText)
+    func sendCoach(_ request: CoachReplyRequest, provider: AIProvider,
+                   loggerTarget: CoachLoggerTarget? = nil) -> String? {
+        guard coachWorkspace.consentedProviders.contains(provider.id) else {
+            return "Allow sharing with this provider before sending."
         }
+        guard coachWorkspace.selectedID.map({ !coachBusy.contains($0) }) ?? true else {
+            return "Coach is already working in this chat."
+        }
+        guard let client = coachClient(provider, reportMissingKey: false) else {
+            return "Add an API key for \(provider.name) using the provider menu."
+        }
+        let conversation = coachWorkspace.current ?? CoachConversation()
+        guard let plan = conversation.replyPlan(for: request) else { return "This reply is no longer available." }
+        if case .sendAttached(_, _, let jpeg) = request, let jpeg {
+            for message in conversation.messages { coachTransientPhotos[message.id] = nil }
+            coachTransientPhotos[plan.prompt.id] = jpeg
+        }
+        if plan.prompt.attachments?.contains(where: { $0.kind == .photo }) == true,
+           coachTransientPhotos[plan.prompt.id] == nil {
+            return "The photo is no longer available. Attach it again to send this request."
+        }
+        if case .send = request {
+            guard saveCoach(reportFailure: false, { workspace in
+                if workspace.current == nil { workspace.newConversation() }
+                if let id = workspace.selectedID { workspace.add(plan.prompt, to: id) }
+            }) else { return "The prompt couldn’t be saved. Try sending it again." }
+        }
+        if case .sendAttached = request {
+            guard saveCoach(reportFailure: false, { workspace in
+                if workspace.current == nil { workspace.newConversation() }
+                if let id = workspace.selectedID { workspace.add(plan.prompt, to: id) }
+            }) else { coachTransientPhotos[plan.prompt.id] = nil; return "The prompt couldn’t be saved. Try sending it again." }
+        }
+        guard let id = coachWorkspace.selectedID else { return "Open a conversation before sending." }
+        let text = plan.prompt.text
+        var preparedTurns = plan.turns
+        if let jpeg = coachTransientPhotos[plan.prompt.id], let index = preparedTurns.indices.last {
+            preparedTurns[index].jpeg = jpeg
+        }
+        let turns = preparedTurns
         let snapshot = log
         let requestDay = DayKey.string(from: .now)
         runCoachTask(in: id) {
             do {
-                let dedicatedDraft = provider.kind == .gemini && CoachAction.requestsStandaloneProgram(text)
+                let dedicatedDraft = !plan.alternative && CoachAction.requestsStandaloneProgram(text)
                 let prompt = try await Task.detached(priority: .userInitiated) {
-                    let context = try CoachContextBuilder.prompt(snapshot)
+                    let context = try CoachContextBuilder.prompt(snapshot, loggerTarget: dedicatedDraft ? nil : loggerTarget)
+                    if plan.alternative {
+                        return context + "\nProvide an alternative answer in plain text. Do not propose or perform app actions."
+                    }
                     if dedicatedDraft { return context }
                     return context + "\n\n" + CoachActionProtocol.instructions + "\n\n" + CoachVideoResults.instructions + Self.actionContext(snapshot)
                 }.value
                 try Task.checkCancellation()
                 var message: CoachMessage
-                if dedicatedDraft {
+                if plan.alternative {
+                    let reply = try await client.send(system: prompt, messages: turns)
+                    message = CoachMessage(role: .assistant, text: reply)
+                } else if dedicatedDraft {
                     message = try await client.draftWorkoutProgram(system: prompt, messages: turns)
                 } else {
                     message = try await CoachToolExchange.respond(system: prompt, turns: turns, send: { system, messages in
@@ -70,14 +103,16 @@ extension WorkoutStore {
                     })
                 }
                 try Task.checkCancellation()
-                message.combineGuideSearches()
+                message.replyTo = plan.prompt.id
+                message.isAlternativeReply = plan.alternative ? true : nil
+                if !plan.alternative { message.combineGuideSearches() }
                 message.usesVerifiedGuideResults = true
                 message.captureActionContext(in: snapshot, day: requestDay)
                 if let proposal = message.proposal {
                     message.bindProposal(to: snapshot.program)
                     message.proposalStatus = ProgramChanges.validate(proposal, program: snapshot.program).isEmpty ? "pending" : "invalid"
                 }
-                guard self.saveCoach({ $0.add(message, to: id) }) else { return }
+                guard self.saveCoach({ $0.completeReply(message, in: id, replacing: plan.replaces) }) else { return }
                 let searches = (message.controls?.actions ?? []).filter { $0.kind == .syncWorkoutVideo }
                 if searches.count == 1, let search = searches.first {
                     self.videoSync.start(store: self, action: search, messageID: message.id)
@@ -89,16 +124,21 @@ extension WorkoutStore {
                    (self.coachTabVisible || self.coachLoggerVisible || self.coachOverlayPresented), self.coachWorkspace.selectedID == id, self.coachNavigation == nil {
                     self.queueCoachNavigation(route.element, messageID: message.id, index: route.offset)
                 }
-                guard message.followUps.isEmpty else { return }
-                await self.fillCoachFollowUps(for: message, userText: text, using: client)
+                if message.followUps.isEmpty {
+                    Task { await self.fillCoachFollowUps(for: message, userText: text, using: client) }
+                }
             } catch {
-                guard !Task.isCancelled else { return }
-                var message = CoachMessage(role: .assistant, text: (error as? FileFormatError)?.localizedDescription ?? NetworkFailure.mapped(error).localizedDescription)
+                let stopped = Task.isCancelled
+                let reason = (error as? FileFormatError)?.localizedDescription ?? NetworkFailure.mapped(error).localizedDescription
+                var message = CoachMessage(role: .assistant, text: stopped ? "Reply stopped." : reason)
+                message.replyTo = plan.prompt.id
                 message.isError = true
-                self.saveCoach { $0.add(message, to: id) }
+                message.wasStopped = stopped ? true : nil
+                message.isAlternativeReply = plan.alternative ? true : nil
+                self.saveCoach { $0.completeReply(message, in: id, replacing: plan.replaces) }
             }
         }
-        return true
+        return nil
     }
 
     private func fillCoachFollowUps(for message: CoachMessage, userText: String, using client: AIClient) async {
@@ -132,7 +172,7 @@ extension WorkoutStore {
                 self.coachConversionStatus[message.id] = result
             }
             catch {
-                if !Task.isCancelled { self.coachConversionStatus[message.id] = error.localizedDescription }
+                self.coachConversionStatus[message.id] = Task.isCancelled ? "Preparation stopped." : error.localizedDescription
             }
         }
     }

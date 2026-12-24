@@ -74,7 +74,7 @@ def project_spec(root, build, inventory_path):
         "sources": [source("Sources/MyWorkout"), source("Native/Assets.xcassets"), source("Native/PrivacyInfo.xcprivacy")],
         "dependencies": [{"target": "WorkoutCore", "embed": False}, {"target": "WorkoutStorage", "embed": False}, {"target": "WorkoutSystem", "embed": True}],
         "settings": {"PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID, "TARGETED_DEVICE_FAMILY": "1,2", "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon"},
-        "info": {"path": str(build / "Info.plist"), "properties": {"CFBundleDisplayName": "My Workout QA", "CFBundleShortVersionString": "3.4.1", "CFBundleVersion": "52",
+        "info": {"path": str(build / "Info.plist"), "properties": {"CFBundleDisplayName": "My Workout QA", "CFBundleShortVersionString": "3.5", "CFBundleVersion": "58",
             "UILaunchScreen": {}, "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
             "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown", "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"],
             "NSCameraUsageDescription": "Capture a synthetic test photo for local QA.", "WorkoutNativeServices": False}}}

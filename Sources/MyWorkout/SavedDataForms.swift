@@ -16,13 +16,15 @@ struct NutrientEditor: View {
     }
     var body: some View {
         Form {
-            TextField("Name", text: $name)
+            WorkoutTextField(title: "Nutrient Name", text: $name)
             Picker("Unit", selection: $unit) { ForEach(["g", "mg", "mcg"], id: \.self) { Text($0) } }
             Text("Changing units converts all saved amounts. Deleting this nutrient removes its amounts from every food entry and future photo estimates.").font(.footnote).foregroundStyle(.secondary)
             Button("Save Changes") { change(deleting: false) }
             Button("Delete Nutrient", role: .destructive) { deleting = true }
-            if let failure { Text(failure).foregroundStyle(.red) }
-        }.navigationTitle("Edit Nutrient")
+            if let failure { WorkoutIssue(message: failure) }
+        }
+        .workoutFormSurface()
+        .navigationTitle("Edit Nutrient")
         .confirmationDialog("Delete \(nutrient.name) and all its saved amounts?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete Nutrient", role: .destructive) { change(deleting: true) }
         }
@@ -43,6 +45,8 @@ struct MeasurementEditor: View {
     @Environment(\.dismiss) private var dismiss
     let store: WorkoutStore
     let measurement: BodyMetric
+    @FocusState private var focused: Bool
+    @State private var validating = false
     @State private var value: String
     @State private var kind: BodyMetricKind
     @State private var date: Date
@@ -51,19 +55,35 @@ struct MeasurementEditor: View {
         self.store = store; self.measurement = measurement
         _value = State(initialValue: String(measurement.value)); _kind = State(initialValue: measurement.kind); _date = State(initialValue: measurement.date)
     }
+    private var valueIssue: String? {
+        guard validating && kind.parse(value) == nil else { return nil }
+        return "Enter \(kind.range.lowerBound.formatted())–\(kind.range.upperBound.formatted()) \(kind.unit)."
+    }
+
     var body: some View {
         Form {
             Picker("Measurement", selection: $kind) { ForEach(BodyMetricKind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-            TextField("Value (\(kind.unit))", text: $value).keyboardType(.decimalPad)
+            WorkoutField(title: "Value", unit: kind.unit, issue: valueIssue, focused: focused, activate: { focused = true }) {
+                TextField("Value", text: $value)
+                    .textFieldStyle(.plain).keyboardType(.decimalPad).focused($focused)
+            }
+            .onChange(of: focused) { _, editing in if !editing { validating = true } }
             DatePicker("Date", selection: $date, in: ...Date.now, displayedComponents: .date)
-            if let failure { Text(failure).foregroundStyle(.red) }
-        }.navigationTitle("Edit Measurement")
+            if let failure { WorkoutIssue(message: failure) }
+        }
+        .workoutFormSurface()
+        .navigationTitle("Edit Measurement")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) { Button("Save") {
                 do {
                     guard let current = store.log.metrics.first(where: { $0.id == measurement.id && !$0.record.isDeleted }), current.record.updatedAt == measurement.record.updatedAt else { throw FileFormatError.message("This measurement changed. Reopen it before editing.") }
-                    guard let amount = kind.parse(value) else { throw FileFormatError.message("Enter a valid value for \(kind.rawValue).") }
+                    guard let amount = kind.parse(value) else {
+                        validating = true
+                        focused = true
+                        if let valueIssue { WorkoutAccessibility.announce(valueIssue) }
+                        return
+                    }
                     var log = store.log; try log.editMeasurement(measurement.id, value: amount, kind: kind, date: date)
                     if store.commit(log) { dismiss() } else { failure = store.error }
                 } catch { failure = error.localizedDescription }

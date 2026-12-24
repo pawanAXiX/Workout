@@ -16,7 +16,12 @@ package enum DayKey {
     }
 }
 
+package enum ProgressionMethod: String, Codable, Sendable {
+    case adaptive, classic
+}
+
 package struct ProjectionSettings: Codable, Sendable {
+    package var progressionMethod: ProgressionMethod?
     package var equipmentProfiles: [EquipmentProfile]?
     package var selectedEquipmentProfileID: UUID?
     package var nutritionDefaults: NutritionDefaults?

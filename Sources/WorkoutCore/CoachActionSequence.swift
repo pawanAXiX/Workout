@@ -48,6 +48,7 @@ extension CoachMessage {
         actionEquipmentState = log.equipmentActionState
         actionWorkoutID = log.active?.id
         actionWorkoutRevision = log.active?.record.updatedAt
+        actionRestTimer = .init(deadline: log.restDeadline)
         actionProgramID = log.program.id
         actionDay = day
         let programs = log.programs.filter { !$0.record.isDeleted }
@@ -68,6 +69,9 @@ extension CoachMessage {
             if actionMetricRevisions?[metric.id] != nil { actionMetricRevisions?[metric.id] = metric.record.updatedAt }
         }
         if actionEquipmentState == original.equipmentActionState { actionEquipmentState = updated.equipmentActionState }
+        if let actionRestTimer, actionRestTimer.deadline == original.restDeadline {
+            self.actionRestTimer = .init(deadline: updated.restDeadline)
+        }
         if actionWorkoutID == original.active?.id, actionWorkoutRevision == original.active?.record.updatedAt {
             actionWorkoutID = updated.active?.id
             actionWorkoutRevision = updated.active?.record.updatedAt
@@ -113,8 +117,12 @@ extension CoachMessage {
         if actions.contains(where: \.targetsActiveWorkout), actionWorkoutID != log.active?.id {
             throw FileFormatError.message("The active workout has changed. Ask Coach to prepare this again.")
         }
+        if let actionRestTimer, actions.contains(where: { $0.kind == .adjustRest || $0.kind == .stopRest }),
+           actionRestTimer.deadline != log.restDeadline {
+            throw FileFormatError.message("The rest timer changed. Ask Coach to prepare the timer action again.")
+        }
         if let actionWorkoutRevision,
-           actions.contains(where: { [.setSuperset, .removeSessionExercise, .undoSet, .discardWorkout, .setWorkoutNote, .setExerciseNote, .setAutomaticRest].contains($0.kind) || ($0.kind == .logSet && $0.useSetDefaults == true) }),
+           actions.contains(where: { [.setSuperset, .removeSessionExercise, .undoSet, .discardWorkout, .setWorkoutNote, .setExerciseNote, .setAutomaticRest, .setSetSuggestion].contains($0.kind) || ($0.kind == .logSet && $0.useSetDefaults == true) || ($0.kind == .changeWorkout && ($0.day == nil || DayKey.date(from: $0.day!, calendar: calendar).map { calendar.isDate($0, inSameDayAs: now) } == true)) }),
            actionWorkoutRevision != log.active?.record.updatedAt {
             throw FileFormatError.message("Sets were added or changed after Coach prepared this action. Prepare it again to review the latest workout.")
         }

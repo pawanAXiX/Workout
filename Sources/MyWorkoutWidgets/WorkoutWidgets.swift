@@ -2,6 +2,7 @@
 import ActivityKit
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 import WorkoutSystem
 
@@ -11,7 +12,7 @@ struct WidgetWorkoutIntentsPackage: AppIntentsPackage {
 
 private struct WorkoutWidgetEntry: TimelineEntry {
     let date: Date
-    let snapshot: WorkoutSnapshot
+    let snapshot: WorkoutSnapshot?
 }
 
 private struct WorkoutTimeline: TimelineProvider {
@@ -25,19 +26,55 @@ private struct WorkoutTimeline: TimelineProvider {
         completion(Timeline(entries: [render()] + future, policy: .atEnd))
     }
     private func render() -> WorkoutWidgetEntry {
-        WorkoutWidgetEntry(date: .now, snapshot: WidgetBridge.snapshot() ?? .empty)
+        WorkoutWidgetEntry(date: .now, snapshot: WidgetBridge.snapshot())
     }
 }
 
 private struct NextWorkoutWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MyWorkout.Next", provider: WorkoutTimeline()) { entry in
-            WorkoutWidgetView(snapshot: entry.snapshot)
-                .containerBackground(.fill.tertiary, for: .widget)
+            Group {
+                if let snapshot = entry.snapshot {
+                    WorkoutWidgetView(snapshot: snapshot)
+                } else {
+                    EmptyWorkoutWidget()
+                }
+            }
+            .containerBackground(for: .widget) { WidgetWorkoutDesign.surface }
         }
         .configurationDisplayName("Next workout")
         .description("See your next session, cycle progress, and training streak.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+private enum WidgetWorkoutDesign {
+    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    static let accent = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            UIColor(red: 50.0 / 255, green: 149.0 / 255, blue: 1, alpha: 1)
+        } else {
+            UIColor(red: 0, green: 93.0 / 255, blue: 191.0 / 255, alpha: 1)
+        }
+    })
+    static let destination = URL(string: "myworkout://session")!
+}
+
+private struct EmptyWorkoutWidget: View {
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        Group {
+            if family == .accessoryInline {
+                Text("Open My Workout")
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("My Workout", systemImage: "dumbbell").font(.headline)
+                    Text("Open the app to see your next session.").font(.caption)
+                }
+            }
+        }
+        .widgetURL(WidgetWorkoutDesign.destination)
     }
 }
 
@@ -63,27 +100,34 @@ private struct WorkoutWidgetView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(snapshot.sessionID == nil ? "Up next" : "In progress")
                             .font(.caption).foregroundStyle(.secondary)
-                        Text(snapshot.headline).font(.headline).lineLimit(2)
+                        Text(snapshot.headline).font(.headline).lineLimit(2).privacySensitive()
                     }
                     Spacer(minLength: 4)
                     ZStack {
                         Circle().strokeBorder(.secondary.opacity(0.25), lineWidth: 3)
                         Circle().trim(from: 0, to: CGFloat(snapshot.step) / CGFloat(max(1, snapshot.totalSteps)))
-                            .stroke(.primary, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
+                            .stroke(WidgetWorkoutDesign.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .widgetAccentable()
                         Text("\(snapshot.step)/\(snapshot.totalSteps)").font(.caption2.bold().monospacedDigit())
                     }
                     .frame(width: 39, height: 39)
                     .accessibilityLabel("Step \(snapshot.step) of \(snapshot.totalSteps)")
                 }
-                if let date = snapshot.lastSession {
+                if family == .systemMedium, let date = snapshot.lastSession {
                     Text("Last: \(date.formatted(.dateTime.month(.abbreviated).day()))")
                         .font(.caption2).foregroundStyle(.secondary)
+                }
+                if snapshot.streak > 0 {
+                    Text("\(snapshot.streak) workout streak")
+                        .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 1)
                 if let reps = snapshot.reps, snapshot.sessionID != nil {
                     let load = snapshot.weight.map { " × \($0.formatted()) kg" } ?? ""
                     Button("Log \(reps) reps" + load, intent: QuickSetIntent(snapshot: snapshot))
                         .font(.caption2.bold())
+                        .privacySensitive()
                 } else if snapshot.canStart || snapshot.sessionID != nil {
                     Button(snapshot.sessionID == nil ? "Start workout" : "Resume", intent: StartWorkoutIntent())
                         .font(.caption2.bold())
@@ -103,20 +147,29 @@ private struct WorkoutLiveActivity: Widget {
                 Text(context.attributes.title).font(.caption).foregroundStyle(.secondary)
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(context.state.exercise).font(.headline).lineLimit(2)
-                        Text(context.state.displaySet).font(.caption)
+                        Text(context.state.exercise).font(.headline).lineLimit(2).privacySensitive()
+                        Text(context.state.displaySet)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(WidgetWorkoutDesign.accent)
                     }
                     Spacer(minLength: 8)
                     countdown(context.state)
                 }
+                Link(destination: URL(string: "myworkout://session")!) {
+                    Label("Open live set", systemImage: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                }
             }
-            .padding(14)
+            .padding(16)
+            .activityBackgroundTint(WidgetWorkoutDesign.surface)
             .widgetURL(URL(string: "myworkout://session"))
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { Text(context.state.displaySet).font(.caption) }
+                DynamicIslandExpandedRegion(.leading) {
+                    Text(context.state.displaySet).font(.caption.monospacedDigit())
+                }
                 DynamicIslandExpandedRegion(.trailing) { countdown(context.state) }
-                DynamicIslandExpandedRegion(.bottom) { Text(context.state.exercise).font(.headline).lineLimit(1) }
+                DynamicIslandExpandedRegion(.bottom) { Text(context.state.exercise).font(.headline).lineLimit(1).privacySensitive() }
             } compactLeading: {
                 Image(systemName: "dumbbell")
             } compactTrailing: {
@@ -133,7 +186,7 @@ private struct WorkoutLiveActivity: Widget {
             Text(timerInterval: start...end, countsDown: true)
                 .font(.subheadline.bold().monospacedDigit())
                 .multilineTextAlignment(.trailing)
-                .accessibilityLabel("Rest timer")
+                .accessibilityHint("Rest time remaining")
         } else {
             Image(systemName: "timer").accessibilityHidden(true)
         }

@@ -20,15 +20,58 @@ final class TestLabState {
     var status: String?
     var recentErrors: [LabErrorCode] = []
     var timings: [LabOperation: Double] = [:]
+    var setSaveSamples = LabTimingSeries()
+    var historySampling = false
+    @ObservationIgnored private var frameSampler: TestLabFrameSampler?
+    @ObservationIgnored private var historyTask: Task<Void, Never>?
     var pendingRoute: CoachAction?
     let launched = ContinuousClock.now
 
     func record(_ operation: LabOperation, since start: ContinuousClock.Instant) {
         let value = start.duration(to: .now).components
         timings[operation] = Double(value.seconds) * 1000 + Double(value.attoseconds) / 1e15
+        if operation == .setSave, let elapsed = timings[operation] {
+            setSaveSamples.record(elapsed)
+            timings[.setSaveMedian] = setSaveSamples.median
+            timings[.setSaveP95] = setSaveSamples.p95
+        }
+    }
+
+    func measureHistoryScrolling(store: WorkoutStore) {
+        stopHistorySampling()
+        open(.history, store: store)
+        guard pendingRoute?.screen == .history else { return }
+        historyTask = Task { @MainActor in
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            guard !Task.isCancelled, !showLab, screen == .history else { return }
+            historySampling = true
+            let sampler = TestLabFrameSampler()
+            frameSampler = sampler
+            sampler.start()
+            do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            stopHistorySampling()
+        }
+    }
+
+    func stopHistorySampling() {
+        historyTask?.cancel()
+        historyTask = nil
+        guard let frameSampler else { return }
+        timings[.historyFrameGapP95] = frameSampler.stop()
+        self.frameSampler = nil
+        historySampling = false
+        status = "History frame sampling finished. The frame-gap percentile includes idle time and scrolling; it is not a scrolling-only FPS measurement."
     }
     func recordError(_ code: LabErrorCode) {
         recentErrors.append(code); recentErrors = Array(recentErrors.suffix(12))
+    }
+
+    func resetInteractionTimings() {
+        stopHistorySampling()
+        setSaveSamples = LabTimingSeries()
+        for operation in [LabOperation.setSave, .setSaveMedian, .setSaveP95, .historyFrameGapP95] {
+            timings.removeValue(forKey: operation)
+        }
     }
     static func installNetworkBlock() {
         if !URLProtocol.registerClass(TestLabOfflineProtocol.self) {
@@ -47,7 +90,7 @@ final class TestLabState {
             statePreview: statePreview, voiceOver: UIAccessibility.isVoiceOverRunning,
             increasedContrast: UIAccessibility.isDarkerSystemColorsEnabled, reducedTransparency: UIAccessibility.isReduceTransparencyEnabled,
             reducedMotion: UIAccessibility.isReduceMotionEnabled, boldText: UIAccessibility.isBoldTextEnabled,
-            timings: timings, recentErrors: recentErrors).json()
+            timings: timings, recentErrors: recentErrors, sampleCounts: [.setSave: setSaveSamples.count]).json()
     }
     func open(_ destination: CoachScreen, store: WorkoutStore) {
         do {

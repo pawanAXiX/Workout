@@ -177,7 +177,11 @@ final class GoogleBackupController {
                 try await Task.sleep(for: .seconds(max(1, remaining)))
                 try Task.checkCancellation()
                 await backUp(log)
-            } catch { }
+            } catch is CancellationError {
+                return
+            } catch {
+                status = "Last backup failed. Couldn’t prepare the automatic backup. Try Back up now."
+            }
         }
     }
 

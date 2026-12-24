@@ -3,17 +3,29 @@ import Foundation
 import Testing
 @testable import WorkoutCore
 
+@Test func timingSamplesIgnoreInvalidValuesAndBoundTheRollingWindow() {
+    var samples = LabTimingSeries()
+    #expect(samples.median == nil && samples.p95 == nil)
+    for value in [Double.nan, .infinity, -1] { samples.record(value) }
+    #expect(samples.count == 0)
+    for value in 1...40 { samples.record(Double(value)) }
+    #expect(samples.count == 30)
+    #expect(samples.median == 25.5 && samples.p95 == 39)
+}
+
 @Test func labReportIsAllowlistedAndRejectsInvalidTimingValues() throws {
     let report = LabReport(build: "3.4.1 (53)", deviceModel: "iPhone", osVersion: "17.0", screen: .today,
         fixture: .typical, appearance: .dark, textSize: .largest, textPreview: .rightToLeft, statePreview: .actual,
         voiceOver: false, increasedContrast: true, reducedTransparency: true, reducedMotion: false, boldText: true,
-        timings: [.startup: 100, .charts: .infinity, .save: -1], recentErrors: Array(repeating: .offline, count: 20))
+        timings: [.startup: 100, .charts: .infinity, .save: -1], recentErrors: Array(repeating: .offline, count: 20),
+        sampleCounts: [.setSave: 12, .historyData: -1])
     let json = try report.json()
     let decoded = try JSONDecoder().decode(LabReport.self, from: Data(json.utf8))
     #expect(decoded.timingsMS == ["startup": 100])
+    #expect(decoded.timingSampleCounts == ["setSave": 12])
     #expect(decoded.recentErrors.count == 12)
     let keys = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
-    #expect(Set(keys.keys) == ["build", "deviceModel", "osVersion", "screen", "fixture", "appearance", "textSize", "textPreview", "statePreview", "voiceOver", "increasedContrast", "reducedTransparency", "reducedMotion", "boldText", "timingsMS", "recentErrors"])
+    #expect(Set(keys.keys) == ["build", "deviceModel", "osVersion", "screen", "fixture", "appearance", "textSize", "textPreview", "statePreview", "voiceOver", "increasedContrast", "reducedTransparency", "reducedMotion", "boldText", "timingsMS", "timingSampleCounts", "recentErrors"])
 }
 
 @Test func labDirectRoutesUseExactFixtureIDsAndKeepSuggestedPrerequisites() throws {

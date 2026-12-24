@@ -31,7 +31,7 @@ private let parityDate = DayKey.date(from: "2026-11-27")!
         "shareWorkoutSummary": ["entryID"]
     ]
     let tools = try #require(parityObject(LocalCoachTools.listJSON)["tools"] as? [[String: Any]])
-    #expect(tools.count == 117)
+    #expect(tools.count == CoachActionKind.allCases.count)
     for (name, fields) in expected {
         let tool = try #require(tools.first { $0["name"] as? String == name })
         let schema = try #require(tool["inputSchema"] as? [String: Any])
@@ -221,9 +221,37 @@ private let parityDate = DayKey.date(from: "2026-11-27")!
     let routes: [String: CoachScreen] = ["Open Program": .cycle, "Open Progress": .insights,
         "Open edit program": .programEditor, "Open equipment settings": .equipmentProfiles,
         "Open session equipment": .sessionEquipment, "Open supersets": .superset,
-        "Open provider settings": .providerManagement, "Open Insights": .insights, "Open Cycle": .cycle]
+        "Open provider settings": .providerManagement, "Open Insights": .insights, "Open Cycle": .cycle,
+        "Open Profile & Settings": .profile, "Open Accounts & sync": .connections,
+        "Open Nutrition preferences": .calorieTarget, "Open Measurement trends": .bodyTrends,
+        "Open Video Guides": .workoutVideos, "Open AI Coach provider": .providerManagement]
     for (text, screen) in routes { #expect(CoachNavigation.command(text)?.screen == screen) }
     #expect(CoachNavigation.command("Open muscle workload")?.insight == .muscleWorkload)
+}
+
+@Test func reviewedTimerActionsRejectOutsideChangesAndAllowChangesFromTheSameReply() throws {
+    var log = parityLog()
+    log.advance(on: parityDate)
+    log.restDeadline = parityDate.addingTimeInterval(90)
+    let adjust = CoachAction(kind: .adjustRest, seconds: 15)
+    let stop = CoachAction(kind: .stopRest)
+    var message = CoachMessage(role: .assistant, text: "Adjust and stop the timer.")
+    message.captureActionContext(in: log, day: "2026-11-27")
+    try message.validateActionContext([adjust], in: log, now: parityDate)
+
+    let updated = try adjust.applying(to: log, now: parityDate).0
+    #expect(throws: FileFormatError.self) {
+        try message.validateActionContext([stop], in: updated, now: parityDate)
+    }
+    message.advanceActionContext(from: log, to: updated)
+    try message.validateActionContext([stop], in: updated, now: parityDate)
+
+    var stopped = updated
+    stopped.stopRest()
+    message.captureActionContext(in: stopped, day: "2026-11-27")
+    #expect(throws: FileFormatError.self) {
+        try message.validateActionContext([stop], in: updated, now: parityDate)
+    }
 }
 
 @Test func summarySharingSelectsExactWorkoutsAndReusesTheManualText() throws {

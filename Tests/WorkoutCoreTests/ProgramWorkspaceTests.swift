@@ -72,6 +72,31 @@ private func workspaceDate(_ day: Int) throws -> Date {
   #expect(log.active?.session.exercises.isEmpty == true && log.isValid)
 }
 
+@Test func changingActiveWorkoutPreservesLoggedAndAnnotatedPlacementsWithoutChangingPlan() throws {
+  let now = try workspaceDate(23)
+  var log = TrainingLog()
+  try log.reconcileExerciseCatalog()
+  log.advance(on: now)
+  let oldStepID = try #require(log.active?.session.id)
+  let oldExercises = try #require(log.active?.session.exercises)
+  let logged = oldExercises[0]
+  log.record(.init(reps: 8, weight: 40), for: logged.id, at: now)
+  if oldExercises.count > 1 { log.active?.session.exercises[1].note = "Keep this setup" }
+  let annotated = oldExercises.count > 1 ? oldExercises[1] : nil
+  let target = log.program.steps.first { $0.id != oldStepID && !$0.isRest }!
+  let planBefore = try WorkoutFiles.json(log.program)
+  let (changed, _) = try CoachAction(kind: .changeWorkout, step: target.name).applying(to: log, now: now)
+  let active = try #require(changed.active)
+  #expect(active.session.id == oldStepID)
+  #expect(active.session.name == target.name)
+  #expect(active.sets[logged.id]?.count == 1)
+  #expect(active.session.exercises.contains { $0.id == logged.id })
+  if let annotated { #expect(active.session.exercises.contains { $0.id == annotated.id && $0.note == "Keep this setup" }) }
+  #expect(target.exercises.allSatisfy { exercise in active.session.exercises.contains { $0.exerciseID == exercise.exerciseID } })
+  #expect(try WorkoutFiles.json(changed.program) == planBefore)
+  #expect(changed.isValid)
+}
+
 @Test func programDeletionProtectsActiveAndLockedAndRetainsHistory() throws {
   let now = try workspaceDate(23)
   var log = TrainingLog()

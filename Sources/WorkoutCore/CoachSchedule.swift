@@ -37,7 +37,14 @@ enum CoachSchedule {
                     "day": .string(DayKey.string(from: date.date, calendar: calendar)),
                     "overridden": .bool(date.isOverridden)
                 ]
-                if privacy.workouts { row["canChange"] = .bool(log.canChangeWorkout(on: date.date, today: now, calendar: calendar)) }
+                if privacy.workouts {
+                    let canChange = log.canChangeWorkout(on: date.date, today: now, calendar: calendar)
+                    row["canChange"] = .bool(canChange)
+                    if !canChange,
+                       let reason = log.scheduleChangeIssue(on: date.date, today: now, calendar: calendar) {
+                        row["changeBlockedReason"] = .string(reason)
+                    }
+                }
                 switch date.kind {
                 case .closed: row["kind"] = .string("closed")
                 case .extraRest: row["kind"] = .string("extraRest")

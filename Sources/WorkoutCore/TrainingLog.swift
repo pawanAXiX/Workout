@@ -26,6 +26,9 @@ package struct WorkingSet: Codable, Identifiable, Sendable {
             && (recommendedReps.map { (1...999).contains($0) } ?? true)
     }
 
+    // A target snapshot marks an automatic rep gap. Only user ratings qualify.
+    package var reportedRIR: Int? { isWarmup || recommendedReps != nil ? nil : rir }
+
     package var estimatedMax: Double? {
         guard !isWarmup, goodForm, let weight, weight > 0 else { return nil }
         return reps == 1 ? weight : weight * (1 + Double(reps) / 30)
@@ -305,11 +308,18 @@ package struct TrainingLog: Codable, Sendable {
         reconcile(on: date, calendar: calendar)
     }
 
-    package mutating func record(_ set: WorkingSet, for exerciseID: String, at date: Date) {
+    package mutating func record(_ set: WorkingSet, for exerciseID: String, at date: Date, reportedRIR: Int? = nil) {
         guard var entry = active, !entry.sets.values.joined().contains(where: { $0.id == set.id }),
               let exercise = entry.session.exercises.first(where: { $0.id == exerciseID }), set.isValid, set.reps > 0,
               set.isWarmup || entry.workingSets(for: exercise).count < exercise.sets else { return }
-        entry.sets[exerciseID, default: []].append(set.estimatingRIR(for: exercise))
+        let logged: WorkingSet
+        if !set.isWarmup, let reportedRIR {
+            guard (0...3).contains(reportedRIR) else { return }
+            logged = WorkingSet(reps: set.reps, weight: set.weight, rir: reportedRIR, goodForm: set.goodForm, id: set.id)
+        } else {
+            logged = set.estimatingRIR(for: exercise)
+        }
+        entry.sets[exerciseID, default: []].append(logged)
         entry.record.touch(date)
         active = entry
         let canLogMore = entry.session.exercises.contains { entry.workingSets(for: $0).count < $0.sets }

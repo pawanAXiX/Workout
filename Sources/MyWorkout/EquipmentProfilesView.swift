@@ -35,7 +35,10 @@ struct EquipmentProfilesView: View {
                     HStack {
                         Button {
                             save { try $0.selectEquipmentProfile(profile.id) }
-                        } label: { selectionLabel(profile.name, selected: store.log.selectedEquipmentProfile?.id == profile.id) }
+                        } label: {
+                            selectionLabel(profile.name, selected: store.log.selectedEquipmentProfile?.id == profile.id,
+                                           detail: profile.equipment.map(\.rawValue).joined(separator: ", "))
+                        }
                         Menu {
                             Button("Edit Profile", systemImage: "pencil") { editing = profile }
                             Button("Delete Profile", systemImage: "trash", role: .destructive) { deleting = profile }
@@ -79,14 +82,20 @@ struct EquipmentProfilesView: View {
             Button("Cancel", role: .cancel) { deleting = nil }
         } message: { Text("Workouts and programs are kept. You can recreate this profile later.") }
     }
-    private func selectionLabel(_ name: String, selected: Bool) -> some View {
+    private func selectionLabel(_ name: String, selected: Bool, detail: String? = nil) -> some View {
         HStack {
-            Text(name).foregroundStyle(Palette.ink)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).foregroundStyle(Palette.ink)
+                if let detail, !detail.isEmpty {
+                    Text(detail).font(.footnote).foregroundStyle(Palette.muted)
+                }
+            }
             Spacer()
             Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? Palette.accent : Palette.muted)
         }.frame(minHeight: 44).contentShape(.rect)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(name).accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityLabel([name, detail].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
     private func save(_ change: (inout TrainingLog) throws -> Void) {
         do { var log = store.log; try change(&log); _ = store.commit(log) }
@@ -99,9 +108,17 @@ private struct EquipmentProfileEditor: View {
     let store: WorkoutStore
     @State var profile: EquipmentProfile
     @State private var failure: String?
+    @State private var inventory = EquipmentLoadInventory()
+    @State private var bar = ""
+    @State private var plates = ""
+    @State private var dumbbells = ""
+    @State private var machines = ""
+    @State private var cables = ""
+    @State private var kettlebells = ""
+    @State private var initialized = false
     var body: some View {
         Form {
-            Section("Location") { TextField("Name", text: $profile.name) }
+            Section("Location") { WorkoutTextField(title: "Profile Name", text: $profile.name) }
             Section("Equipment") {
                 ForEach(TrainingEquipment.allCases, id: \.self) { item in
                     Toggle(item.rawValue, isOn: Binding(get: { profile.equipment.contains(item) }, set: { enabled in
@@ -110,9 +127,30 @@ private struct EquipmentProfileEditor: View {
                     }))
                 }
             }
-            if let failure { Text(failure).foregroundStyle(Palette.danger) }
+            Section("Available loads (kg)") {
+                WorkoutTextField(title: "Bar weight", text: $bar, prompt: "20", keyboard: .decimalPad)
+                WorkoutTextField(title: "Plate sizes per side", text: $plates, prompt: "e.g. 5, 7.5, 10")
+                WorkoutTextField(title: "Dumbbell weights", text: $dumbbells, prompt: "e.g. 5, 7.5, 10")
+                WorkoutTextField(title: "Machine stack weights", text: $machines, prompt: "e.g. 5, 7.5, 10")
+                WorkoutTextField(title: "Cable stack weights", text: $cables, prompt: "e.g. 5, 7.5, 10")
+                WorkoutTextField(title: "Kettlebell weights", text: $kettlebells, prompt: "e.g. 5, 7.5, 10")
+                Text("Separate sizes with commas and use decimal points. Leave unknown loads blank. Plates assume matching pairs; actual stacks may differ by exercise.")
+                    .font(.footnote).foregroundStyle(Palette.muted)
+            }
+            if let failure { WorkoutIssue(message: failure) }
         }
         .workoutFormSurface()
+        .onAppear {
+            guard !initialized else { return }
+            initialized = true
+            inventory = profile.loadInventory ?? EquipmentLoadInventory()
+            bar = String(inventory.barKg)
+            plates = inventory.platesKg.map { String($0) }.joined(separator: ", ")
+            dumbbells = inventory.dumbbellsKg.map { String($0) }.joined(separator: ", ")
+            machines = inventory.machinesKg.map { String($0) }.joined(separator: ", ")
+            cables = inventory.cablesKg.map { String($0) }.joined(separator: ", ")
+            kettlebells = inventory.kettlebellsKg.map { String($0) }.joined(separator: ", ")
+        }
         .navigationTitle("Edit equipment")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -120,6 +158,24 @@ private struct EquipmentProfileEditor: View {
                 Button("Save") {
                     do {
                         profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        func loads(_ text: String) throws -> [Double] {
+                            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [] }
+                            return try text.components(separatedBy: ",").map {
+                                guard let value = Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+                                    throw FileFormatError.message("Enter valid comma-separated kilogram values.")
+                                }
+                                return value
+                            }
+                        }
+                        guard let barWeight = Double(bar) else { throw FileFormatError.message("Enter a valid bar weight.") }
+                        inventory.barKg = barWeight
+                        inventory.platesKg = try loads(plates)
+                        inventory.dumbbellsKg = try loads(dumbbells)
+                        inventory.machinesKg = try loads(machines)
+                        inventory.cablesKg = try loads(cables)
+                        inventory.kettlebellsKg = try loads(kettlebells)
+                        guard inventory.isValid else { throw FileFormatError.message("Check load ranges and remove duplicate values.") }
+                        profile.loadInventory = inventory
                         var log = store.log
                         try log.saveEquipmentProfile(profile)
                         if store.commit(log) { dismiss() }

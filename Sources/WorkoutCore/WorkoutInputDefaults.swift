@@ -63,7 +63,9 @@ extension TrainingLog {
         try entry.session.setInputDefaults(exerciseID: exerciseID, values: values, recovery: recovery, now: now)
         entry.record.touch(now)
         if entry.programID == program.id, let index = program.steps.firstIndex(where: { $0.id == entry.session.id }),
-           exerciseID == nil || program.steps[index].exercises.contains(where: { $0.id == exerciseID }) {
+           exerciseID == nil || program.steps[index].exercises.contains(where: { planned in
+               planned.id == exerciseID && entry.session.exercises.contains { $0.id == exerciseID && $0.exerciseID == planned.exerciseID }
+           }) {
             var template = program
             try template.steps[index].setInputDefaults(exerciseID: exerciseID, values: values, recovery: recovery, now: now)
             saveProgram(template, on: now)

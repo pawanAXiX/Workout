@@ -38,7 +38,17 @@ package enum CoachWorkoutData {
         let position = action.position ?? 1
         guard (1...1000000).contains(position) else { throw FileFormatError.message("Use a set page position of 1 or greater.") }
         let offset = position - 1
-        let setLimit = action.entryID != nil || action.position != nil ? 60 : 20
+        let exercisePosition = action.exercisePosition ?? 1
+        let pageModes = [action.historyOffset, action.planOffset, action.unfinishedOffset].compactMap { $0 }
+        guard pageModes.count <= 1, pageModes.allSatisfy({ $0 >= 0 }) else {
+            throw FileFormatError.message("Use one nonnegative page offset at a time.")
+        }
+        guard (1...1000000).contains(exercisePosition), action.exercisePosition == nil || action.entryID != nil || (action.planOffset != nil && action.workouts?.count == 1) else {
+            throw FileFormatError.message("Use an exercise position with an exact workout entryID, or a plan page filtered to one workout.")
+        }
+        let exerciseOffset = exercisePosition - 1
+        var setLimit = action.entryID != nil || action.position != nil ? 60 : 20
+        var exerciseLimit = action.exercisePosition != nil ? 1 : (action.entryID == nil ? 20 : 40)
         let privacy = log.coachPrivacy ?? CoachPrivacy()
         guard privacy.program || privacy.workouts else {
             throw FileFormatError.message("Workout and program sharing are both off in Coach settings.")
@@ -77,11 +87,14 @@ package enum CoachWorkoutData {
         }
         func plan(_ session: TrainingSession) -> ContextValue {
             .object(["workout": .string(session.name), "stepID": .string(session.id.uuidString), "focus": .string(session.focus),
+                     "matchingExercises": .number(Double(selectedExercises(session).count)),
+                     "exercisesTruncated": .bool(exerciseOffset + exerciseLimit < selectedExercises(session).count),
+                     "nextExercisePosition": exerciseOffset + exerciseLimit < selectedExercises(session).count ? .number(Double(exerciseOffset + exerciseLimit + 1)) : .null,
                      "loggingDefaults":CoachAppState.value(session.setDefaults), "recoveryDefaults":CoachAppState.value(session.recoveryDefaults),
                      "restStep": .bool(session.isRest), "variant": .string(session.variant.rawValue),
                      "note": session.note.map(ContextValue.string) ?? .null,
-                     "exercises": .array(selectedExercises(session).prefix(20).map {
-                      .object(["note":$0.note.map(ContextValue.string) ?? .null,"automaticRest":.bool($0.automaticRest != false),"name": .string($0.name), "exerciseID": .string($0.exerciseID.uuidString), "placementID": .string($0.id), "supersetID": $0.supersetID.map { .string($0.uuidString) } ?? .null, "slug": .string($0.slug), "sets": .number(Double($0.sets)),
+                     "exercises": .array(selectedExercises(session).dropFirst(exerciseOffset).prefix(exerciseLimit).map {
+                      .object(["note":$0.note.map(ContextValue.string) ?? .null,"automaticRest":.bool($0.automaticRest != false),"weightIncrementKg": .number($0.weightIncrementKg),"name": .string($0.name), "exerciseID": .string($0.exerciseID.uuidString), "placementID": .string($0.id), "supersetID": $0.supersetID.map { .string($0.uuidString) } ?? .null, "slug": .string($0.slug), "sets": .number(Double($0.sets)),
                                "category": .string($0.category.rawValue), "perLeg": .bool($0.perLeg),
                                "muscles": .array($0.muscles.map { .string($0.rawValue) }),
                                "loggingDefaults":CoachAppState.value($0.setDefaults),
@@ -90,8 +103,11 @@ package enum CoachWorkoutData {
                      })])
         }
         func logged(_ item: WorkoutEntry) -> ContextValue {
-            .object(["id": .string(item.id.uuidString), "status":.string(item.completed != nil ? "completed" : (item.id == log.active?.id ? "active" : "paused")), "day": .string(DayKey.string(from: item.started)), "workout": .string(item.session.name), "deload": .bool(item.isDeload),
-                     "exercises": .array(selectedExercises(item.session).prefix(action.entryID == nil ? 20 : 40).map { lift in
+            let exercises = selectedExercises(item.session)
+            return .object(["id": .string(item.id.uuidString), "status":.string(item.completed != nil ? "completed" : (item.id == log.active?.id ? "active" : "paused")), "day": .string(DayKey.string(from: item.started)), "workout": .string(item.session.name), "deload": .bool(item.isDeload),
+                     "matchingExercises": .number(Double(exercises.count)),
+                     "nextExercisePosition": exerciseOffset + exerciseLimit < exercises.count ? .number(Double(exerciseOffset + exerciseLimit + 1)) : .null,
+                     "exercises": .array(exercises.dropFirst(exerciseOffset).prefix(exerciseLimit).map { lift in
                         .object(["name": .string(lift.name), "exerciseID": .string(lift.exerciseID.uuidString), "placementID": .string(lift.id), "supersetID": lift.supersetID.map { .string($0.uuidString) } ?? .null,
                                  "partnerPlacementID": item.supersetPartner(for: lift).map { .string($0.id) } ?? .null, "matchingSets": .number(Double(item.visibleSets(for: lift).count)),
                                  "nextSetPosition": offset + setLimit < item.visibleSets(for: lift).count ? .number(Double(offset + setLimit + 1)) : .null,
@@ -104,8 +120,60 @@ package enum CoachWorkoutData {
                      })])
         }
 
+        if let planOffset = action.planOffset {
+            guard privacy.program else { throw FileFormatError.message("Program sharing is off in Coach settings.") }
+            let applicable = program.map { [$0] } ?? (selection.isEmpty ? [log.program] : programs)
+            let items = applicable.flatMap { item in item.steps.filter(includes).map { (item, $0) } }
+            let remaining = Array(items.dropFirst(planOffset))
+            var pageCount = min(24, remaining.count)
+            while true {
+                let page = Array(remaining.prefix(pageCount))
+                let grouped = applicable.compactMap { item -> ContextValue? in
+                    let steps = page.filter { $0.0.id == item.id }.map { plan($0.1) }
+                    guard !steps.isEmpty else { return nil }
+                    return .object(["program": .string(item.name), "programID": .string(item.id.uuidString),
+                                    "closedDays": .array(item.closedDays.sorted().map { .number(Double($0)) }),
+                                    "deloadEveryWeeks": .number(Double(item.deloadEveryWeeks)),
+                                    "skipRestAfterClosedDay": .bool(item.skipRestAfterClosedDay), "workouts": .array(steps)])
+                }
+                let next = planOffset + page.count
+                let result: [String: ContextValue] = ["plans": .array(grouped), "matchingPlanWorkouts": .number(Double(items.count)),
+                    "nextPlanOffset": next < items.count ? .number(Double(next)) : .null, "planPageOnly": .bool(true)]
+                let encoded = try JSONEncoder().encode(result)
+                if encoded.count <= 85_000 { return String(decoding: encoded, as: UTF8.self) }
+                if pageCount > 1 { pageCount = max(1, pageCount / 2); continue }
+                if exerciseLimit > 1 { exerciseLimit = max(1, exerciseLimit / 2); continue }
+                throw FileFormatError.message("This plan is too large to return. Select one workout and exercise.")
+            }
+        }
+
+        if let unfinishedOffset = action.unfinishedOffset {
+            guard privacy.workouts else { throw FileFormatError.message("Workout sharing is off in Coach settings.") }
+            let items = log.unfinishedWorkouts.filter { entry in
+                let day = DayKey.string(from: entry.started)
+                return (action.entryID.map { $0 == entry.id } ?? true) && (start.map { day >= $0 } ?? true) && (end.map { day <= $0 } ?? true)
+                    && (program.map { entry.programID == $0.id } ?? true) && includes(entry.session)
+            }
+            let remaining = Array(items.dropFirst(unfinishedOffset))
+            var pageCount = min(20, remaining.count)
+            while true {
+                let page = Array(remaining.prefix(pageCount))
+                let next = unfinishedOffset + page.count
+                let result: [String: ContextValue] = ["unfinishedSessions": .array(page.map(logged)),
+                    "matchingUnfinishedSessions": .number(Double(items.count)),
+                    "nextUnfinishedOffset": next < items.count ? .number(Double(next)) : .null, "unfinishedPageOnly": .bool(true)]
+                let encoded = try JSONEncoder().encode(result)
+                if encoded.count <= 85_000 { return String(decoding: encoded, as: UTF8.self) }
+                if pageCount > 1 { pageCount = max(1, pageCount / 2); continue }
+                if exerciseLimit > 1 { exerciseLimit = max(1, exerciseLimit / 2); continue }
+                if setLimit > 1 { setLimit = max(1, setLimit / 2); continue }
+                throw FileFormatError.message("This unfinished workout is too large. Select one workout entry and exercise.")
+            }
+        }
+
         var result: [String: ContextValue] = [:]
-        if privacy.program {
+        let historyOnlyPage = action.historyOffset != nil
+        if privacy.program && !historyOnlyPage {
             let applicable = program.map { [$0] } ?? (selection.isEmpty ? [log.program] : programs)
             var limit = 24
             var entries: [ContextValue] = []
@@ -124,6 +192,7 @@ package enum CoachWorkoutData {
                 if limit == 0 { break }
             }
             result["plans"] = .array(entries)
+            result["plansTruncated"] = .bool(limit == 0)
         }
         if privacy.workouts {
             let entries = log.visibleHistory.filter { entry in
@@ -132,12 +201,40 @@ package enum CoachWorkoutData {
                     && (program.map { entry.programID == $0.id } ?? true) && includes(entry.session)
             }.sorted { $0.started > $1.started }
             result["matchingLoggedSessions"] = .number(Double(entries.count))
-            result["latestSessions"] = .array(entries.prefix(10).map(logged))
-            result["unfinishedSessions"] = .array(log.unfinishedWorkouts.filter { entry in
-                let day = DayKey.string(from:entry.started)
+            let historyOffset = action.historyOffset ?? 0
+            guard historyOffset >= 0 else { throw FileFormatError.message("Use a history offset of 0 or greater.") }
+            let remaining = Array(entries.dropFirst(historyOffset))
+            var pageCount = min(10, remaining.count)
+            var encodedSize = 0
+            let unfinished = historyOnlyPage ? [] : log.unfinishedWorkouts.filter { entry in
+                let day = DayKey.string(from: entry.started)
                 return (action.entryID.map { $0 == entry.id } ?? true) && (start.map { day >= $0 } ?? true) && (end.map { day <= $0 } ?? true)
                     && (program.map { entry.programID == $0.id } ?? true) && includes(entry.session)
-            }.prefix(20).map(logged))
+            }
+            while true {
+                let page = Array(remaining.prefix(pageCount))
+                result["latestSessions"] = .array(page.map(logged))
+                let nextOffset = historyOffset + page.count
+                result["nextHistoryOffset"] = nextOffset < entries.count ? .number(Double(nextOffset)) : .null
+                if !historyOnlyPage {
+                    result["unfinishedSessions"] = .array(unfinished.prefix(20).map(logged))
+                    result["matchingUnfinishedSessions"] = .number(Double(unfinished.count))
+                    result["unfinishedTruncated"] = .bool(unfinished.count > 20)
+                }
+                encodedSize = try JSONEncoder().encode(result).count
+                // Leave room for the metadata appended after the paging loop.
+                if encodedSize <= 84_800 { break }
+                if pageCount > 1 { pageCount = max(1, pageCount / 2); continue }
+                if result["plans"] != nil {
+                    result.removeValue(forKey: "plans")
+                    result["plansOmittedForSize"] = .bool(true)
+                    continue
+                }
+                if exerciseLimit > 1 { exerciseLimit = max(1, exerciseLimit / 2); continue }
+                if setLimit > 1 { setLimit = max(1, setLimit / 2); continue }
+                throw FileFormatError.message("This response is too large. Select one workout entry and exercise, or inspect Workout History.")
+            }
+            result["historyPageOnly"] = .bool(historyOnlyPage)
         }
         let bytes = try JSONEncoder().encode(result)
         guard bytes.count <= 85_000 else { throw FileFormatError.message("Choose a smaller workout or date range.") }

@@ -12,7 +12,7 @@
     @State private var overlayToken = UUID()
 
     var body: some View {
-      Button(title, systemImage: "sparkles") {
+      Button(title, systemImage: "bubble.left.and.bubble.right") {
         store.setCoachOverlay(overlayToken, presented: true)
         presented = true
       }
@@ -85,9 +85,9 @@
       NavigationStack {
         Form {
           Section("Barbell load") {
-            TextField("Total weight including bar (kg)", text: $total).keyboardType(.decimalPad)
+            WorkoutTextField(title: "Total Weight Including Bar", text: $total, unit: "kg", keyboard: .decimalPad)
               .accessibilityLabel("Target weight including the bar, in kilograms")
-            TextField("Bar weight (kg)", text: $bar).keyboardType(.decimalPad)
+            WorkoutTextField(title: "Bar Weight", text: $bar, unit: "kg", keyboard: .decimalPad)
               .accessibilityLabel("Bar weight in kilograms")
           }
           Section {
@@ -130,7 +130,7 @@
                   }))
             }
             HStack {
-              TextField("Other plate size (kg)", text: $customPlate).keyboardType(.decimalPad)
+              WorkoutTextField(title: "Other Plate Size", text: $customPlate, unit: "kg", keyboard: .decimalPad)
               Button("Add") {
                 if let size = newPlateSize {
                   plates.append(size)
@@ -227,7 +227,7 @@
               failure = store.error
             }
           }.disabled(!values.isValid)
-          if let failure { Text(failure).foregroundStyle(Palette.danger) }
+          if let failure { WorkoutIssue(message: failure) }
         }
         CoachAssist(
           store: store, title: "Review saved training preferences",
@@ -259,11 +259,11 @@
       NavigationStack {
         Form {
           Section {
-            TextEditor(text: $text).frame(minHeight: 180).accessibilityLabel(title)
+            WorkoutTextField(title: title, text: $text, multiline: true, issue: text.count > limit ? "Keep notes within \(limit) characters." : nil)
           } footer: {
             Text("\(text.count) of \(limit) characters. Leave empty to clear.")
           }
-          if let failure { Text(failure).foregroundStyle(Palette.danger) }
+          if let failure { WorkoutIssue(message: failure) }
         }
         .workoutFormSurface()
         .navigationTitle(title)

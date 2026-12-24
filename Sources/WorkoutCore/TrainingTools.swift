@@ -24,7 +24,7 @@ package struct PlateLoad: Sendable, Equatable {
 package enum PlateCalculator {
   /// Finds the fewest plates per side for the closest load that does not exceed
   /// the request. Available sizes are unbounded pairs, not a counted inventory.
-  package static func calculate(totalKg: Double, preferences: PlatePreferences) throws -> PlateLoad
+  package static func calculate(totalKg: Double, preferences: PlatePreferences, above minimum: Double? = nil) throws -> PlateLoad
   {
     guard preferences.isValid, totalKg.isFinite, (preferences.barKg...1000).contains(totalKg) else {
       throw FileFormatError.message(
@@ -45,7 +45,15 @@ package enum PlateCalculator {
         }
       }
     }
-    let reachable = stride(from: target, through: 0, by: -1).first { counts[$0] != Int.max } ?? 0
+    let reachable: Int
+    if let minimum {
+      guard let next = (0...target).first(where: {
+        counts[$0] != Int.max && preferences.barKg + Double($0) / 50 > minimum + 0.000001
+      }) else { throw FileFormatError.message("No available plate combination within the increase limit.") }
+      reachable = next
+    } else {
+      reachable = stride(from: target, through: 0, by: -1).first { counts[$0] != Int.max } ?? 0
+    }
     var cursor = reachable
     var plates: [Double] = []
     while cursor > 0 {

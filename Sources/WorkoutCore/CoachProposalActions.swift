@@ -46,6 +46,7 @@ extension CoachWorkspace {
         lastProgramSnapshot = original
         lastAppliedMessageID = message.id
         lastAppliedProgramRevision = log.program.record.updatedAt
+        message.changeReceipt = CoachChangeReceipt(before: original, after: edited, reason: proposal.reason, date: now)
         message.proposalStatus = "applied"
         updateMessage(message)
     }
@@ -67,6 +68,7 @@ extension CoachWorkspace {
         if let id = lastAppliedMessageID,
            var message = conversations.lazy.flatMap(\.messages).first(where: { $0.id == id }) {
             message.proposalStatus = "dismissed"
+            message.proposalUndone = true
             updateMessage(message)
         }
         lastProgramSnapshot = nil

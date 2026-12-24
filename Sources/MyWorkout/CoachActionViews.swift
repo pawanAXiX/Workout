@@ -47,6 +47,7 @@ extension CoachAction {
         case .addExercise: "Add exercise"
         case .addCustomExercise: "Add custom exercise"
         case .setExerciseMuscles: "Set exercise muscles"
+        case .setSetSuggestion: "Update set suggestion"
         case .setRecommendedReps: "Set recommended reps"
         case .setWorkoutDefaults: "Save logging defaults"
         case .swapExercise: "Swap exercise"
@@ -182,6 +183,19 @@ extension CoachAction {
         if [.setExerciseNote,.setWorkoutNote].contains(kind) { return [exercise,note?.isEmpty == true ? "Clear notes" : note].compactMap { $0 }.joined(separator:"\n") }
         if kind == .setPlatePreferences { return [barKg.map { "Bar: \($0.formatted()) kg" },platesKg.map { "Plates: " + $0.map { $0.formatted() }.joined(separator:", ") + " kg" }].compactMap { $0 }.joined(separator:"\n") }
         if kind == .setTrainingPreferences { return [trainingGoal?.rawValue,experience?.rawValue,equipment?.map(\.rawValue).joined(separator:", "),durationMinutes.map { "\($0) minutes" }].compactMap { $0 }.joined(separator:"\n") }
+        if kind == .setSetSuggestion {
+            let selected = exercises ?? exercise.map { [$0] } ?? []
+            let exerciseScope = selected.contains("*") ? "All exercises" : (selected.isEmpty ? "Choose exercises" : selected.joined(separator: ", "))
+            let workoutScope: String
+            if let workouts, !workouts.contains("*") { workoutScope = "Workouts: " + workouts.joined(separator: ", ") }
+            else if let step { workoutScope = "Workout: " + step }
+            else { workoutScope = "All workouts in the selected program" }
+            return [exerciseScope, workoutScope, "Program: " + (program ?? "Current program"),
+                    enabled == false ? "Restore automatic suggestions" : nil,
+                    weightKg.map { "Weight: \($0.formatted()) kg" }, reps.map { "Reps: \($0)" },
+                    enabled == false ? nil : "Saved values apply to all sets until changed or cleared, including deloads."]
+                .compactMap { $0 }.joined(separator: "\n")
+        }
         if kind == .setRecommendedReps { return [exercise, reps.map { "\($0) recommended reps" }].compactMap { $0 }.joined(separator: "\n") }
         if kind == .syncWorkoutVideo {
             let selection = (workouts ?? []) + (exercises ?? [])
@@ -333,8 +347,8 @@ extension CoachScreen {
         case .coachModelPicker: "Model picker"
         case .glossaryDetail: "Glossary term"
         case .recommendedReps: "Exercise reps"
-        case .workoutVideos: "Workout videos"
-        case .calorieTarget: "Calorie target"
+        case .workoutVideos: "Video guides"
+        case .calorieTarget: "Nutrition preferences"
         case .changeWorkout: "Change workout"
         case .returnToTraining: "Return to training"
         case .coach: "Coach"
@@ -343,7 +357,7 @@ extension CoachScreen {
         case .coachVideos: "Coach videos"
         case .addNutrition: "Add calories"
         case .editNutrition: "Edit calories"
-        case .bodyTrends: "Body trends"
+        case .bodyTrends: "Measurement trends"
         case .workoutDetail: "Workout plan"
         case .historyDetail: "Logged workout"
         case .finishWorkout: "Finish workout"
@@ -380,7 +394,7 @@ struct CoachActionConfirmation: View {
                     Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Palette.danger)
                 }
                 Section {
-                    Button(confirmTitle, systemImage: destructive ? "trash" : "checkmark") {
+                    Button(confirmTitle, systemImage: destructive ? "trash" : "checkmark", role: destructive ? .destructive : nil) {
                         busy = true
                         error = nil
                         Task {
@@ -389,12 +403,13 @@ struct CoachActionConfirmation: View {
                             catch { self.error = error.localizedDescription }
                         }
                     }
-                    .buttonStyle(destructive ? PrimaryButton(color: Palette.danger, foreground: Palette.paper) : PrimaryButton())
+                    .buttonStyle(OutlineAction(color: destructive ? Palette.danger : Palette.accent))
                     .disabled(busy)
                     .listRowBackground(Color.clear)
                     if busy { ProgressView("Working…") }
                 }
             }
+            .workoutFormSurface()
             .navigationTitle(actions.count > 1 ? "Review actions" : "Review action")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) } }
@@ -472,14 +487,13 @@ struct CoachScreenView: View {
             } else { unavailable("Choose an active workout or a workout step.") }
         case .insight:
             if let insight = action.insight {
-                let lift = insight == .liftProgress ? (try? CoachInsights.selectedLift(action.exercise, log: store.log)) : action.exercise
+                let lift = insight == .liftProgress ? (try? CoachInsights.selectedOption(action.exercise, log: store.log))?.id.uuidString : action.exercise
                 WorkoutInsightDetail(store: store, insight: insight, lift: lift,
                                      metric: action.strengthMetric ?? .estimatedMax,
                                      day: action.day.flatMap { DayKey.date(from: $0) })
             } else { unavailable("Choose an Insights chart.") }
         case .bodyTrends:
-            Page {
-                SheetHeader(title: screen.title)
+            WorkoutPageSheet(title: screen.title) {
                 BodyMetricsView(store: store, metric: (try? store.bodyTrendMetric(action)) ?? .weight)
             }
         case .nutrition: NutritionDayView(store: store, initialDate: (try? store.screenDate(action)) ?? .now)
@@ -494,8 +508,8 @@ struct CoachScreenView: View {
                 ProgramEditor(program: target.program, store: store, path: target.path)
             } else { unavailable("That program, step, or exercise is no longer available.") }
         case .newProgram:
-            let program = Program.starter()
-            ProgramEditor(program: renamed(program, to: action.name), store: store)
+            let program = ProgramEditor.newDraft()
+            ProgramEditor(program: renamed(program, to: action.name), store: store, mode: .create)
         case .addExercise:
             AddExerciseView(store: store, initialSearch: action.exercise ?? "") { _ in }
         case .exerciseDetails:
@@ -518,8 +532,9 @@ struct CoachScreenView: View {
                         Button(exercise.name) { swapping = exercise }
                             .disabled(!workout.visibleSets(for: exercise).isEmpty)
                     }
+                    .workoutFormSurface()
                     .navigationTitle(screen.title)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
                     .sheet(item: $swapping) { exercise in SwapExerciseView(exercise: exercise, store: store, prefill: action) {} }
                 }
             } else { unavailable("Start a workout before swapping an exercise.") }
@@ -578,8 +593,7 @@ struct CoachScreenView: View {
             } else { unavailable("This chat has no pending program suggestion.") }
         case .coachVideos: CoachVideoPanel(store: store)
         case .glossary:
-            Page {
-                SheetHeader(title: screen.title)
+            WorkoutPageSheet(title: screen.title) {
                 GlossaryView(initialSearch: action.name ?? "")
             }
         case .today, .cycle, .history, .insights, .coach, .workout, .guide, .workoutDetail, .historyDetail:
@@ -594,8 +608,7 @@ struct CoachScreenView: View {
     }
 
     private func unavailable(_ message: String) -> some View {
-        Page {
-            SheetHeader(title: screen.title)
+        WorkoutPageSheet(title: screen.title) {
             Text(message)
         }
     }

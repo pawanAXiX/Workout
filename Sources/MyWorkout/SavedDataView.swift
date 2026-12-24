@@ -32,15 +32,44 @@ struct SavedDataView: View {
                     }
                 }
             }
-        }.navigationTitle("Manage Saved Data")
+        }
+        .workoutFormSurface()
+        .navigationTitle("Manage Saved Data")
         .sheet(item: $sheet) { destination in
             switch destination {
-            case .nutrition: NutritionDayView(store: store)
-            case .measurements: NavigationStack { Page { SheetHeader(title: "Measurements"); BodyMetricsView(store: store) } }
-            case .programs: NavigationStack { ProgramManagementView(store: store) }
-            case .equipment: NavigationStack { EquipmentProfilesView(store: store) }
-            case .providers: NavigationStack { AIProviderSettings(store: store) }
-            case .chats: CoachHistoryScreen(store: store)
+            case .nutrition:
+                NutritionDayView(store: store)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            case .measurements:
+                NavigationStack {
+                    Page { BodyMetricsView(store: store) }
+                        .navigationTitle("Measurements")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { sheet = nil }
+                            }
+                        }
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            case .programs:
+                NavigationStack { ProgramManagementView(store: store) }
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            case .equipment:
+                NavigationStack { EquipmentProfilesView(store: store) }
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            case .providers:
+                NavigationStack { AIProviderSettings(store: store) }
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            case .chats:
+                CoachHistoryScreen(store: store)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
             }
         }
     }
@@ -50,19 +79,81 @@ struct ExerciseLibraryView: View {
     let store: WorkoutStore
     @State private var creating = false
     @State private var search = ""
+    @State private var muscle: Muscle?
+    @State private var compatibleOnly = false
+
+    private func movement(for exercise: ExerciseDefinition) -> Exercise {
+        Exercise(exercise.name, 3, 8, 12, compound: exercise.category == .compound, muscles: exercise.muscles)
+    }
+
+    private func metadata(for exercise: ExerciseDefinition) -> [String] {
+        ExerciseEquipment.libraryMetadata(name: exercise.name, muscles: exercise.muscles)
+    }
+
+    private var results: [ExerciseDefinition] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (store.log.exerciseDefinitions ?? []).filter { exercise in
+            guard !exercise.record.isDeleted,
+                  query.isEmpty || ([exercise.name] + metadata(for: exercise)).contains(where: {
+                      $0.localizedCaseInsensitiveContains(query)
+                  }),
+                  muscle.map({ exercise.muscles.contains($0) }) ?? true else { return false }
+            if compatibleOnly, let profile = store.log.selectedEquipmentProfile {
+                return ExerciseEquipment.compatibility(movement(for: exercise), profile: profile) == .available
+            }
+            return true
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     var body: some View {
+        let matches = results
         List {
-            ForEach((store.log.exerciseDefinitions ?? []).filter {
-                !$0.record.isDeleted && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search))
-            }.sorted { $0.name < $1.name }) { exercise in
-                NavigationLink { LibraryExerciseEditor(store: store, existing: exercise) } label: {
-                    VStack(alignment: .leading) {
-                        Text(exercise.name)
-                        Text(exercise.muscles.map(\.rawValue).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-                    }
+            Section {
+                Picker("Muscle group", selection: $muscle) {
+                    Text("All muscle groups").tag(nil as Muscle?)
+                    ForEach(Muscle.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                }
+                if let profile = store.log.selectedEquipmentProfile {
+                    Toggle("Available at \(profile.name)", isOn: $compatibleOnly)
                 }
             }
-        }.searchable(text: $search).navigationTitle("Exercise Library")
+            if matches.isEmpty {
+                ContentUnavailableView("No matching exercises", systemImage: "magnifyingglass",
+                                       description: Text("Try another search or clear the filters."))
+                if !search.isEmpty || muscle != nil || compatibleOnly {
+                    Button("Clear search and filters") {
+                        search = ""
+                        muscle = nil
+                        compatibleOnly = false
+                    }
+                } else {
+                    Button("Create custom exercise", systemImage: "plus") { creating = true }
+                }
+            }
+            Section {
+                ForEach(matches) { exercise in
+                    NavigationLink { LibraryExerciseEditor(store: store, existing: exercise) } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(exercise.name).font(WorkoutDesign.font(.body, bold: true))
+                            let details = metadata(for: exercise)
+                            if !details.isEmpty {
+                                Text(details.joined(separator: " · "))
+                                    .font(WorkoutDesign.font(.footnote)).foregroundStyle(Palette.muted)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                        .frame(minHeight: 44, alignment: .leading)
+                    }
+                }
+            } header: {
+                if !matches.isEmpty {
+                    Text(matches.count == 1 ? "1 exercise" : "\(matches.count) exercises")
+                }
+            }
+        }
+        .workoutFormSurface()
+        .searchable(text: $search, prompt: "Name, muscle or equipment").navigationTitle("Exercise Library")
         .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add Exercise", systemImage: "plus") { creating = true } } }
         .navigationDestination(isPresented: $creating) { LibraryExerciseEditor(store: store, existing: nil) }
     }
@@ -85,7 +176,7 @@ private struct LibraryExerciseEditor: View {
     }
     var body: some View {
         Form {
-            TextField("Name", text: $name)
+            WorkoutTextField(title: "Exercise Name", text: $name)
             Picker("Category", selection: $category) { ForEach(ExerciseCategory.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
             Section("Target Muscles") {
                 ForEach(Muscle.allCases) { muscle in
@@ -98,8 +189,13 @@ private struct LibraryExerciseEditor: View {
                 Text("Library edits update planned exercises. Completed workout snapshots stay as recorded; use Edit Workout Log to correct history.").font(.footnote).foregroundStyle(.secondary)
                 Button("Delete from Library", role: .destructive) { deleting = true }
             }
-            if let failure { Text(failure).foregroundStyle(.red) }
-        }.navigationTitle(existing == nil ? "Add Exercise" : "Edit Exercise")
+            if let existing {
+                Section("Video guide") { WorkoutVideoButton(store: store, exercise: existing.name) }
+            }
+            if let failure { WorkoutIssue(message: failure) }
+        }
+        .workoutFormSurface()
+        .navigationTitle(existing == nil ? "Add Exercise" : "Edit Exercise")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } } }
         .confirmationDialog("Delete this exercise from the library?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete from Library", role: .destructive) {

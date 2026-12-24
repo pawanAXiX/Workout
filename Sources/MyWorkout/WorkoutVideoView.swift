@@ -362,7 +362,7 @@ struct WorkoutVideoGuide: View {
 
     private var exerciseList: some View {
         Section("Exercises") {
-            TextField("Search exercises", text: $filter).autocorrectionDisabled()
+            WorkoutTextField(title: "Search Exercises", text: $filter, literal: true, submitLabel: .search)
             ForEach(store.log.videoExerciseNames.filter { filter.isEmpty || $0.localizedCaseInsensitiveContains(filter) }, id: \.self) { name in
                 Button {
                     selected = name
@@ -386,7 +386,7 @@ struct WorkoutVideoGuide: View {
                     .buttonStyle(PrimaryButton())
                 if let host = url.host { Text(host).font(.footnote).foregroundStyle(Palette.muted) }
             }
-            Button(store.log.video(for: name) == nil ? "Find guides" : "Find replacement guide", systemImage: "sparkles") {
+            Button(store.log.video(for: name) == nil ? "Find guides" : "Find replacement guide", systemImage: "magnifyingglass") {
                 store.videoSync.start(store: store, exercise: name)
             }.disabled(store.videoSync.busy)
             if let url = WorkoutVideo.searchURL(name) { Link(destination: url) { Label("Search YouTube", systemImage: "magnifyingglass") } }
@@ -396,8 +396,7 @@ struct WorkoutVideoGuide: View {
             Text("Check that the movement and equipment match your exercise when you watch.")
         }
         Section("Saved link") {
-            TextField("Paste a video or guide page link", text: $link)
-                .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            WorkoutTextField(title: "Video or Guide Link", text: $link, prompt: "https://", keyboard: .URL, literal: true)
             Button("Save link", systemImage: "checkmark") {
                 let text = link.trimmingCharacters(in: .whitespacesAndNewlines)
                 let video = WorkoutVideo.platformLink(text) ?? WorkoutVideo.publicWebURL(text).map { .init(webURL: $0, isReference: true) }
@@ -431,8 +430,10 @@ struct WorkoutVideoGuide: View {
         let hasKey = web ? store.videoSync.hasWebKey : store.videoSync.hasKey
         let service = web ? "Brave Search" : "YouTube"
         return Section {
-            SecureField(hasKey ? "Replace \(service) API key" : "\(service) API key", text: $key)
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
+            WorkoutField(title: hasKey ? "Replacement \(service) API Key" : "\(service) API Key") {
+                SecureField("API Key", text: $key).textFieldStyle(.plain)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+            }
             Button("Save \(service) key", systemImage: "key") {
                 do { try store.videoSync.saveKey(key, for: source); key = ""; error = nil }
                 catch { self.error = error.localizedDescription }

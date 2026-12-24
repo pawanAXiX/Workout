@@ -7,6 +7,7 @@ struct DayWorkoutPicker: View {
     let store: WorkoutStore
     let date: Date
     var suggestedStep: UUID?
+    @State private var failure: String?
 
     private func selectedStep(_ log: TrainingLog) -> Int {
         if let changed = log.override(on: date) { return changed.stepIndex }
@@ -19,49 +20,79 @@ struct DayWorkoutPicker: View {
     var body: some View {
         let log = store.log
         let selected = selectedStep(log)
-        Page {
-            SheetHeader(title: "Change workout", closeTitle: "Cancel")
-            Text(date.formatted(date: .complete, time: .omitted)).foregroundStyle(Palette.muted)
-            if log.active != nil {
-                Text("You have an unfinished workout. Finish or discard it before changing today's workout.")
-                    .font(.subheadline)
-            }
-            LazyVStack(spacing: 10) {
-                ForEach(Array(log.program.steps.enumerated()), id: \.element.id) { index, session in
-                    Button {
-                        var accepted = false
-                        let saved = store.update { accepted = $0.setOverride(on: date, step: index) }
-                        if saved && accepted { dismiss() }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text("Step \(index + 1) · \(session.name)").font(.headline)
-                                Spacer(minLength: 4)
-                                if selected == index { Text("Selected").font(.caption) }
-                                else if suggestedStep == session.id { Text("Suggested").font(.caption.weight(.semibold)).foregroundStyle(Palette.accent) }
+        NavigationStack {
+            Page {
+                Text(date.formatted(date: .complete, time: .omitted)).foregroundStyle(Palette.muted)
+                if log.canChangeWorkout(on: date) {
+                    Text("Choose a workout to update the schedule for this date.").font(.subheadline)
+                } else if log.active != nil && Calendar.current.isDate(date, inSameDayAs: .now) {
+                    Text("Finish or discard the active workout before changing today’s workout. Future days can still be changed.").font(.subheadline)
+                } else if let reason = log.scheduleChangeIssue(on: date) {
+                    Text(reason).font(.subheadline)
+                } else {
+                    Text("The program schedule can’t be changed for this date.").font(.subheadline)
+                }
+                if let failure { WorkoutIssue(message: failure) }
+                LazyVStack(spacing: 10) {
+                    ForEach(Array(log.program.steps.enumerated()), id: \.element.id) { index, session in
+                        Button {
+                            apply(index)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text("Step \(index + 1) · \(session.name)").font(.headline)
+                                    Spacer(minLength: 4)
+                                    if selected == index { Text("Selected").font(.caption) }
+                                    else if suggestedStep == session.id { Text("Suggested").font(.caption.weight(.semibold)).foregroundStyle(Palette.accent) }
+                                }
+                                Text("\(session.focus) · \(session.setCount) sets")
+                                    .font(.subheadline).foregroundStyle(Palette.muted)
                             }
-                            Text("\(session.focus) · \(session.setCount) sets")
-                                .font(.subheadline).foregroundStyle(Palette.muted)
-                        }
-                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Palette.surface, in: .rect(cornerRadius: 16))
-                        .overlay {
-                            if suggestedStep == session.id {
-                                RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.accent, lineWidth: 2)
+                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: 44)
+                            .background(selected == index ? Palette.peach : Palette.surface, in: .rect(cornerRadius: Palette.panelRadius))
+                            .overlay {
+                                if suggestedStep == session.id {
+                                    RoundedRectangle(cornerRadius: Palette.panelRadius).strokeBorder(Palette.accent, lineWidth: 2)
+                                }
                             }
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected == index ? .isSelected : [])
+                        .disabled(!log.canChangeWorkout(on: date))
                     }
-                    .buttonStyle(.plain)
+                }
+                if log.override(on: date) != nil {
+                    Button("Back to Program Order") { apply(nil) }
+                    .buttonStyle(OutlineAction())
                     .disabled(!log.canChangeWorkout(on: date))
                 }
             }
-            if log.override(on: date) != nil {
-                Button("Back to program order") {
-                    if store.update({ $0.setOverride(on: date, step: nil) }) { dismiss() }
+            .navigationTitle("Change workout")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
                 }
-                .disabled(!log.canChangeWorkout(on: date))
             }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
+
+    private func apply(_ index: Int?) {
+        var log = store.log
+        guard log.setOverride(on: date, step: index) else {
+            failure = store.log.scheduleChangeIssue(on: date) ?? "This date is no longer available for a schedule change."
+            return
+        }
+        if store.commit(log, reportFailure: false) {
+            WorkoutAccessibility.announce("Workout schedule saved")
+            dismiss()
+        } else {
+            failure = "The schedule couldn’t be saved. Try again."
+        }
+    }
+
 }
 #endif

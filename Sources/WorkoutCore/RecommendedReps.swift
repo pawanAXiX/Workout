@@ -42,7 +42,12 @@ extension CoachAction {
         if var active = log.active, active.programID == plan.id {
             for index in active.session.exercises.indices {
                 let value = active.session.exercises[index]
-                if changedIDs.contains(value.id) || (step == nil && (value.matchesIdentity(exercise))) {
+                let samePlacement = steps.contains { slot in
+                    plan.steps[slot].id == active.session.id && plan.steps[slot].exercises.contains {
+                        $0.id == value.id && $0.exerciseID == value.exerciseID && changedIDs.contains($0.id)
+                    }
+                }
+                if samePlacement || (step == nil && changedIDs.isEmpty && value.matchesIdentity(exercise)) {
                     active.session.exercises[index].recommendedReps = reps
                     active.session.exercises[index].record.touch(now)
                     active.record.touch(now)

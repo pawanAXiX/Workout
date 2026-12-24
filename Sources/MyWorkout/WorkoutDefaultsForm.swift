@@ -13,6 +13,9 @@ struct WorkoutDefaultsForm: View {
     @State private var values: WorkoutSetDefaults
     @State private var recovery: WorkoutRecoveryDefaults
     @State private var failure: String?
+    @State private var checked: Set<Input> = []
+    @FocusState private var focused: Input?
+    private enum Input { case weight, reps }
 
     init(title: String, values: WorkoutSetDefaults?, recovery: WorkoutRecoveryDefaults? = nil,
          includesRecovery: Bool = false, save: @escaping (WorkoutSetDefaults, WorkoutRecoveryDefaults?) throws -> Void) {
@@ -28,8 +31,14 @@ struct WorkoutDefaultsForm: View {
     var body: some View {
         Form {
             Section {
-                TextField("Weight (kg)", text: $weight).keyboardType(.decimalPad)
-                TextField("Reps", text: $reps).keyboardType(.numberPad)
+                WorkoutField(title: "Weight (Optional)", unit: "kg", issue: checked.contains(.weight) ? weightIssue : nil, focused: focused == .weight, activate: { focused = .weight }) {
+                    TextField("Weight", text: $weight).textFieldStyle(.plain)
+                        .keyboardType(.decimalPad).focused($focused, equals: .weight)
+                }
+                WorkoutField(title: "Reps (Optional)", issue: checked.contains(.reps) ? repsIssue : nil, focused: focused == .reps, activate: { focused = .reps }) {
+                    TextField("Reps", text: $reps).textFieldStyle(.plain)
+                        .keyboardType(.numberPad).focused($focused, equals: .reps)
+                }
                 flag("Set type", value: $values.warmup, yes: "Warm-up", no: "Working set")
                 flag("Form", value: $values.goodForm, yes: "Good form", no: "Flagged form")
             } header: {
@@ -44,9 +53,10 @@ struct WorkoutDefaultsForm: View {
                     choice("Soreness", value: $recovery.soreness, range: 1...5)
                 }
             }
-            if let failure { Text(failure).foregroundStyle(Palette.danger) }
+            if let failure { WorkoutIssue(message: failure) }
         }
         .workoutFormSurface()
+        .onChange(of: focused) { old, _ in if let old { checked.insert(old) } }
         .navigationTitle("Logging defaults")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -71,17 +81,32 @@ struct WorkoutDefaultsForm: View {
         }
     }
 
+    private var weightIssue: String? {
+        let value = weight.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty || BodyMetricKind.weight.parse(value, permitted: 0...10_000) != nil
+            ? nil : "Enter 0–10,000 kg, or leave this blank."
+    }
+
+    private var repsIssue: String? {
+        let value = reps.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty || Int(value).map { (1...999).contains($0) } == true
+            ? nil : "Enter 1–999 reps, or leave this blank."
+    }
+
     private func saveDefaults() {
+        checked.formUnion([.weight, .reps])
+        failure = nil
+        if let issue = weightIssue ?? repsIssue {
+            focused = weightIssue != nil ? .weight : .reps
+            WorkoutAccessibility.announce(issue)
+            return
+        }
         var updated = values
         updated.rir = nil
         let weightText = weight.trimmingCharacters(in: .whitespacesAndNewlines)
         let repsText = reps.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.weightKg = BodyMetricKind.weight.parse(weightText, permitted: 0...10_000)
         updated.reps = Int(repsText)
-        guard (weightText.isEmpty || updated.weightKg != nil), (repsText.isEmpty || updated.reps != nil), updated.isValid else {
-            failure = "Use a weight from 0 to 10,000 kg and 1 to 999 reps, or leave the field blank."
-            return
-        }
         do { try save(updated, includesRecovery ? recovery : nil); dismiss() }
         catch { failure = error.localizedDescription }
     }

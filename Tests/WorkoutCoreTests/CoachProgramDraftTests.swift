@@ -85,9 +85,17 @@ private func programReply(activate: Bool = false, invalidReps: Bool = false) -> 
 @Test func standaloneProgramIntentKeepsOtherChatRequestsOnTheirNormalPath() {
     #expect(CoachAction.requestsStandaloneProgram("Create a complete 3-day workout program with rest days."))
     #expect(CoachAction.requestsStandaloneProgram("Can you make me a new gym routine?"))
+    #expect(CoachAction.requestsStandaloneProgram("Create my workout program"))
+    #expect(CoachAction.requestsStandaloneProgram("Make a new training program. I have dumbbells."))
+    #expect(CoachAction.requestsStandaloneProgram("I want a new workout program. Three days a week."))
+    #expect(CoachAction.requestsStandaloneProgram("I need you to create a full body program"))
+    #expect(CoachAction.requestsStandaloneProgram("Create a 4-day workout program without changing my active program."))
     #expect(!CoachAction.requestsStandaloneProgram("Create a new meal plan."))
     #expect(!CoachAction.requestsStandaloneProgram("Create a workout program and log today's meal."))
     #expect(!CoachAction.requestsStandaloneProgram("Create a program and activate it."))
+    #expect(!CoachAction.requestsStandaloneProgram("Create a workout program. Log my meal too."))
+    #expect(!CoachAction.requestsStandaloneProgram("I want to edit my workout program"))
+    #expect(!CoachAction.requestsStandaloneProgram("I want a review of my program"))
     #expect(!CoachAction.requestsStandaloneProgram("How do I make a workout program?"))
     #expect(!CoachAction.requestsStandaloneProgram("Do I need to create a workout program?"))
 }

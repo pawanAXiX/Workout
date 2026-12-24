@@ -51,10 +51,15 @@ extension Exercise {
 }
 
 extension TrainingLog {
+    package func definition(id: UUID) -> ExerciseDefinition? {
+        exerciseDefinitions?.first { $0.id == id }
+    }
+
     package func definition(matching selector: String) -> ExerciseDefinition? {
+        if let id = UUID(uuidString: selector) { return definition(id: id) }
         let slug = Exercise.slug(selector)
         let matches = (exerciseDefinitions ?? []).filter {
-            $0.id.uuidString.caseInsensitiveCompare(selector) == .orderedSame || $0.slug == slug || $0.previousSlugs.contains(slug)
+            $0.slug == slug || $0.previousSlugs.contains(slug)
         }
         return matches.count == 1 ? matches.first : nil
     }
@@ -69,12 +74,23 @@ extension TrainingLog {
             throw FileFormatError.message("The exercise catalog contains conflicting IDs or slugs.")
         }
         let initialCatalog = catalog
-        let priorPlans = Dictionary((previous?.programs.flatMap(\.steps).flatMap(\.exercises) ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let priorActive = Dictionary((previous?.active?.session.exercises ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        // A running workout and its plan share placement IDs but can have different
-        // snapshots. Compare each occurrence with the same source before the edit.
-        let edits = programs.flatMap(\.steps).flatMap(\.exercises).map { ($0, priorPlans[$0.id]) }
-            + (active?.session.exercises ?? []).map { ($0, priorActive[$0.id]) }
+        // A copied program can retain placement strings. Resolve edits within
+        // the parent program and step, or within the same live workout.
+        var edits: [(Exercise, Exercise?)] = []
+        for plan in programs {
+            let oldPlan = previous?.programs.first { $0.id == plan.id }
+            for step in plan.steps {
+                let oldStep = oldPlan?.steps.first { $0.id == step.id }
+                for lift in step.exercises {
+                    edits.append((lift, oldStep?.exercises.first { $0.id == lift.id }))
+                }
+            }
+        }
+        if let active, let old = previous?.active, active.id == old.id {
+            for lift in active.session.exercises {
+                edits.append((lift, old.session.exercises.first { $0.id == lift.id }))
+            }
+        }
         for (lift, old) in edits {
             guard let old, let id = old.definitionID,
                   let index = catalog.firstIndex(where: { $0.id == id }),

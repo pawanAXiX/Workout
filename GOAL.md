@@ -1,5 +1,10 @@
 # GOAL: Finish My Workout to production quality
 
+## Current owner instruction, 30 November 2026
+
+The owner cannot provide test data and explicitly requested an autonomous final UI/feature/Coach review followed by a version 3.5 build. Do not wait for R0/R1 results or request further manual device evidence for this release. Keep RIR automatic with no manual input. Preserve the data and privacy rules below, run all available local checks, and state device/live-service verification limits honestly. This supersedes the manual-round exit gates for the requested 3.5 handoff; it does not mark those rounds passed.
+
+
 Baseline: version 3.4.0 (build 51), bundle `com.myworkout.traininglog`.
 This file is the contract for the goal. Re-read it at the start of every phase.
 

@@ -6,22 +6,18 @@ struct CycleRing: View {
     let step: Int
     let count: Int
     @ScaledMetric(relativeTo:.title2) private var diameter = 72.0
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(spacing: 2) {
-            Text("\(step)").font(.title2.bold().monospacedDigit())
+            Text("\(step)").font(.title2.weight(.semibold).monospacedDigit())
             Text("of \(count)").font(.caption2.weight(.semibold))
         }
         .foregroundStyle(Palette.heroText)
         .frame(width:diameter,height:diameter)
-        .background {
-            if reduceTransparency || contrast == .increased { Circle().fill(Palette.abyss) }
-            else { Circle().fill(.ultraThinMaterial) }
-        }
+        .background(Palette.abyss, in: .circle)
         .overlay {
-            Circle().strokeBorder(Palette.glow.opacity(0.26), lineWidth: 3)
+            Circle().strokeBorder(Palette.glow.opacity(contrast == .increased ? 0.5 : 0.26), lineWidth: 3)
             Circle().trim(from: 0, to: CGFloat(step) / CGFloat(max(1, count)))
                 .stroke(Palette.glow, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -34,27 +30,43 @@ struct CycleRing: View {
 
 struct ProjectionView: View {
     let store: WorkoutStore
+    let embedded: Bool
     @State private var previewDate: Date?
     @State private var previewFromFirst: Bool?
     @Environment(\.dismiss) private var dismiss
     @State private var pastDateAttempted = false
-    @State private var selectedDay: Date?
+    @State private var selectedDay: SelectedDay?
 
-    init(store: WorkoutStore, routeDate: Date? = nil, fromFirst: Bool? = nil) {
+    init(store: WorkoutStore, routeDate: Date? = nil, fromFirst: Bool? = nil, embedded: Bool = false) {
         self.store = store
+        self.embedded = embedded
         _previewDate = State(initialValue: routeDate)
         _previewFromFirst = State(initialValue: fromFirst)
     }
 
     var body: some View {
+        Group {
+            if embedded { schedule }
+            else { NavigationStack { schedule } }
+        }
+        .sheet(item: $selectedDay) { selected in
+            DayWorkoutPicker(store: store, date: selected.date)
+        }
+    }
+
+    private struct SelectedDay: Identifiable {
+        let date: Date
+        var id: Date { date }
+    }
+
+    private var schedule: some View {
         let log = store.log
         let preferences = log.settings ?? ProjectionSettings()
         let start = previewDate ?? preferences.startDate(today: .now)
         let days = log.projectionPreview(start: previewDate, fromFirst: previewFromFirst)
-        NavigationStack {
-            List {
+        return List {
                 Section {
-                    Text("The projection assumes you complete each session on the listed day. Miss a workout and it stays up next.")
+                    Text("The projection assumes you complete each session on the listed day. Miss a workout and it stays up next. Changes to these projection settings save immediately.")
                         .font(.subheadline).foregroundStyle(Palette.muted)
                     DatePicker("Starting date", selection: Binding(
                         get: { max(Calendar.current.startOfDay(for: start), Calendar.current.startOfDay(for: .now)) },
@@ -82,33 +94,25 @@ struct ProjectionView: View {
                         pastDateAttempted = false
                     }
                 }
+                if log.active != nil {
+                    Text("Finish or discard the active workout before changing the schedule.").foregroundStyle(Palette.muted)
+                }
                 ForEach(0..<4, id: \.self) { week in
                     Section("Week \(week + 1)") {
                         ForEach(days.dropFirst(week * 7).prefix(7)) { day in
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(day.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                                     .font(.caption.monospacedDigit()).foregroundStyle(Palette.muted)
-                                HStack(alignment: .firstTextBaseline) {
-                                    Text(label(day.kind)).font(.subheadline.weight(.semibold))
-                                    Spacer(minLength: 12)
-                                    Button("Change") { selectedDay = day.date }
+                                Text(label(day.kind)).font(.subheadline.weight(.semibold))
+                                if day.isOverridden {
+                                    Label("Workout Override", systemImage: "calendar.badge.clock")
+                                        .font(.footnote).foregroundStyle(Palette.muted)
+                                }
+                                if changeable(day) {
+                                    Button("Change Workout") { selectedDay = SelectedDay(date: day.date) }
                                         .buttonStyle(.borderless)
-                                        .disabled(!changeable(day))
+                                        .frame(minHeight: 44)
                                         .accessibilityLabel("Change workout for \(day.date.formatted(date: .abbreviated, time: .omitted))")
-                                }
-                                if day.isOverridden {
-                                    HStack {
-                                        Text("Planned change").font(.caption).foregroundStyle(Palette.muted)
-                                        Button("Clear") { store.update { $0.setOverride(on: day.date, step: nil) } }
-                                            .font(.caption).buttonStyle(.borderless).disabled(log.active != nil)
-                                    }
-                                }
-                            }
-                            .swipeActions {
-                                if changeable(day) { Button("Change") { selectedDay = day.date }.tint(Palette.accent) }
-                                if day.isOverridden {
-                                    Button("Clear", role: .destructive) { store.update { $0.setOverride(on: day.date, step: nil) } }
-                                        .disabled(log.active != nil)
                                 }
                             }
                         }
@@ -118,11 +122,11 @@ struct ProjectionView: View {
             .workoutFormSurface()
             .navigationTitle("Next four weeks")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-        .sheet(isPresented: Binding(get: { selectedDay != nil }, set: { if !$0 { selectedDay = nil } })) {
-            if let selectedDay { DayWorkoutPicker(store: store, date: selectedDay) }
-        }
+            .toolbar {
+                if !embedded {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                }
+            }
     }
 
     private func changeable(_ day: DayProjection) -> Bool {

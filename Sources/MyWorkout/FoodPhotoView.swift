@@ -12,6 +12,7 @@ struct FoodPhotoView: View {
     @Environment(\.dismiss) private var dismiss
     let store: WorkoutStore
     var date: Date = .now
+    var initialPhoto: Data? = nil
     let receive: (NutritionEntry) -> Void
     @State private var selection: PhotosPickerItem?
     @State private var camera = false
@@ -45,7 +46,7 @@ struct FoodPhotoView: View {
                         Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 240)
                             .accessibilityLabel("Selected food photo")
                     }
-                    TextField("Portion, ingredients or preparation (optional)", text: $portion, axis: .vertical)
+                    WorkoutTextField(title: "Photo Details (Optional)", text: $portion, prompt: "Portion, ingredients or preparation", multiline: true)
                         .disabled(loading)
                 } footer: {
                     Text("Photo estimates can miss portion sizes, oils and ingredients. Describe them for a better estimate. You can edit the result before saving.")
@@ -60,8 +61,9 @@ struct FoodPhotoView: View {
                 }
                 if preparing { ProgressView("Preparing Photo…") }
                 if loading { ProgressView("Analyzing Food…") }
-                if let failure { Text(failure).foregroundStyle(.red) }
+                if let failure { WorkoutIssue(message: failure) }
             }
+            .workoutFormSurface()
             .navigationTitle("Food Photo")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .fullScreenCover(isPresented: $camera) {
@@ -110,6 +112,7 @@ struct FoodPhotoView: View {
                     return bytes
                 }
             }
+            .onAppear { if jpeg == nil { jpeg = initialPhoto } }
             .onDisappear { analysis?.cancel(); loadTask?.cancel() }
     }
 
@@ -175,7 +178,7 @@ struct FoodPhotoView: View {
 }
 
 /// All input sources use the same thumbnail orientation, size and metadata handling.
-private enum FoodPhotoImage {
+enum FoodPhotoImage {
     static func prepare(_ bytes: Data) throws -> Data {
         guard !bytes.isEmpty, bytes.count <= 30_000_000,
               let source = CGImageSourceCreateWithData(bytes as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
@@ -230,8 +233,8 @@ struct NutrientCatalogView: View {
                 }
             }
             Section("Add Nutrient") {
-                TextField("Name, e.g. Calcium", text: $name)
-                TextField("Unique key, e.g. calcium", text: $key).textInputAutocapitalization(.never).autocorrectionDisabled()
+                WorkoutTextField(title: "Nutrient Name", text: $name, prompt: "e.g. Calcium")
+                WorkoutTextField(title: "Unique Key", text: $key, prompt: "e.g. calcium", literal: true)
                 Picker("Unit", selection: $unit) { ForEach(["g", "mg", "mcg"], id: \.self) { Text($0) } }
                 Text("New entries and photo analyses will include this nutrient. Older entries keep unknown values.")
                 Button("Add Nutrient") {
@@ -242,9 +245,11 @@ struct NutrientCatalogView: View {
                         else { failure = store.error }
                     } catch { failure = error.localizedDescription }
                 }
-                if let failure { Text(failure).foregroundStyle(.red) }
+                if let failure { WorkoutIssue(message: failure) }
             }
-        }.navigationTitle("Nutrients")
+        }
+        .workoutFormSurface()
+        .navigationTitle("Nutrients")
     }
 }
 #endif

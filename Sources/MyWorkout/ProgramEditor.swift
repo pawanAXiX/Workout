@@ -4,6 +4,20 @@ import SwiftUI
 
 struct ProgramEditor: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.calendar) private var calendar
+    @Environment(\.dynamicTypeSize) private var textSize
+    enum Mode {
+        case edit, create, duplicate
+
+        var title: String {
+            switch self {
+            case .edit: "Edit Program"
+            case .create: "Create Program"
+            case .duplicate: "Duplicate Program"
+            }
+        }
+    }
+
     enum Destination: Hashable {
         case step(UUID)
         case exercise(UUID, String)
@@ -12,89 +26,221 @@ struct ProgramEditor: View {
     @State private var draft: Program
     @State private var path: [Destination]
     @State private var saveError: String?
+    @State private var checkingFields = false
+    @State private var hasEdits = false
+    @State private var activateOnSave = false
+    @State private var confirmingDiscard = false
+    @FocusState private var nameFocused: Bool
+    private let original: Program
+    private let mode: Mode
+    @State private var removingSteps: [TrainingSession] = []
     private let onSaveDraft: ((Program) throws -> Void)?
     let store: WorkoutStore
 
-    init(program: Program, store: WorkoutStore, path: [Destination] = [], onSaveDraft: ((Program) throws -> Void)? = nil) {
+    init(program: Program, store: WorkoutStore, mode: Mode = .edit, path: [Destination] = [], onSaveDraft: ((Program) throws -> Void)? = nil) {
+        original = program
+        self.mode = mode
         _draft = State(initialValue: program)
         _path = State(initialValue: path)
         self.store = store
         self.onSaveDraft = onSaveDraft
     }
 
+    static func newDraft(named name: String = "My Program") -> Program {
+        Program(name: name, steps: [.init(name: "Workout", focus: "", exercises: [], isRest: false)])
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             Form {
                 Section("Program") {
-                    TextField("Program name", text: $draft.name)
-                    Stepper("Deload every \(draft.deloadEveryWeeks) weeks", value: $draft.deloadEveryWeeks, in: 6...8)
-                    Toggle("Skip rest after a closed day", isOn: $draft.skipRestAfterClosedDay)
+                    WorkoutField(title: "Program name", issue: nameIssue, focused: nameFocused, activate: { nameFocused = true }) {
+                        TextField("Program name", text: editingDraft.name, prompt: Text("e.g. Strength Cycle"))
+                            .textFieldStyle(.plain)
+                            .focused($nameFocused)
+                    }
+                    .onChange(of: nameFocused) { _, focused in
+                        if !focused { checkingFields = true }
+                    }
+                    Stepper("Deload every \(draft.deloadEveryWeeks) weeks", value: editingDraft.deloadEveryWeeks, in: 6...8)
+                    Toggle("Skip rest after a closed day", isOn: editingDraft.skipRestAfterClosedDay)
                 }
-                Section("Gym closed on") {
-                    ForEach(1...7, id: \.self) { day in
-                        Toggle(Calendar.current.weekdaySymbols[day - 1], isOn: Binding(
-                            get: { draft.closedDays.contains(day) },
-                            set: { selected in
-                                if selected { draft.closedDays.insert(day) } else { draft.closedDays.remove(day) }
-                            }
-                        ))
-                        .disabled(!draft.closedDays.contains(day) && draft.closedDays.count == 6)
+                Section("Gym closures") {
+                    DisclosureGroup {
+                        ForEach(orderedWeekdays, id: \.self) { day in
+                            Toggle(calendar.weekdaySymbols[day - 1], isOn: Binding(
+                                get: { draft.closedDays.contains(day) },
+                                set: { _ in toggleClosure(day) }
+                            ))
+                            .disabled(cannotClose(day))
+                        }
+                    } label: {
+                        Text(draft.closedDays.isEmpty ? "Open every day" : orderedWeekdays.filter {
+                            draft.closedDays.contains($0)
+                        }.map { calendar.shortWeekdaySymbols[$0 - 1] }.joined(separator: ", "))
+                            .frame(minHeight: 44)
                     }
                 }
                 Section("Cycle steps") {
                     ForEach(draft.steps) { step in
                         NavigationLink(value: Destination.step(step.id)) {
-                            Label(step.name, systemImage: step.isRest ? "moon" : "dumbbell")
+                            VStack(alignment: .leading, spacing: 4) {
+                                Label(step.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Unnamed step" : step.name,
+                                      systemImage: step.isRest ? "moon" : "dumbbell")
+                                if checkingFields, let issue = stepIssue(step) { WorkoutIssue(message: issue) }
+                                else if !step.isRest {
+                                    Text(step.exercises.isEmpty ? "Add an exercise" : "\(step.exercises.count) exercises")
+                                        .font(.footnote).foregroundStyle(Palette.muted)
+                                }
+                            }
                         }
                     }
-                    .onMove { draft.steps.move(fromOffsets: $0, toOffset: $1) }
-                    .onDelete { draft.steps.remove(atOffsets: $0) }
+                    .onMove { source, destination in
+                        draft.steps.move(fromOffsets: source, toOffset: destination)
+                        hasEdits = true
+                    }
+                    .onDelete { offsets in removingSteps = offsets.map { draft.steps[$0] } }
                     if draft.steps.count < 60 {
                         Button("Add workout", systemImage: "plus") {
-                            let exercise = Exercise("New exercise", 3, 8, 12)
-                            draft.steps.append(TrainingSession(id: 3, name: "New workout", focus: "", exercises: [exercise]))
+                            let step = TrainingSession(id: 3, name: "New workout", focus: "", exercises: [], isRest: false)
+                            draft.steps.append(step)
+                            hasEdits = true
+                            path.append(.step(step.id))
                         }
                         Button("Add rest step", systemImage: "moon") {
                             draft.steps.append(TrainingSession(id: 4, name: "Rest", focus: "Recovery", symbol: "moon.zzz", exercises: []))
+                            hasEdits = true
                         }
                     }
                 }
-                if !draft.isValid {
-                    Text("Give each step a name and keep at least one workout with a valid exercise.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                if mode != .edit && onSaveDraft == nil {
+                    Section {
+                        Toggle("Activate After Saving", isOn: $activateOnSave)
+                    } footer: {
+                        Text("You can switch to this program later. Switching saves any unfinished workout with its program.")
+                    }
                 }
-                if let saveError { Text(saveError).font(.footnote).foregroundStyle(Palette.danger) }
+                if checkingFields && !draft.steps.contains(where: { !$0.isRest }) {
+                    WorkoutIssue(message: "Add at least one workout step.")
+                }
+                if let saveError { WorkoutIssue(message: saveError) }
+            }
+            .confirmationDialog(
+                removingSteps.count == 1 ? "Remove \(removingSteps[0].name)?" : "Remove selected steps?",
+                isPresented: Binding(get: { !removingSteps.isEmpty }, set: { if !$0 { removingSteps = [] } }),
+                titleVisibility: .visible,
+                presenting: removingSteps
+            ) { steps in
+                Button(steps.count == 1 ? "Remove step" : "Remove steps", role: .destructive) {
+                    let ids = Set(steps.map(\.id))
+                    draft.steps.removeAll { ids.contains($0.id) }
+                    hasEdits = true
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("This edits the program draft. Save the program to apply your changes.")
             }
             .navigationDestination(for: Destination.self, destination: destination)
-            .navigationTitle("Edit program")
+            .navigationTitle(mode.title)
             .workoutFormSurface()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        if hasEdits { confirmingDiscard = true } else { dismiss() }
+                    }
+                }
                 ToolbarItemGroup(placement: .confirmationAction) {
                     EditButton()
-                    Button(onSaveDraft == nil ? "Save" : "Done") {
-                        var saved = draft
-                        for index in saved.steps.indices {
-                            saved.steps[index].record.touch()
-                            saved.steps[index].templateRecord.touch()
-                            for lift in saved.steps[index].exercises.indices { saved.steps[index].exercises[lift].record.touch() }
-                        }
-                        if let onSaveDraft {
-                            do { try onSaveDraft(saved); dismiss() }
-                            catch { saveError = error.localizedDescription }
-                            return
-                        }
-                        let isNew = !store.log.programs.contains { $0.id == saved.id }
-                        store.update {
-                            $0.saveProgram(saved)
-                            if isNew { $0.switchProgram(to: saved.id) }
-                        }
-                        if store.error == nil { dismiss() }
-                    }.disabled(!draft.isValid)
+                    Button(onSaveDraft != nil ? "Done" : activateOnSave ? "Save and Activate" : "Save Program", action: save)
                 }
             }
+            .confirmationDialog("Discard program edits?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                Button("Discard Changes", role: .destructive) { dismiss() }
+                Button("Keep Editing", role: .cancel) {}
+            }
         }
+        .interactiveDismissDisabled(hasEdits)
+    }
+
+    private var editingDraft: Binding<Program> {
+        Binding(get: { draft }, set: { value in
+            draft = value
+            hasEdits = true
+        })
+    }
+
+    private var nameIssue: String? {
+        checkingFields && draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "Enter a program name." : nil
+    }
+
+    private func stepIssue(_ step: TrainingSession) -> String? {
+        if step.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Enter a step name." }
+        if !step.isRest && step.exercises.isEmpty { return "Add at least one exercise." }
+        if let invalid = step.exercises.first(where: { Exercise.key($0.name).isEmpty || !$0.hasValidPrescription }) {
+            return invalid.name.isEmpty ? "Finish the unnamed exercise." : "Check \(invalid.name)."
+        }
+        return nil
+    }
+
+    private func save() {
+        checkingFields = true
+        saveError = nil
+        guard draft.isValid else {
+            if let nameIssue {
+                nameFocused = true
+                WorkoutAccessibility.announce(nameIssue)
+            } else if let step = draft.steps.first(where: { stepIssue($0) != nil }) {
+                path.append(.step(step.id))
+                WorkoutAccessibility.announce(stepIssue(step) ?? "Check the workout step.")
+            } else if draft.steps.contains(where: { !$0.isRest }) {
+                saveError = "Check your program settings and try again."
+            }
+            return
+        }
+        var saved = draft
+        for index in saved.steps.indices {
+            saved.steps[index].record.touch()
+            saved.steps[index].templateRecord.touch()
+            for lift in saved.steps[index].exercises.indices { saved.steps[index].exercises[lift].record.touch() }
+        }
+        if let onSaveDraft {
+            do { try onSaveDraft(saved); dismiss() }
+            catch { saveError = error.localizedDescription }
+            return
+        }
+        if mode == .edit {
+            guard store.log.programs.contains(where: { $0.id == original.id && !$0.record.isDeleted
+                && $0.record.updatedAt == original.record.updatedAt }) else {
+                saveError = "This program changed while you were editing. Reopen it to see the current version."
+                return
+            }
+        }
+        var log = store.log
+        log.saveProgram(saved)
+        if mode != .edit && activateOnSave { log.switchProgram(to: saved.id) }
+        if store.commit(log, reportFailure: false) {
+            WorkoutAccessibility.announce(activateOnSave ? "Program saved and activated" : "Program saved")
+            dismiss()
+        } else {
+            saveError = "The program couldn’t be saved. Your changes are still here."
+        }
+    }
+
+    private var orderedWeekdays: [Int] {
+        (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
+    }
+
+    private func cannotClose(_ day: Int) -> Bool {
+        !draft.closedDays.contains(day) && draft.closedDays.count >= 6
+    }
+
+    private func toggleClosure(_ day: Int) {
+        guard !cannotClose(day) else { return }
+        if draft.closedDays.contains(day) { draft.closedDays.remove(day) }
+        else { draft.closedDays.insert(day) }
+        hasEdits = true
     }
 
     private var exerciseChoices: [Exercise] {
@@ -110,12 +256,12 @@ struct ProgramEditor: View {
         switch destination {
         case .step(let stepID):
             if let index = draft.steps.firstIndex(where: { $0.id == stepID }) {
-                StepEditor(step: $draft.steps[index], availableExercises: exerciseChoices)
+                StepEditor(step: editingDraft.steps[index], availableExercises: exerciseChoices)
             }
         case .exercise(let stepID, let exerciseID):
             if let step = draft.steps.firstIndex(where: { $0.id == stepID }),
                let exercise = draft.steps[step].exercises.firstIndex(where: { $0.id == exerciseID }) {
-                ExerciseEditor(exercise: $draft.steps[step].exercises[exercise], context:draft.name + " · " + draft.steps[step].name)
+                ExerciseEditor(exercise: editingDraft.steps[step].exercises[exercise], context:draft.name + " · " + draft.steps[step].name)
             }
         }
     }
@@ -129,12 +275,13 @@ private struct StepEditor: View {
     var body: some View {
         Form {
             Section("Details") {
-                TextField("Step name", text: $step.name)
-                TextField("Focus", text: $step.focus)
-                TextField("Notes", text: Binding(
+                WorkoutTextField(title: "Step Name", text: $step.name,
+                                 issue: step.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Enter a step name." : nil)
+                WorkoutTextField(title: "Focus (Optional)", text: $step.focus)
+                WorkoutTextField(title: "Notes (Optional)", text: Binding(
                     get: { step.note ?? "" },
                     set: { step.note = $0.isEmpty ? nil : $0 }
-                ), axis: .vertical)
+                ), multiline: true)
                 if !step.isRest {
                     Picker("Variant", selection: $step.variant) {
                         ForEach(Variant.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -152,11 +299,13 @@ private struct StepEditor: View {
                     }
                 }
                 Section("Exercises") {
+                    if step.exercises.isEmpty { WorkoutIssue(message: "Add at least one exercise.") }
                     ForEach(step.exercises) { exercise in
                         NavigationLink(value: ProgramEditor.Destination.exercise(step.id, exercise.id)) {
                             VStack(alignment: .leading) {
                                 Text(exercise.name)
                                 Text(exercise.target).font(.caption).foregroundStyle(.secondary)
+                                if !exercise.hasValidPrescription { WorkoutIssue(message: "Check this prescription.") }
                             }
                         }
                     }
@@ -168,6 +317,7 @@ private struct StepEditor: View {
                 }
             }
         }
+        .workoutFormSurface()
         .navigationTitle(step.isRest ? "Rest step" : "Workout step")
         .sheet(isPresented: $addingExercise) {
             ProgramExercisePicker(options: availableExercises, existing: step.exercises) { exercise in
@@ -289,7 +439,7 @@ private struct ExerciseEditor: View {
                 }
             }
             Section("Prescription") {
-                TextField("Exercise", text: $exercise.name).disabled(!identityEditable)
+                WorkoutTextField(title: "Exercise Name", text: $exercise.name).disabled(!identityEditable)
                 Picker("Category", selection: $exercise.category) {
                     ForEach(ExerciseCategory.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
@@ -305,12 +455,17 @@ private struct ExerciseEditor: View {
                     get: { exercise.repRecommendation }, set: { exercise.recommendedReps = $0 }
                 ), in: 1...999)
                 Toggle("Reps per leg", isOn: $exercise.perLeg)
+                Toggle("Machine weights (5 kg steps)", isOn: Binding(
+                    get: { exercise.machineWeightIncrement == true },
+                    set: { exercise.machineWeightIncrement = $0 ? true : nil; exercise.aiSuggestion = nil }
+                ))
                 Toggle("Automatic rest after a set",isOn:Binding(get:{exercise.automaticRest != false},set:{exercise.automaticRest = $0}))
             }
             Section("Exercise notes") {
-                TextField("Setup, technique or form cue",text:Binding(get:{exercise.note ?? ""},set:{exercise.note = $0.isEmpty ? nil : $0}),axis:.vertical)
-                    .lineLimit(3...8)
-                if (exercise.note?.count ?? 0) > 2000 { Text("Keep notes within 2,000 characters.").foregroundStyle(Palette.danger) }
+                WorkoutTextField(title: "Notes (Optional)", text: Binding(
+                    get: { exercise.note ?? "" }, set: { exercise.note = $0.isEmpty ? nil : $0 }
+                ), prompt: "Setup, technique or form cue", multiline: true,
+                    issue: (exercise.note?.count ?? 0) > 2_000 ? "Keep notes within 2,000 characters." : nil)
             }
             Section {
                 NavigationLink("Exercise logging defaults") {
@@ -339,6 +494,7 @@ private struct ExerciseEditor: View {
                 }
             }
         }
+        .workoutFormSurface()
         .navigationTitle("Edit exercise")
     }
 }

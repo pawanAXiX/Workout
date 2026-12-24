@@ -16,10 +16,11 @@ package struct WorkoutSnapshot: Codable, Sendable {
     package let weight: Double?
     package let restFrom: Date?
     package let restUntil: Date?
+    package let targetRevision: Date?
 
     package init(headline: String, step: Int, totalSteps: Int, lastSession: Date?, streak: Int, canStart: Bool,
                  sessionID: UUID?, liftID: String?, exercise: String?, setNumber: Int?, sets: Int?,
-                 reps: Int?, weight: Double?, restFrom: Date?, restUntil: Date?) {
+                 reps: Int?, weight: Double?, restFrom: Date?, restUntil: Date?, targetRevision: Date? = nil) {
         self.headline = headline
         self.step = step
         self.totalSteps = totalSteps
@@ -35,6 +36,7 @@ package struct WorkoutSnapshot: Codable, Sendable {
         self.weight = weight
         self.restFrom = restFrom
         self.restUntil = restUntil
+        self.targetRevision = targetRevision
     }
 
     package static let empty = WorkoutSnapshot(headline: "Open My Workout", step: 1, totalSteps: 8, lastSession: nil,
@@ -63,17 +65,61 @@ package struct WorkoutCommand: Codable, Sendable {
     package let reps: Int?
     package let weight: Double?
     package let rir: Int?
+    package let targetRevision: Date?
 
-    package init(action: Action, snapshot: WorkoutSnapshot, reps: Int? = nil, weight: Double? = nil,
-                 rir: Int? = nil, requireExpectedSet: Bool = true) {
+    package init(action: Action, snapshot: WorkoutSnapshot, reps: Int? = nil, weight: Double? = nil) {
+        self.init(action: action, sessionID: snapshot.sessionID, liftID: snapshot.liftID,
+                  expectedSet: snapshot.setNumber, reps: reps ?? snapshot.reps, weight: weight,
+                  targetRevision: snapshot.targetRevision)
+    }
+
+    package init(action: Action, sessionID: UUID?, liftID: String?, expectedSet: Int?,
+                 reps: Int?, weight: Double?, rir: Int? = nil, targetRevision: Date? = nil) {
         id = UUID()
         self.action = action
         created = .now
-        sessionID = snapshot.sessionID
-        liftID = snapshot.liftID
-        expectedSet = requireExpectedSet ? snapshot.setNumber : nil
-        self.reps = reps ?? snapshot.reps
+        self.sessionID = sessionID
+        self.liftID = liftID
+        self.expectedSet = expectedSet
+        self.reps = reps
         self.weight = weight
         self.rir = rir
+        self.targetRevision = targetRevision
+    }
+}
+
+package struct WorkoutCommandResult: Codable, Sendable {
+    package enum Outcome: String, Codable, Sendable {
+        case started, saved, alreadyLogged, refreshNeeded, unavailable
+
+        package var message: String {
+            switch self {
+            case .started: "Workout started"
+            case .saved: "Set saved"
+            case .alreadyLogged: "Set already logged"
+            case .refreshNeeded: "Workout changed. Check the current set and try again."
+            case .unavailable: "Couldn’t save. Check My Workout on your iPhone."
+            }
+        }
+
+        package var symbol: String {
+            switch self {
+            case .started, .saved, .alreadyLogged: "checkmark.circle.fill"
+            case .refreshNeeded: "arrow.clockwise"
+            case .unavailable: "exclamationmark.circle"
+            }
+        }
+    }
+
+    package let commandID: UUID
+    package let outcome: Outcome
+    package let snapshot: WorkoutSnapshot?
+    package let snapshotDate: Date
+
+    package init(commandID: UUID, outcome: Outcome, snapshot: WorkoutSnapshot?, snapshotDate: Date = .now) {
+        self.commandID = commandID
+        self.outcome = outcome
+        self.snapshot = snapshot
+        self.snapshotDate = snapshotDate
     }
 }

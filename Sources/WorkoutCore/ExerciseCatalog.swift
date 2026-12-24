@@ -149,18 +149,21 @@ extension TrainingLog {
         return extra.id
     }
 
-    package mutating func setMuscles(_ muscles: [Muscle], exerciseID: String, sessionID: UUID? = nil) {
+    package mutating func setMuscles(_ muscles: [Muscle], exerciseID: String, sessionID: UUID? = nil, definitionID: UUID? = nil) {
         guard !muscles.isEmpty else { return }
+        func matches(_ lift: Exercise) -> Bool {
+            lift.id == exerciseID && (definitionID == nil || lift.exerciseID == definitionID)
+        }
         if let sessionID {
             for index in history.indices where history[index].id == sessionID {
-                if let lift = history[index].session.exercises.firstIndex(where: { $0.id == exerciseID }) {
+                if let lift = history[index].session.exercises.firstIndex(where: matches) {
                     history[index].session.exercises[lift].muscles = muscles
                     history[index].record.touch()
                 }
             }
             return
         }
-        if var entry = active, let lift = entry.session.exercises.firstIndex(where: { $0.id == exerciseID }) {
+        if var entry = active, let lift = entry.session.exercises.firstIndex(where: matches) {
             entry.session.exercises[lift].muscles = muscles
             entry.record.touch()
             active = entry
@@ -168,7 +171,7 @@ extension TrainingLog {
         var updated = program
         var changed = false
         for step in updated.steps.indices {
-            if let lift = updated.steps[step].exercises.firstIndex(where: { $0.id == exerciseID }) {
+            if let lift = updated.steps[step].exercises.firstIndex(where: matches) {
                 updated.steps[step].exercises[lift].muscles = muscles
                 updated.steps[step].exercises[lift].record.touch()
                 changed = true

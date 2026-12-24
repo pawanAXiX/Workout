@@ -5,6 +5,7 @@ package struct EquipmentProfile: Codable, Identifiable, Hashable, Sendable {
     package var id: UUID = UUID()
     package var name: String
     package var equipment: [TrainingEquipment]
+    package var loadInventory: EquipmentLoadInventory?
 
     package init(name: String, equipment: [TrainingEquipment]) {
         self.name = name
@@ -13,6 +14,7 @@ package struct EquipmentProfile: Codable, Identifiable, Hashable, Sendable {
 
     package var isValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.count <= 60
+            && loadInventory?.isValid != false
             && !equipment.isEmpty && Set(equipment).count == equipment.count
     }
     package static var templates: [EquipmentProfile] {
@@ -29,7 +31,11 @@ package enum EquipmentCompatibility: String, Sendable {
 package enum ExerciseEquipment {
     /// Known catalog conventions only. Unknown custom movements need the lifter's review.
     package static func required(for exercise: Exercise) -> TrainingEquipment? {
-        let name = Exercise.slug(exercise.name)
+        required(forName: exercise.name)
+    }
+
+    package static func required(forName exerciseName: String) -> TrainingEquipment? {
+        let name = Exercise.slug(exerciseName)
         if name.contains("cable") || name.contains("pulldown") || name.contains("pushdown") || name.contains("face-pull") { return .cables }
         if name.contains("dumbbell") || name.contains("arnold") { return .dumbbells }
         if name.contains("kettlebell") { return .kettlebells }
@@ -39,6 +45,10 @@ package enum ExerciseEquipment {
         if ["push-up", "push-ups", "plank", "glute-bridge"].contains(name) { return .bodyweight }
         // Pull-ups, dips, hanging work and ab wheels require kit beyond just bodyweight.
         return nil
+    }
+
+    package static func libraryMetadata(name: String, muscles: [Muscle]) -> [String] {
+        muscles.map(\.rawValue) + [required(forName: name)?.rawValue].compactMap { $0 }
     }
 
     package static func compatibility(_ exercise: Exercise, profile: EquipmentProfile?) -> EquipmentCompatibility {

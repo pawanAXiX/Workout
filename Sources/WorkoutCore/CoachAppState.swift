@@ -65,6 +65,9 @@ package enum CoachAppState {
       let exercises = log.availableExercises.filter {
         filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter)
           || $0.matchesIdentity(filter)
+          || ExerciseEquipment.libraryMetadata(name: $0.name, muscles: $0.muscles).contains {
+            $0.localizedCaseInsensitiveContains(filter)
+          }
       }
       result["matchingLibraryExercises"] = .number(Double(exercises.count))
       result["nextLibraryPosition"] = next(exercises.count)
@@ -74,6 +77,7 @@ package enum CoachAppState {
             "exerciseID": .string($0.exerciseID.uuidString), "name": .string($0.name),
             "slug": .string($0.slug), "category": .string($0.category.rawValue),
             "muscles": value($0.muscles),
+            "equipment": value(ExerciseEquipment.required(for: $0)?.rawValue),
           ])
         })
     }

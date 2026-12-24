@@ -5,80 +5,32 @@
   struct ProgramManagementView: View {
     @Environment(\.dismiss) private var dismiss
     let store: WorkoutStore
-    @State private var editing: Program?
+    private struct Editor: Identifiable {
+      let program: Program
+      let mode: ProgramEditor.Mode
+      var id: UUID { program.id }
+    }
+    @State private var editing: Editor?
     @State private var deleting: Program?
     @State private var failure: String?
     @State private var importing = false
 
     var body: some View {
       List {
-        Section {
-          Text(
-            "Switch freely between programs. Each unfinished workout resumes with its own logged sets and session changes."
-          )
-          .font(.subheadline).foregroundStyle(Palette.muted)
+        Section("Current program") {
+          programRow(store.log.program, active: true)
         }
         Section {
-          ForEach(store.log.programs.filter { !$0.record.isDeleted }) { program in
-            let selected = program.id == store.log.selectedProgramID
-            let draft = store.log.unfinishedWorkout(for: program.id)
-            VStack(alignment: .leading, spacing: 10) {
-              Text(program.name).font(.headline).fixedSize(horizontal: false, vertical: true)
-              if selected {
-                Label("Active program", systemImage: "checkmark.circle.fill").foregroundStyle(
-                  Palette.accent)
-              }
-              if let draft {
-                Text(
-                  "\(selected ? "In progress" : "Paused") · \(draft.session.name) · \(draft.setCount) logged sets"
-                )
-                .font(.subheadline).foregroundStyle(Palette.muted)
-              }
-              if program.deletionLocked {
-                Label("Deletion locked", systemImage: "lock.fill").font(.caption)
-              }
-              if !selected {
-                Button(
-                  draft == nil ? "Switch to program" : "Resume this program",
-                  systemImage: "arrow.left.arrow.right"
-                ) {
-                  change { $0.switchProgram(to: program.id) }
-                }.buttonStyle(OutlineAction())
-              }
-              Menu {
-                Button("Edit program", systemImage: "slider.horizontal.3") { editing = program }
-                Button("Duplicate program", systemImage: "plus.square.on.square") {
-                  editing = program.copy(named: program.name + " copy")
-                }
-                if let data = try? WorkoutFiles.json(program) {
-                  ShareLink(
-                    item: SharedJSON(data: data, filename: program.name + ".json"),
-                    preview: SharePreview(program.name)
-                  ) {
-                    Label("Share program JSON", systemImage: "square.and.arrow.up")
-                  }
-                }
-                Button(
-                  program.deletionLocked ? "Unlock deletion" : "Lock deletion",
-                  systemImage: program.deletionLocked ? "lock.open" : "lock"
-                ) {
-                  change { try $0.setProgramLock(program.id, locked: !program.deletionLocked) }
-                }
-                Button("Delete program", systemImage: "trash", role: .destructive) {
-                  deleting = program
-                }
-                .disabled(selected || program.deletionLocked)
-              } label: {
-                Label("Program options", systemImage: "ellipsis.circle").frame(minHeight: 44)
-              }.accessibilityLabel("Options for \(program.name)")
-            }.padding(.vertical, 8)
+          let alternatives = store.log.programs.filter { !$0.record.isDeleted && $0.id != store.log.selectedProgramID }
+          if alternatives.isEmpty {
+            Text("Create, duplicate, or import a program to switch between training plans.")
+              .font(.subheadline).foregroundStyle(Palette.muted)
           }
+          ForEach(alternatives) { programRow($0, active: false) }
         } header: {
-          Text("Your programs")
+          Text("Other programs")
         } footer: {
-          Text(
-            "Active and deletion-locked programs cannot be deleted. Deleting another program retains completed workout history."
-          )
+          Text("Switching preserves each program’s unfinished workout. Deleting an inactive program keeps completed history.")
         }
         Section {
           Button(
@@ -92,7 +44,7 @@
         } footer: {
           Text("A deload reduces the planned workload for your active program.")
         }
-        if let failure { Text(failure).foregroundStyle(Palette.danger) }
+        if let failure { WorkoutIssue(message: failure) }
       }
       .workoutFormSurface()
       .navigationTitle("Manage programs")
@@ -100,7 +52,10 @@
         ToolbarItem(placement: .primaryAction) {
           Menu {
             Button("Create program", systemImage: "plus") {
-              editing = Program.starter(named: "My program")
+              editing = Editor(program: ProgramEditor.newDraft(), mode: .create)
+            }
+            Button("Push, pull, legs · 6 workouts", systemImage: "dumbbell") {
+              editing = Editor(program: .doubleProgressionPlan(), mode: .create)
             }
             Button("Import program JSON", systemImage: "square.and.arrow.down") { importing = true }
           } label: {
@@ -109,7 +64,7 @@
         }
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }
-      .sheet(item: $editing) { ProgramEditor(program: $0, store: store) }
+      .sheet(item: $editing) { ProgramEditor(program: $0.program, store: store, mode: $0.mode) }
       .sheet(isPresented: $importing) {
         NavigationStack {
           SettingsView(store: store, coachFile: .init(format: .programJSON, importing: true))
@@ -137,12 +92,64 @@
       }
     }
 
+    private func programRow(_ program: Program, active: Bool) -> some View {
+      let draft = store.log.unfinishedWorkout(for: program.id)
+      return VStack(alignment: .leading, spacing: 8) {
+        HStack {
+          Text(program.name).font(WorkoutDesign.font(.headline, bold: true))
+          Spacer(minLength: 8)
+          programOptions(program, active: active)
+        }
+        if let draft {
+          Text("\(active ? "In Progress" : "Paused") · \(draft.session.name) · \(draft.setCount) logged sets")
+            .font(.footnote).foregroundStyle(Palette.muted)
+        }
+        if program.deletionLocked {
+          Label("Deletion Locked", systemImage: "lock").font(.footnote).foregroundStyle(Palette.muted)
+        }
+        if active {
+          Button("Edit Program") { editing = Editor(program: program, mode: .edit) }
+            .buttonStyle(OutlineAction())
+        } else {
+          Button("Switch to Program") {
+            change { $0.switchProgram(to: program.id) }
+          }
+          .buttonStyle(OutlineAction())
+        }
+      }.padding(.vertical, 4)
+    }
+
+    private func programOptions(_ program: Program, active: Bool) -> some View {
+      Menu {
+        if !active {
+          Button("Edit Program") { editing = Editor(program: program, mode: .edit) }
+        }
+        Button("Duplicate Program") {
+          editing = Editor(program: program.copy(named: program.name + " copy"), mode: .duplicate)
+        }
+        if let data = try? WorkoutFiles.json(program) {
+          ShareLink(item: SharedJSON(data: data, filename: program.name + ".json"), preview: SharePreview(program.name)) {
+            Label("Share Program JSON", systemImage: "square.and.arrow.up")
+          }
+        }
+        Button(program.deletionLocked ? "Unlock Deletion" : "Lock Deletion") {
+          change { try $0.setProgramLock(program.id, locked: !program.deletionLocked) }
+        }
+        Button("Delete Program", role: .destructive) { deleting = program }
+          .disabled(active || program.deletionLocked)
+      } label: {
+        Label("Options for \(program.name)", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
+      }
+    }
+
     private func change(_ action: (inout TrainingLog) throws -> Void) {
       do {
         var log = store.log
         try action(&log)
-        guard store.commit(log) else {
-          failure = store.error
+        guard store.commit(log, reportFailure: false) else {
+          failure = "This program change couldn’t be saved. Try again."
           return
         }
         failure = nil
@@ -188,14 +195,12 @@
             Text("Calories").tag(NutritionMode.calories)
             Text("Calories and macros").tag(NutritionMode.macros)
           }.workoutAdaptivePicker()
-          TextField(
-            mode == .calories ? "Calories (kcal)" : "Calories (optional; otherwise calculated)",
-            text: $calories
-          ).keyboardType(.decimalPad)
+          WorkoutTextField(title: mode == .calories ? "Calories" : "Calories (Optional)",
+                           text: $calories, unit: "kcal", keyboard: .decimalPad)
           if mode == .macros {
-            TextField("Protein (g)", text: $protein).keyboardType(.decimalPad)
-            TextField("Carbs (g)", text: $carbs).keyboardType(.decimalPad)
-            TextField("Fat (g)", text: $fat).keyboardType(.decimalPad)
+            WorkoutTextField(title: "Protein", text: $protein, unit: "g", keyboard: .decimalPad)
+            WorkoutTextField(title: "Carbs", text: $carbs, unit: "g", keyboard: .decimalPad)
+            WorkoutTextField(title: "Fat", text: $fat, unit: "g", keyboard: .decimalPad)
           }
         } header: {
           Text("Default daily totals")
@@ -204,7 +209,7 @@
             "Default-filled entries are labeled. A real entry replaces the day's fallback, and days with any real entries are left as logged. Editing these settings affects today and future days."
           )
         }
-        if let failure { Text(failure).foregroundStyle(Palette.danger) }
+        if let failure { WorkoutIssue(message: failure) }
         Button("Save daily defaults", action: save).buttonStyle(PrimaryButton())
       }
       .workoutFormSurface()

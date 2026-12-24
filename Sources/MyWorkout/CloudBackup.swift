@@ -98,7 +98,7 @@ extension WorkoutStore {
             let available = try await CloudBackup.accountAvailable()
             cloudBusy = false
             guard available else {
-                error = "Sign in to iCloud in iOS Settings and use a build with the CloudKit capability."
+                recoveryIssue = .init(title: "iCloud unavailable", message: "Sign in to iCloud in iOS Settings and use a build with the CloudKit capability.", action: .settings)
                 return false
             }
             cloudEnabled = true
@@ -128,7 +128,7 @@ extension WorkoutStore {
             return true
         } catch {
             cloudStatus = "Sync paused. Your local log is available."
-            self.error = "iCloud sync failed. \(error.localizedDescription)"
+            recoveryIssue = .init(title: "iCloud sync failed", message: "Your local workout log is still available. Try syncing again.", action: .retryCloudSync)
             return false
         }
     }

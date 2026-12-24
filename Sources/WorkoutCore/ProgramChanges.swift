@@ -138,7 +138,18 @@ package enum ProgramChanges {
                 spec.perLeg = fields.perLeg ?? spec.perLeg
                 spec.muscleGroups = fields.muscleGroups ?? spec.muscleGroups
                 var updated = try exercise(spec)
+                updated.definitionID = lifts[index].definitionID
+                updated.note = lifts[index].note
+                updated.automaticRest = lifts[index].automaticRest
+                updated.supersetID = lifts[index].supersetID
+                updated.setDefaults = lifts[index].setDefaults
+                updated.suggestionReps = lifts[index].suggestionReps
+                updated.suggestionWeightKg = lifts[index].suggestionWeightKg
+                updated.recommendedReps = lifts[index].recommendedReps
+                updated.isOptional = lifts[index].isOptional
+                updated.isExtra = lifts[index].isExtra
                 updated.record = lifts[index].record
+                updated.machineWeightIncrement = lifts[index].machineWeightIncrement
                 updated.record.touch()
                 updated.aliases = lifts[index].aliases
                 lifts[index] = updated

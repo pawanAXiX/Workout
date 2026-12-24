@@ -5,7 +5,22 @@ import WorkoutSystem
 import Observation
 import SwiftUI
 import UserNotifications
+import UIKit
 
+
+struct WorkoutRecoveryIssue: Identifiable {
+    enum Action { case settings, retryRestAlerts, retryCloudSync }
+    let id = UUID()
+    let title: String
+    let message: String
+    let action: Action
+    var actionTitle: String {
+        switch action {
+        case .settings: "Open Settings"
+        case .retryRestAlerts, .retryCloudSync: "Retry"
+        }
+    }
+}
 
 @MainActor
 @Observable
@@ -13,11 +28,20 @@ final class WorkoutStore {
     private(set) var log: TrainingLog
     private(set) var coachWorkspace = CoachWorkspace()
     @ObservationIgnored var coachTasks: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored var progressionSuggestionTask: Task<Void, Never>?
+    @ObservationIgnored var progressionSuggestionRequestID: UUID?
+    @ObservationIgnored var progressionSuggestionFingerprint: String?
+    @ObservationIgnored var progressionSuggestionRetryAfter: Date?
     var coachBusy: Set<UUID> = []
     var coachActionsInFlight: Set<String> = []
     var coachConversionStatus: [UUID: String] = [:]
     var coachDrafts: [UUID: String] = [:]
     var coachEmptyDraft = ""
+    var coachTransientPhotos: [UUID: Data] = [:]
+    var coachAttachmentDrafts: [UUID: [CoachAttachment]] = [:]
+    var coachPhotoDrafts: [UUID: Data] = [:]
+    var coachEmptyAttachments: [CoachAttachment] = []
+    var coachEmptyPhoto: Data?
     var coachNavigationQueue: [CoachNavigationRequest] = []
     var coachNavigation: CoachNavigationRequest? { coachNavigationQueue.first }
     private var coachOverlayTokens: Set<UUID> = []
@@ -38,8 +62,15 @@ final class WorkoutStore {
             #endif
         }
     }
+    var recoveryIssue: WorkoutRecoveryIssue?
+    private(set) var isReady = false
+    var showOnboarding = false
+    @ObservationIgnored private var openingStorage = false
     private(set) var storageFailure: String?
     var openLogger = false
+    var pendingLaunchURL: URL?
+    var quickSetFeedback: WorkoutCommandFeedback?
+    @ObservationIgnored var announcedQuickSetFeedbackID: UUID?
     var cloudBusy = false
     var cloudStatus: String?
     var cloudEnabled = WorkoutPreferences.shared.bool(forKey: "workout-cloud-sync") {
@@ -68,10 +99,21 @@ final class WorkoutStore {
                 self.error = "The isolated QA fixture could not load: \(error.localizedDescription)"
                 database = nil
             }
+            isReady = true
             return
         }
         #endif
-        openStorage()
+    }
+
+    func bootstrap() async {
+        guard !isReady, !openingStorage else { return }
+        // Storage adapters are main-actor isolated. Show a noninteractive loading state
+        // before opening/migrating; never expose an empty writable log.
+        await Task.yield()
+        guard !isReady, !openingStorage else { return }
+        await openStorage()
+        isReady = true
+        if storageFailure == nil { connectWatch() }
         #if WORKOUT_TEST
         TestLabState.shared.record(.startup, since: TestLabState.shared.launched)
         #endif
@@ -83,43 +125,63 @@ final class WorkoutStore {
               coachBusy.isEmpty, coachActionsInFlight.isEmpty else {
             error = "Wait for current test actions to finish before changing sample data."; return false
         }
+        cancelProgressionSuggestionRefresh()
         guard commit(snapshot.log, coach: snapshot.coach) else { return false }
         error = nil
         workoutLoggerDraft = nil; cachedLoggerDrafts = [:]
         coachNavigationQueue = []; coachDrafts = [:]; coachEmptyDraft = ""
+        coachAttachmentDrafts = [:]; coachPhotoDrafts = [:]; coachEmptyAttachments = []; coachEmptyPhoto = nil; coachTransientPhotos = [:]
         return true
     }
     #endif
 
     func retryStorage() {
-        guard storageFailure != nil else { return }
-        openStorage()
+        guard storageFailure != nil, !openingStorage else { return }
+        Task {
+            await openStorage()
+            if storageFailure == nil { connectWatch() }
+        }
     }
 
-    private func openStorage() {
+    private func openStorage() async {
+        guard !openingStorage else { return }
+        openingStorage = true
+        defer { openingStorage = false }
         do {
             let storage = try openWorkoutDatabase()
             database = storage
             records = try storage.read()
-            if let savedCoach = records["coach-local"] {
-                if let decoded = try? JSONDecoder().decode(CoachWorkspace.self, from: savedCoach.payload) { coachWorkspace = decoded }
-                else { error = "Your chat history could not be read. Your training data is still available." }
-            }
-            if records["index"] != nil {
-                log = try load()
-                log.updateBuiltInPlan()
-                try log.reconcileExerciseCatalog()
-                log.applyNutritionDefaults(on:.now)
-                try persist(log)
-            } else {
-                guard records.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
-                if let legacy = WorkoutPreferences.shared.data(forKey: "workout-log-v1") {
-                    log = try TrainingLog.migrate(legacy)
+            let snapshot = records
+            let legacy = snapshot.isEmpty ? WorkoutPreferences.shared.data(forKey: "workout-log-v1") : nil
+            let initial = log
+            let now = Date.now
+            let prepared = try await Task.detached(priority: .userInitiated) {
+                var value: TrainingLog
+                if snapshot["index"] != nil {
+                    value = try TrainingLogArchive.decode(snapshot.mapValues(\.payload))
+                    value.updateBuiltInPlan(on: now)
+                } else {
+                    guard snapshot.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+                    value = try legacy.map { try TrainingLog.migrate($0) } ?? initial
                 }
-                try log.reconcileExerciseCatalog()
-                log.applyNutritionDefaults(on:.now)
-                try persist(log)
-            }
+                try value.reconcileExerciseCatalog()
+                value.applyNutritionDefaults(on: now)
+                let coach = snapshot["coach-local"].flatMap { try? JSONDecoder().decode(CoachWorkspace.self, from: $0.payload) }
+                let encoded = try TrainingLogArchive.encode(value).mapValues {
+                    WorkoutRow(updatedAt: $0.record.updatedAt, softDeleted: $0.record.isDeleted, payload: $0.payload)
+                }
+                return (value, coach, encoded)
+            }.value
+            var saved = prepared.2
+            if let local = snapshot["coach-local"] { saved["coach-local"] = local }
+            let changed = saved.filter { snapshot[$0.key] != $0.value }
+            let removed = Set(snapshot.keys).subtracting(saved.keys)
+            if !changed.isEmpty || !removed.isEmpty { try storage.write(changed, removing: removed) }
+            records = saved
+            log = prepared.0
+            if let coach = prepared.1 { coachWorkspace = coach }
+            else if snapshot["coach-local"] != nil { error = "Your chat history could not be read. Your training data is still available." }
+            showOnboarding = snapshot.isEmpty && legacy == nil
             storageFailure = nil
         } catch {
             storageFailure = "Your workout database couldn’t open. Your original files have been kept. \(error.localizedDescription)"
@@ -132,7 +194,7 @@ final class WorkoutStore {
     }
 
     func refresh() {
-        guard storageFailure == nil else { return }
+        guard isReady, storageFailure == nil else { return }
         #if DEBUG
         if QualityLaunch.enabled { return }
         #endif
@@ -145,6 +207,7 @@ final class WorkoutStore {
         publishSystem()
         scheduleCloudSync()
         google.schedule(log)
+        refreshAISetSuggestionsIfNeeded()
     }
 
     @discardableResult
@@ -174,7 +237,8 @@ final class WorkoutStore {
     func applyCloud(_ log: TrainingLog) -> Bool { commit(log, notifyCloud: false) }
 
     @discardableResult
-    func commit(_ candidate: TrainingLog, notifyCloud: Bool = true, coach: CoachWorkspace? = nil) -> Bool {
+    func commit(_ candidate: TrainingLog, notifyCloud: Bool = true, coach: CoachWorkspace? = nil,
+                reportFailure: Bool = true) -> Bool {
         #if WORKOUT_TEST
         let testStart = ContinuousClock.now
         defer { TestLabState.shared.record(.save, since: testStart) }
@@ -195,6 +259,14 @@ final class WorkoutStore {
             let existingDraftIDs = Set(updated.unfinishedWorkouts.map(\.id))
             cachedLoggerDrafts = cachedLoggerDrafts.filter { existingDraftIDs.contains($0.key) }
             if log.active?.id != updated.active?.id { workoutLoggerDraft = updated.active.flatMap { cachedLoggerDrafts[$0.id] } }
+            let previousPrivacy = log.coachPrivacy ?? CoachPrivacy()
+            let updatedPrivacy = updated.coachPrivacy ?? CoachPrivacy()
+            if log.activeProvider?.id != updated.activeProvider?.id ||
+                log.activeProvider?.model != updated.activeProvider?.model ||
+                previousPrivacy.workouts != updatedPrivacy.workouts ||
+                previousPrivacy.program != updatedPrivacy.program {
+                cancelProgressionSuggestionRefresh()
+            }
             log = updated
             publishSystem()
             if notifyCloud && !cloudBusy { scheduleCloudSync() }
@@ -208,7 +280,7 @@ final class WorkoutStore {
             }
             return true
         } catch {
-            self.error = "Changes weren’t saved. \(error.localizedDescription)"
+            if reportFailure { self.error = "Changes weren’t saved. \(error.localizedDescription)" }
             return false
         }
     }
@@ -229,13 +301,21 @@ final class WorkoutStore {
         } else if let local = records["coach-local"] { saved["coach-local"] = local }
         let changed = saved.filter { records[$0.key] != $0.value }
         let removed = Set(records.keys).subtracting(saved.keys)
-        try database.write(changed, removing: removed)
+        if !changed.isEmpty || !removed.isEmpty { try database.write(changed, removing: removed) }
         records = saved
     }
 
     @discardableResult
     func saveCoach(_ change: (inout CoachWorkspace) -> Void) -> Bool {
-        guard let database else { error = "Your local database is unavailable."; return false }
+        saveCoach(reportFailure: true, change)
+    }
+
+    @discardableResult
+    func saveCoach(reportFailure: Bool, _ change: (inout CoachWorkspace) -> Void) -> Bool {
+        guard let database else {
+            if reportFailure { error = "Your local database is unavailable." }
+            return false
+        }
         var workspace = coachWorkspace
         change(&workspace)
         do {
@@ -246,7 +326,7 @@ final class WorkoutStore {
             coachWorkspace = workspace
             return true
         } catch {
-            self.error = "The chat couldn’t be saved."
+            if reportFailure { self.error = "The chat couldn’t be saved." }
             return false
         }
     }
@@ -275,8 +355,13 @@ final class WorkoutStore {
         do {
             let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
             if granted { return update { $0.notificationEnabled = true } }
-            error = "Rest alerts are turned off in iOS notification settings."
-        } catch { self.error = error.localizedDescription }
+            recoveryIssue = .init(title: "Rest alerts are off",
+                                  message: "Allow notifications in iOS Settings, then enable rest timer notifications again.",
+                                  action: .settings)
+        } catch {
+            recoveryIssue = .init(title: "Couldn’t enable rest alerts",
+                                  message: "The notification request failed. Try again.", action: .retryRestAlerts)
+        }
         return false
     }
 
@@ -298,49 +383,79 @@ final class WorkoutStore {
 struct MyWorkoutApp: App {
     @Environment(\.scenePhase) private var scene
     @State private var store = WorkoutStore()
+    @State private var didRefreshOnLaunch = false
+    @Environment(\.openURL) private var openURL
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if let failure = store.storageFailure {
+                if !store.isReady {
+                    ProgressView("Opening your workout log…")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Palette.paper)
+                } else if let failure = store.storageFailure {
                     StorageRecoveryView(store: store, failure: failure)
+                        .modifier(QuickSetFeedbackInset(store: store))
                 } else {
                     WorkoutHome(store: store)
+                        .sheet(isPresented: $store.showOnboarding) { FirstRunOnboarding(store: store) }
                 }
             }
                 #if WORKOUT_TEST
                 .modifier(TestLabHost(store: store))
                 #endif
+                .font(WorkoutDesign.font(.body))
                 .tint(Palette.accent)
                 .toggleStyle(TrainingToggleStyle())
                 #if DEBUG
                 .modifier(QualityAppearance())
                 #endif
-                .task(id: store.storageFailure == nil) {
+                .onOpenURL { url in
+                    if url.scheme == "myworkout" { store.pendingLaunchURL = url }
+                }
+                .task { await store.bootstrap() }
+                .task(id: store.isReady && store.storageFailure == nil) {
+                    guard store.isReady, store.storageFailure == nil else { return }
                     #if DEBUG
                     if QualityLaunch.enabled { QualityLaunch.route(store); return }
                     #endif
-                    guard store.storageFailure == nil else { return }
-                    store.refresh(); store.connectWatch(); store.receiveWidgetCommands()
+                    store.refresh()
+                    store.receiveWidgetCommands()
+                    didRefreshOnLaunch = true
                 }
                 .onChange(of: scene) { _, phase in
                     #if DEBUG
                     if QualityLaunch.enabled { return }
                     #endif
-                    guard store.storageFailure == nil else { return }
-                    if phase == .active { store.refresh(); store.receiveWidgetCommands() }
-                    if phase == .background { store.google.schedule(store.log, inBackground: true) } }
+                    if phase == .active, didRefreshOnLaunch, store.isReady, store.storageFailure == nil { store.refresh(); store.receiveWidgetCommands() }
+                    if phase == .background, store.isReady, store.storageFailure == nil {
+                        store.google.schedule(store.log, inBackground: true)
+                    }
+                }
                 .onReceive(NotificationCenter.default.publisher(for: WidgetBridge.commandReady)) { _ in
-                    if store.storageFailure == nil { store.receiveWidgetCommands() }
+                    if store.isReady, store.storageFailure == nil { store.receiveWidgetCommands() }
                 }
-                .alert("Couldn’t complete action", isPresented: Binding(
-                    get: { store.error != nil },
-                    set: { if !$0 { store.error = nil } }
+                .alert(store.recoveryIssue?.title ?? "Couldn’t complete action", isPresented: Binding(
+                    get: { store.recoveryIssue != nil || store.error != nil },
+                    set: { if !$0 { store.recoveryIssue = nil; store.error = nil } }
                 )) {
-                    Button("Done", role: .cancel) { store.error = nil }
+                    if let issue = store.recoveryIssue {
+                        Button(issue.actionTitle) {
+                            switch issue.action {
+                            case .settings:
+                                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                            case .retryRestAlerts: Task { await store.setRestNotifications(true) }
+                            case .retryCloudSync: Task { await store.syncNow() }
+                            }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } else {
+                        Button("OK", role: .cancel) {}
+                    }
                 } message: {
-                    Text(store.error ?? "")
+                    Text(store.recoveryIssue?.message ?? store.error ?? "")
                 }
+
         }
     }
 }
